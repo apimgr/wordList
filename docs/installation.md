@@ -21,10 +21,10 @@ docker run -d --name "wordList-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')" \
 Go is used only inside `casjaysdev/go:latest` through the Makefile:
 
 ```sh
-make dev
+make build
 ```
 
-This builds both `wordList` and `wordList-cli` in a temporary output directory. `make local` writes local binaries under the ignored `binaries/` directory; `make build` cross-compiles the configured platform matrix.
+This builds debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin/`, including `wordList` and `wordList-cli`. Production binaries, a source archive, and checksums are created in `$PROJECT_TMP_DIR/go/release/` with `make release`. Both targets use the Go toolchain container. To build and load a host-platform Docker image locally, run `make docker`.
 
 ## Release binaries
 

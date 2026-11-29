@@ -34,7 +34,7 @@ The address is omitted from autodiscovery and its hostname field is empty in hea
 - `/.well-known/llms.txt` and `/llms.txt` publish the OpenAPI endpoint catalog for AI clients.
 - `/robots.txt` provides crawler guidance. `/.well-known/security.txt` is the canonical RFC 9116 security contact file; `/security.txt` returns `404`.
 - `/sitemap.xml` lists the currently allowed public HTML pages; it excludes the contact submission form and API routes.
-- `/manifest.json` and `/sw.js` provide the web app manifest and service worker.
+- `/manifest.json` and `/sw.js` provide the web app manifest and service worker. The install assets include regular and maskable icons plus iOS startup images for 393×852 and 428×926 CSS-pixel devices at 3× density.
 - `/.well-known/pgp-key.asc` publishes the active security-report encryption key while one exists. OpenPGP Web Key Directory is available at `/.well-known/openpgpkey/hu/{hash}` and its policy endpoint only when the key exists, a valid security contact is configured, and the request host matches the contact domain.
 
 The service's well-known namespace is intentionally limited to the paths documented here. Unknown `/.well-known/*` paths return `404`; WordList does not enable WebFinger, OpenID provider metadata, Android App Links, Apple association, or MTA-STS.

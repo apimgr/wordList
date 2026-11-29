@@ -16,7 +16,7 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.trusted_proxies.client_ip_header` | `auto` | Trusted-proxy client address header; auto resolves a right-to-left proxy chain |
 | `server.mode` | `production` | Application mode; `--maintenance mode` writes this setting to `yaml.d/maintenance.yml` |
 | `server.api_version` | `v1` | Canonical API prefix; accepts `v1` or `v2` |
-| `server.branding.title` | `WordList` | Public application title |
+| `server.branding.title` | `wordList` | Public application title |
 | `server.branding.tagline` | empty | Optional public application tagline |
 | `server.branding.description` | built-in | Public application description and SEO fallback |
 | `server.update.branch` | `stable` | Release channel for server update checks (`stable`, `beta`, or `devel`) |
@@ -45,6 +45,13 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.database.cache.sync_interval` | `30s` | Background full reconciliation interval for cached tables |
 | `server.database.cache.offline_mode` | `true` | When enabled, permit eligible cached reads in read-only maintenance while remote libSQL is unavailable |
 | `server.database.cache.max_age` | `1h` | Maximum cache age while remote is reachable; older tables are read remotely |
+| `server.cache.type` | `memory` | Optional shared cache type: `none`, `memory`, `valkey`, or `redis`; memory is the default and never stores rate-limit counters |
+| `server.cache.url` | empty | Optional `valkey://`, `redis://`, or `rediss://` connection URL; credentials are stored in `secrets.yml`, and the URL scheme selects the cache type |
+| `server.cache.host` / `port` / `username` / `password` / `db` | `localhost` / `6379` / empty / empty / `0` | Individual connection settings used only when `server.cache.url` is empty; passwords belong in `secrets.yml` or an environment reference |
+| `server.cache.tls` / `tls_skip_verify` | `false` / `true` | Enable TLS for field-based connections and control server-certificate verification |
+| `server.cache.tls_ca` / `tls_cert` / `tls_key` | empty | Optional CA and client certificate files inside `{config_dir}/ssl/`; include them in backups |
+| `server.cache.pool_size` / `min_idle` / `timeout` | `10` / `2` / `5s` | External cache connection-pool sizing and operation timeout |
+| `server.cache.prefix` / `ttl` | `wordList:` / `1h` | Prefix shared-cache keys; rate-limit counters retain at least two configured windows |
 | `server.scheduler.tasks.update_check.schedule` | `0 6 * * *` | Check the configured release channel daily; notify operators once per eligible version |
 | `server.notifications.database_error.enabled` | `true` | Enable alerts after consecutive failed database probes |
 | `server.notifications.database_error.failures` | `3` | Consecutive failed probes before the first database alert |
@@ -58,12 +65,21 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.notifications.email.events.backup_failed` | `true` | Send the dedicated backup failure email and suppress a duplicate scheduler alert |
 | `server.notifications.email.events.startup` / `shutdown` | `false` | Send optional lifecycle messages |
 | `server.notifications.email.events.backup_complete` | `false` | Send an optional successful backup message |
-| `server.notifications.email.events.ssl_expiring` / `ssl_renewed` / `ssl_renewal_failed` | `true` / `false` / `true` | Control certificate-expiry and renewal messages |
+| `server.notifications.email.events.ssl_expiring` / `ssl_renewed` / `ssl_renewal_failed` | `true` / `false` / `true` | Email urgent certificate-expiry warnings at 7, 3, and 1 days; 30- and 14-day warnings are log-only |
 | `server.notifications.email.events.security_alert` | `true` | Send security alert messages to the server admin |
 | `server.notifications.email.events.update_installed` / `update_failed` / `update_staged` | `true` | Control update lifecycle messages |
 | `server.security.reports.retention_days` | `365` | Days to retain closed security reports; the daily `security_cleanup` task purges older closed reports and cannot be disabled |
 | `server.security.allowlist` | `[]` | IP addresses or CIDRs that bypass configured IP blocks, rate limits, and GeoIP country policy; authentication remains required |
-| `server.security.blocked_ips` | `[]` | Static IP addresses or CIDRs denied before rate limiting; an overlapping allowlist entry wins |
+| `server.security.blocked_ips` | `[]` | Static IP addresses or CIDRs denied before rate limiting; an overlapping allowlist entry wins; an optional description is recorded as the permanent block reason |
+| `server.security.abuse_detection.request_flood.multiplier` | `10` | Requests beyond this multiple of the endpoint-class or global limit trigger per-IP flood detection |
+| `server.security.abuse_detection.request_flood.window` | `60s` | Sliding window for per-IP flood counts, including requests already rejected with 429 |
+| `server.security.abuse_detection.request_flood.block_duration` | `1h` | Duration of an automatic temporary IP block after a request flood |
+| `server.security.abuse_detection.auto_block_ip` / `auto_alert` | `true` / `true` | Enable temporary IP blocks and operator security-alert emails |
+| `server.rate_limit.read` / `health` | `120` requests / `60s` | Persistent sliding-window limit per normalized IP or authenticated token |
+| `server.rate_limit.write` | `10` requests / `60s` | Persistent sliding-window limit per normalized IP or authenticated token |
+| `server.rate_limit.global_burst` | `240` requests / `60s` | Additional persistent ceiling across endpoint classes per normalized IP or authenticated token |
+| `server.rate_limit.strict` | `10` requests / `900s` | Persistent limit for sensitive token-management actions; every attempt counts |
+| `server.rate_limit.auth_failures` | `5` failures / `900s` | Persistent failed-authentication limit per normalized client IP |
 | `server.security.blocklists.enabled` / `auto_update` | `true` / `true` | Enforce built-in FireHOL and configured sources; download at startup and daily when automatic updates are enabled |
 | `server.security.blocklists.action` | `reject` | Respond with 403 or silently drop blocked requests (`drop`) |
 | `server.security.blocklists.reject_message` / `log_blocked` | translated forbidden / `true` | Optional rejection copy and blocked-request event logging |
@@ -77,6 +93,7 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 GeoIP downloads, status behavior, and dataset attribution are documented in the [GeoIP guide](geoip.md).
 Blocklist source formats, freshness, and matching policy are documented in the [blocklists guide](blocklists.md).
 SQLite and remote libSQL setup, URL credential handling, cache behavior, and offline maintenance are documented in the [database guide](database.md).
+With `server.cache.type: memory` (the default), owner-token lookup results use an in-process cache keyed by SHA-256 token hash for 30 seconds. `none` disables owner-token lookup caching. Valkey/Redis shares these lookups across instances when configured; token mutations invalidate the owner's cached lookups. Rate-limit counters use Valkey/Redis when configured. If the external cache becomes unavailable, rate limits switch to an in-process fallback seeded from the latest SQLite snapshot; counters flush every 30 seconds and on shutdown, and `/server/healthz` reports `features.cache.fallback` while the cache check remains `ok`. Token `last_used_at` and owner `last_seen_at` activity is buffered in memory, flushed every 30 seconds and on shutdown, and flushed before idle-owner purge. Cache connection changes require a service restart.
 
 ### Internal metrics
 
@@ -109,20 +126,32 @@ SQLite and remote libSQL setup, URL credential handling, cache behavior, and off
 | `server.rate_limit.strict.window` | `900` seconds | Strict token-action window, persisted across restarts |
 | `server.rate_limit.auth_failures.requests` | `5` | Failed bearer-authentication attempts per client in a sliding window |
 | `server.rate_limit.auth_failures.window` | `900` seconds | Failed-authentication lockout window |
+| `web.reports.rate_limit_per_minute` | `60` | Browser reports per IP in the weighted 60-second sliding window, shared across report routes |
+| `web.reports.rate_limit_per_ip_burst` | `10` | Browser reports per IP in the weighted 10-second sliding window, applied together with the minute limit |
 | `server.logs.audit.enabled` | `true` | Enable append-only JSON Lines audit log |
 | `server.logs.audit.filename` | `audit.log` | Audit file name under the configured log directory |
 | `server.logs.audit.rotate` | `daily` | Rotation cadence; daily rotation runs at midnight UTC |
 | `server.logs.audit.keep` | `none` | Retain no closed audit files by default; supported retention values include `Nd`, `Nw`, `Nm`, and `forever` |
 | `server.logs.audit.compress` | `false` | Gzip retained rotated audit files |
+| `server.logs.audit.group` | empty | Existing system-mode group allowed to read the audit log; the log directory becomes group-traversable. Ignored in user mode |
 | `server.logs.audit.events.*` | `true` | Enable configuration, security, backup, and server event categories |
 | `server.logs.audit.include_user_agent` | `true` | Include sanitized request user-agent data |
+| `server.logs.level` | mode-derived | Global threshold: `debug`, `info`, `warn`, or `error`; development/debug modes default to debug and other modes to info |
+| `server.logs.defaults.rotate` | `weekly,50MB` | Rotation policy inherited by log kinds without an override; evaluates time and size triggers in UTC |
+| `server.logs.defaults.keep` | `none` | Retention inherited by log kinds without an override |
+| `server.logs.defaults.custom` | empty | Custom format string inherited by log kinds that select `custom` |
 | `server.i18n.default_language` | `en` | Default language for operator notifications; unsupported values fall back to English |
 | `server.i18n.available_languages` | `en, es, fr, de, it, ar` | Enabled embedded locales; all six required languages must remain enabled |
 | `server.tokens.max_linked` | `25` | Maximum active linked tokens per owner |
 | `server.tokens.cookie_max_age` | `1y` | Sliding owner-cookie lifetime |
 | `server.tokens.idle_purge_days` | `0` | Idle owner purge delay; zero disables purge. The built-in cleanup task runs every 15 minutes |
-| `server.logging.level` | `info` | Configured log level |
-| `server.logging.access_format` | `apache` | Configured access-log format |
+| `server.logs.access.format` | `apache` | HTTP access-log format: `apache`, `nginx`, `json`, or `custom` |
+| `server.logs.access.custom` | empty | Custom access-log format string; an empty value falls back to Apache when `custom` is selected |
+| `server.logs.server.filename` / `format` | `server.log` / `text` | Application event log; supports `text` and JSON Lines (`json`) |
+| `server.logs.error.filename` / `format` | `error.log` / `text` | Error and higher-severity application records; supports `text` and JSON Lines (`json`) |
+| `server.logs.security.filename` / `format` | `security.log` / `fail2ban` | Security event log; supports `fail2ban`, `syslog`, `cef`, `json`, and `text` |
+| `server.logs.debug.enabled` | `false` | Enable the development troubleshooting log; debug records are written only when enabled |
+| `server.logs.debug.filename` / `format` | `debug.log` / `text` | Optional debug log; supports `text` and JSON Lines (`json`) |
 | `server.contact.dpo.name` | empty | Optional DPO name shown on `/server/dpo` |
 | `server.contact.dpo.email` | empty | DPO email; falls back to `server.contact.general.email` |
 | `server.contact.admin.email` | empty | Private operator mailbox; never shown on public pages |
@@ -152,10 +181,15 @@ SQLite and remote libSQL setup, URL credential handling, cache behavior, and off
 | `server.contact.security.email` | `security@wordlist.apimgr.us` | Optional secondary security contact in `security.txt` |
 | `web.security.report_url` | `https://github.com/apimgr/wordList/security/advisories/new` | Primary private vulnerability reporting URL listed first in `security.txt` |
 | `web.security.keyservers` | `keys.openpgp.org` | Keyserver hosts that receive generated or rotated public keys; an empty list disables publishing |
+| `web.security.expires` | `{1year}` | RFC 9116 `Expires` value; `{1year}` renews one year from each response, or configure a future RFC3339 timestamp |
 | `web.security.policy` | empty | Optional Markdown disclosure policy; empty uses the built-in policy page |
 | `cli.binary_download.dir` | `{data_dir}/cli` | Operator-provisioned CLI release files served to CLI updaters |
 | `cli.binary_download.require_auth` | `false` | Require a valid bearer token before serving CLI release binaries |
 | `server.cors.allowed_origins` | `*` | Allowed CORS origins |
+| `server.csrf.enabled` | `true` | Enable signed double-submit tokens for mutating frontend forms; backend and compatibility APIs never use CSRF |
+| `server.csrf.secure` | `auto` | Set the CSRF cookie's Secure attribute automatically from the request scheme, or force `true`/`false` |
+| `server.csrf.exempt_paths` | `[]` | Frontend-only glob paths exempt from CSRF validation; `/api/**` paths are not allowed |
+| CSRF validation failure | HTTP `403` | Returns `CSRF_FAILED` with a generic message and records the endpoint/reason without logging tokens |
 
 The About page can be extended, the built-in Privacy Policy can be extended, and the Terms of Service can be replaced in `yaml.d/branding.yml`. Extensions are sanitized before rendering. A language map uses the requested language, then `default`; when neither is available, the built-in content remains. Allowed formats are `md` (default), `html`, and `txt`; the About API returns the operator source when configured, while the Terms API returns the configured replacement.
 
@@ -197,7 +231,9 @@ server:
         Example prompt: Generate an eight-word passphrase separated by hyphens.
 ```
 
-The Markdown is rendered with raw HTML disabled and sanitized output. Changes to `server.yml`, `secrets.yml`, recognized `.yml` or `.yaml` drop-ins, and the `assets/` directory are watched and reloaded. Invalid values fall back to their defaults; an unparseable configuration file keeps its last good copy. Listener address/port, TLS, database, cache, daemon, PID-file, and Tor settings require a restart. Rotate `server.security.encryption_key` with `wordList --maintenance secret rotate encryption_key`; do not change it by editing the key directly, because rotation must re-encrypt existing protected values. Settings not represented by the configuration schema are not available.
+The Markdown is rendered with raw HTML disabled and sanitized output. Changes to `server.yml`, `secrets.yml`, recognized `.yml` or `.yaml` drop-ins, and the `assets/` directory are watched and reloaded. Invalid values fall back to their defaults; an unparseable configuration file keeps its last good copy. Listener address/port, TLS, database, cache, daemon, PID-file, Tor, and system-mode audit group settings require a restart. Rotate the at-rest key with `wordList --maintenance secret rotate encryption_key` and the installation secret with `wordList --maintenance secret rotate installation_secret`; do not edit either key directly. Stop the server first. Each rotation requires a typed confirmation and, unless run as root, re-entry of the operator token. Encryption-key rotation re-encrypts protected values and keeps the previous key for 30 days; installation-secret rotation re-encrypts the PGP private key and accepts in-flight security IDs and contact proofs for seven days. Settings not represented by the configuration schema are not available.
+
+Application messages go to `server.log` and stdout; error and higher-severity messages also go to `error.log`. `debug.log` is written only when enabled. These application logs use the configured text or JSON Lines format, global level threshold, and credential redaction. Access requests are written to `access.log` and stdout with successful health checks suppressed. Standard access formats omit query strings; custom query and referer values redact token, password, API key, client secret, and related credential parameters. Security audit events are mirrored to `security.log` using its selected security format, with credentials omitted or redacted from structured fields. Failed decryption records include only the table and row id, never stored content. File records are sanitized to printable ASCII with one event per line. Time rotation uses UTC, size rotation runs as soon as the active file reaches its configured limit, and retention/compression apply to retained archives. SIGUSR1 reopens access, application, and audit files after external rotation; security events open their file for each append.
 
 ## Overlay-network configuration
 
@@ -255,7 +291,7 @@ Directory environment variables are read on every start, not from `server.yml`. 
 
 The built-in scheduler creates a daily full backup at 02:00 in `server.scheduler.timezone` and replaces the cumulative daily incremental. Set `server.scheduler.tasks.backup_hourly.enabled: true` to enable hourly incrementals. Both tasks use the configured backup retention, disk threshold, encryption password, and restore verification limits. Set a task's `retry_on_fail: true` and optional `retry_delay` to retry failures up to three times with exponential backoff. Restore validates the full archive before changing files, uses rollback files to recover previous destinations if installation fails, and preserves the target installation's operator token.
 
-SMTP credentials belong in `secrets.yml` under `server.notifications.email.smtp.password`. `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TLS`, `SMTP_FROM_NAME`, and `SMTP_FROM_EMAIL` override their corresponding settings for container deployments. A configured relay is checked with EHLO at startup and after supported config reloads. If no host is configured and `SMTP_HOST` is unset, startup probes loopback, Docker bridge, default gateway, FQDN, global IPv4, and the `mail.`/`smtp.` FQDNs on ports 25, 465, and 587. The first relay that completes the TLS-aware SMTP handshake is saved to `server.yml`; if none responds, email stays disabled without interrupting startup. Templates default to embedded messages; valid overrides belong in `{config_dir}/template/email/{name}.txt` and are read when used so edits apply immediately. Use `wordList --maintenance email test --dry-run` to validate and preview every template without sending, or `wordList --maintenance email test [--to ADDRESS]` to send a test message through a ready relay.
+SMTP credentials belong in `secrets.yml` under `server.notifications.email.smtp.password`. `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TLS`, `SMTP_FROM_NAME`, and `SMTP_FROM_EMAIL` override their corresponding settings for container deployments. A configured relay is checked with EHLO at startup and after supported config reloads. If no host is configured and `SMTP_HOST` is unset, startup probes loopback, Docker bridge, default gateway, FQDN, global IPv4, and the `mail.`/`smtp.` FQDNs on ports 25, 465, and 587. The first relay that completes the TLS-aware SMTP handshake is saved to `server.yml`; if none responds, email stays disabled without interrupting startup. Built-in operator notifications use `server.i18n.default_language`; invalid or unavailable languages fall back to English. Custom email templates are sent literally in the language the operator wrote. Security-report acknowledgments to reporters use the language captured from their request. Templates default to embedded messages; valid overrides belong in `{config_dir}/template/email/{name}.txt` and are read when used so edits apply immediately. Abuse, DMCA, and privacy contact deliveries have separate `contact_abuse.txt`, `contact_dmca.txt`, and `contact_privacy.txt` templates. Use `wordList --maintenance email test --dry-run` to validate and preview every template without sending, or `wordList --maintenance email test [--to ADDRESS]` to send a test message through a ready relay.
 
 Absolute URLs are built for each request. A valid `DOMAIN` environment variable (a comma-separated host list) constrains untrusted request hosts; otherwise a valid request `Host` can be used. Forwarded host, scheme, and port headers are honored only when the TCP peer is in the built-in trusted private/loopback ranges or `server.trusted_proxies.additional`. For example:
 
@@ -274,8 +310,8 @@ For a path-mounted deployment, set `server.baseurl: /wordlist` or send a validat
 
 The DPO page always links to the privacy policy. On clearnet it displays the configured DPO name and email when present; otherwise it uses the general contact email, then links to the security page if no address is configured. On Tor it hides the configured DPO name and clearnet email and shows only `server.tor.contact_email`, if set. The server does not invent or expose an administrator address.
 
-Runtime assets are served from the configuration `assets/` directory and are reloaded when that directory changes. Encryption-key rotation is available through `wordList --maintenance secret rotate encryption_key`; listener address and port, TLS, database, cache, daemon, PID-file, and Tor changes require a restart.
+Runtime assets are served from the configuration `assets/` directory and are reloaded when that directory changes. Secret rotation uses the `--maintenance secret rotate` commands described above and refuses to run while the server is active; listener address and port, TLS, database, cache, daemon, PID-file, and Tor changes require a restart.
 
 The generated operator token is used by protected token-management operations and MCP operator tools. Generated metrics scraper tokens and webhook signing secrets are stored in `secrets.yml` and are never printed. Sensitive maintenance operations have explicit authorization rules: setup is first-run-only or root; restore requires an empty database, root, or the operator token; mode changes require root or the service user's operator token; PGP private-key import/export/delete and installation/encryption-secret rotation require root or the operator token plus typed confirmation; linked-token revocation requires root or the operator token plus confirmation. See `wordList --maintenance --help` for available maintenance commands.
 
-The audit log is the authoritative JSON Lines record and uses a SHA-256 chain with `audit.anchor`; SQLite `audit_log` rows are a best-effort query mirror. Token lifecycle, server startup/shutdown, generated-secret, integrity, and strict rate-limit events are recorded when their category is enabled. Daily rotation preserves the chain anchor, applies the configured retention, and optionally compresses retained archives.
+The audit log is the authoritative JSON Lines record and uses a SHA-256 chain with `audit.anchor`; SQLite `audit_log` rows are a best-effort query mirror. Token lifecycle, server startup/shutdown, generated-secret, integrity, and strict rate-limit events are recorded when their category is enabled. Configured UTC time or size rotation preserves the chain anchor, retains archives by count or age, and optionally compresses retained archives. In system mode, an existing `server.logs.audit.group` may read `audit.log`; an unknown or unusable group produces one warning and falls back to private permissions. User mode ignores this setting.

@@ -25,6 +25,23 @@ WordList serves the EFF Large Wordlist for Diceware passphrase generation. The G
 
 ## Production
 
+### Release binaries
+
+Download the server (`wordList`) and optional client (`wordList-cli`) for your operating system and CPU architecture from [GitHub Releases](https://github.com/apimgr/wordList/releases). Each release includes Linux, macOS, Windows, and FreeBSD builds for AMD64 and ARM64. Windows files end in `.exe`.
+
+| Platform | Server artifact | Client artifact |
+|---|---|---|
+| Linux AMD64 | `wordList-linux-amd64` | `wordList-cli-linux-amd64` |
+| Linux ARM64 | `wordList-linux-arm64` | `wordList-cli-linux-arm64` |
+| macOS Intel | `wordList-darwin-amd64` | `wordList-cli-darwin-amd64` |
+| macOS Apple Silicon | `wordList-darwin-arm64` | `wordList-cli-darwin-arm64` |
+| Windows AMD64 | `wordList-windows-amd64.exe` | `wordList-cli-windows-amd64.exe` |
+| Windows ARM64 | `wordList-windows-arm64.exe` | `wordList-cli-windows-arm64.exe` |
+| FreeBSD AMD64 | `wordList-freebsd-amd64` | `wordList-cli-freebsd-amd64` |
+| FreeBSD ARM64 | `wordList-freebsd-arm64` | `wordList-cli-freebsd-arm64` |
+
+Verify downloaded files against the release's `sha256.txt` or `sha512.txt` before installing. On Unix, install the selected files in a directory on `PATH` and make them executable with `chmod 755`. On Windows, place the `.exe` files in a directory on `PATH`. The server creates its configuration on first start; see the configuration section below.
+
 ### Docker Compose
 
 Review the port and persistent volume locations in `docker/docker-compose.yml`, then start the service:
@@ -35,10 +52,6 @@ docker compose -f docker/docker-compose.yml up -d
 
 The default host mapping is `172.17.0.1:64580`; change it to suit the host network. The Compose service mounts configuration and application data and checks `/api/v1/server/healthz`.
 
-### Release binaries
-
-Download the matching `wordList-{os}-{arch}` server and `wordList-cli-{os}-{arch}` client from [GitHub Releases](https://github.com/apimgr/wordList/releases). Windows artifacts use `.exe`. Verify the published checksums and place the binaries in a directory on `PATH`.
-
 The server includes service management commands for supported operating systems. Use `wordList --service --install` (or `wordList --service install`) to install, enable, and start the service. Use `wordList --service start`, `stop`, `restart`, `reload`, or `status` to manage it. Use `wordList --service --disable` to stop and disable automatic startup. `--service --uninstall` prompts before removing the service registration.
 
 ## Client
@@ -48,6 +61,7 @@ The companion client can generate locally or call a configured server:
 ```sh
 wordList-cli passphrase --words 8
 wordList-cli passphrase --words 6 --separator ' ' --capitalize=false
+wordList-cli --server https://example.test stats
 ```
 
 Use `wordList-cli --help` for available commands. Remote calls accept `--server` and `--token`; configure the primary server with `WORDLIST_SERVER_PRIMARY` or the client configuration file. Pass `--capitalize=false` to keep generated words lowercase. Do not place an operator token in a shared or automated client configuration.
@@ -123,7 +137,7 @@ The MCP endpoint is `/api/v1/server/mcp` (also `/api/mcp` and `/mcp`). It requir
 
 ## Other
 
-The browser interface includes passphrase generation, search, About and Help pages, the configured privacy policy and DPO contact, terms, contact and security pages, preferences, and owner-token management. Forms use native HTML behavior without JavaScript, and text-oriented browsers receive a dedicated no-script layout. The first-visit consent banner works without JavaScript; when data sales are enabled, the privacy page offers a CSRF-protected CCPA opt-out. Privacy-policy deployment facts and consent copy are configured under `server.privacy`; see the [configuration guide](docs/configuration.md). Onion responses use `server.tor.contact_email` when configured and never fall back to clearnet contact addresses. Confirmed abuse, DMCA, and privacy submissions are emailed when SMTP is ready. Confirmed security reports are encrypted and stored for operator review; they are not emailed.
+The browser interface includes passphrase generation, search, About and Help pages, the configured privacy policy and DPO contact, terms, contact and security pages, preferences, and owner-token management. Forms use native HTML behavior without JavaScript, and text-oriented browsers receive a dedicated no-script layout. Non-interactive HTTP tools such as curl receive readable text for frontend pages by default; an explicit HTML request keeps the HTML page. The first-visit consent banner works without JavaScript; when data sales are enabled, the privacy page offers a CSRF-protected CCPA opt-out. Privacy-policy deployment facts and consent copy are configured under `server.privacy`; see the [configuration guide](docs/configuration.md). Onion responses use `server.tor.contact_email` when configured and never fall back to clearnet contact addresses. Confirmed abuse, DMCA, and privacy submissions are emailed when SMTP is ready. Confirmed security reports are encrypted and stored for operator review; they are not emailed.
 
 The embedded locale set includes English, Spanish, French, German, Italian, and Arabic. Arabic uses right-to-left layout. See the [translation guide](docs/translating.md).
 
@@ -136,15 +150,15 @@ Development instructions are for contributors.
 Go builds and tests run in the `casjaysdev/go:latest` container through the Makefile. Docker is required.
 
 ```sh
-git clone https://github.com/apimgr/wordList.git
-cd wordList
-make dev
+make help
 make format
-make test
 make lint
+make build
+make test
+make test-e2e
 ```
 
-`make dev` builds the server and client into a temporary directory. `make build` cross-compiles the configured platform matrix. `make test` runs the quality and vulnerability gates, Go tests with coverage enforcement, and the basic binary/API checks; `make lint` runs vet, staticcheck, and golangci-lint. Read [Development](docs/development.md) before contributing.
+Go formatting, linting, builds, and tests run through the documented Makefile workflows. `make format` formats Go source and tests inside `casjaysdev/go:latest`; `make lint` runs Go, shell, vulnerability, and GitHub-compatible workflow checks; `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin`; and `make release` creates production binaries and checksums in `$PROJECT_TMP_DIR/go/release`. `make test` runs Go and shell quality checks, Go tests with coverage enforcement, and basic binary/API checks. `make test-e2e` runs the standalone SSR, no-JavaScript, and browser flows in isolated containers. `make docker` builds and loads the host-platform image locally; it does not publish it. Read [Development](docs/development.md) before contributing.
 
 ## Disclaimer
 

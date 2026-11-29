@@ -4,7 +4,7 @@ WordList is a public Diceware word-list and passphrase service. This guide docum
 
 ## Quick start
 
-Follow the [installation guide](installation.md) to start WordList with Docker Compose, a release binary, or a system service. To build from a source checkout, use `make dev`; it builds the server and companion CLI in the Go toolchain container. The default listener uses a random port from `64000` through `64999` outside an application container and port `80` inside one.
+Follow the [installation guide](installation.md) to start WordList with Docker Compose, a release binary, or a system service. To build from a source checkout, use `make build`; it creates debug binaries for the host and configured platform matrix in the Go toolchain container. The default listener uses a random port from `64000` through `64999` outside an application container and port `80` inside one.
 
 ## Features
 
@@ -23,6 +23,7 @@ Follow the [installation guide](installation.md) to start WordList with Docker C
 - [REST and GraphQL API](api.md)
 - [CLI](cli.md)
 - [Tor hidden service](tor.md)
+- [I2P eepsite](i2p.md)
 - [Database](database.md)
 - [Security](security.md)
 - [Integrations and discovery](integrations.md)

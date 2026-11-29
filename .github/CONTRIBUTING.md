@@ -5,14 +5,12 @@
 Go builds, tests, and linters run in the `casjaysdev/go:latest` container through the project Makefile. Docker is required; do not install or run a host Go toolchain.
 
 ```sh
-make dev
-make test
-make lint
+make help
 make build
-./tests/run_tests.sh
+make test
 ```
 
-Documentation is built with MkDocs using `docs/requirements.txt` and `mkdocs.yml`; use the project's documentation container workflow in `docs/development.md`.
+`make test` runs the quality checks, Go tests with coverage enforcement, and basic binary/API checks. Run `./tests/e2e.sh` for browser checks or `./tests/incus.sh` for systemd/OpenRC service checks. Documentation is built with MkDocs using `docs/requirements.txt` and `mkdocs.yml`; follow the documented development workflow.
 
 ## Branch and pull request workflow
 

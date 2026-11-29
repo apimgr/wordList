@@ -36,7 +36,13 @@ single database transaction. Startup recovery checks the database fingerprint
 marker and either completes a committed rotation or discards uncommitted staged
 files. Previous public keys are archived by fingerprint so pending publication
 retries remain possible after rotation. The previous encrypted private key is
-retained for 30 days.
+retained for 30 days. Rotation and staged-file recovery refresh the private
+`pgp.priv.old.asc.enc.retired_at` timestamp marker when the retired key changes;
+the daily `security_cleanup` task removes the key after that interval and then
+removes the marker. If an older retired key has no marker, cleanup records the
+discovery time and retains the key for at least 30 more days. A second rotation
+within the retention period replaces the retired key and starts a fresh 30-day
+interval.
 
 ## Keyserver publishing
 
@@ -57,5 +63,8 @@ included in backups so a restore can preserve retry history.
 `security/pgp.pub.asc` is the active ASCII-armored public key. The private key
 is stored in `security/pgp.priv.asc.enc`; archived public keys use
 `security/pgp.pub.{FINGERPRINT}.asc`. `security/keyservers.state` stores
-per-host publication and retry timestamps. The backup command includes the
-complete `security/` configuration directory and the security report database.
+per-host publication and retry timestamps. During rotation, the prior encrypted
+private key is stored as `security/pgp.priv.old.asc.enc` until its 30-day
+retention expires; `security/pgp.priv.old.asc.enc.retired_at` records the
+retention start for cleanup. The backup command includes the complete `security/`
+configuration directory and the security report database.

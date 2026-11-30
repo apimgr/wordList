@@ -112,6 +112,18 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | POST | `/server/consent` | None; same-origin form | Save cookie-consent choice and return to the originating page |
 | POST | `/server/ccpa` | None; CSRF-protected form | Save the CCPA opt-out preference and return to the originating page |
 | POST | `/announcements/dismiss` | None; same-origin form | Dismiss a configured announcement for this browser |
+| GET | `/favicon.ico` | None | Serve the configured favicon image |
+| HEAD | `/favicon.ico` | None | Return favicon metadata without a response body |
+| GET | `/branding/logo` | None | Serve the configured brand logo image |
+| HEAD | `/branding/logo` | None | Return logo metadata without a response body |
+| GET | `/branding/og-image` | None | Serve the configured Open Graph image |
+| HEAD | `/branding/og-image` | None | Return Open Graph image metadata without a response body |
+| GET | `/static/css/runtime.css` | None | Serve request-specific CSS generated from the active theme palette |
+| HEAD | `/static/css/runtime.css` | None | Return runtime stylesheet metadata without a response body |
+| HEAD | `/robots.txt` | None | Return robots policy metadata without a response body |
+| HEAD | `/sitemap.xml` | None | Return sitemap metadata without a response body |
+| HEAD | `/feed.xml` | None | Return Atom feed metadata without a response body |
+| HEAD | `/rss.xml` | None | Return RSS feed metadata without a response body |
 | GET | `/api/v1/` | None | API summary, version, word count, and endpoint list |
 | GET | `/api/v1/passphrase` | None | Generate a secure passphrase; `count` query defaults to 6 and must be 1–20; returns passphrase, words, entropy, and options |
 | GET | `/api/v1/passphrase/{count}` | None | Generate a secure passphrase with 1–20 words; returns passphrase, words, entropy, and options |

@@ -110,6 +110,7 @@ The canonical REST API base is `/api/v1` by default; set `server.api_version: v2
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /api/v1/homepage` | Return the validated homepage data rendered at `/` |
 | `GET /api/v1/passphrase[/{count}]` | Generate a secure passphrase |
 | `GET /api/v1/random[/{count}]` | Return random words |
 | `GET /api/v1/search/{query}` | Search by prefix or substring |

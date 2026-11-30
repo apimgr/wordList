@@ -15,6 +15,7 @@ Every GET route also accepts HEAD through the same route and authentication chec
 | Method | Path | Parameters and behavior |
 |---|---|---|
 | GET | `/api/v1` | Service overview and endpoint list; `/api/v1/` redirects here |
+| GET | `/api/v1/homepage` | Validated homepage title, description, and section data used by `/` |
 | GET | `/api/v1/random` or `/api/v1/random/{count}` | Return 6 random words by default; count 1–100 |
 | GET | `/api/v1/random.txt` or `/api/v1/random/{count}.txt` | Same as above in plain text |
 | GET | `/api/v1/passphrase` or `/api/v1/passphrase/{count}` | Secure passphrase; count 1–20, default 6; words use `-` by default, with optional `separator` and `capitalize=false` |
@@ -34,6 +35,8 @@ Every GET route also accepts HEAD through the same route and authentication chec
 | GET | `/api/v1/count` | Word count as JSON |
 | GET | `/api/v1/count.txt` | Word count as plain text |
 | GET | `/api/v1/cli/binaries/{filename}` | Download an operator-provisioned CLI binary after checksum verification |
+
+The homepage endpoint returns `{"ok":true,"data":{"title":"...","description":"...","sections":[]}}`. The `data` object always has exactly `title`, `description`, and `sections`; each section has a stable slug ID, title, description, and items. Item URLs must be same-origin absolute paths or HTTPS URLs. The `/` page renders the same validated homepage model.
 
 ### Owner token management
 

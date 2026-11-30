@@ -14,7 +14,7 @@ Follow the [installation guide](installation.md) to start WordList with Docker C
 - The server-rendered browser pages work without JavaScript and include accessible preferences, contact, privacy, security, and health flows.
 - MCP clients can call the API through the stateless Streamable HTTP endpoint with a linked bearer token.
 - No account or API token is needed for public endpoints.
-- Operators can enable local GeoIP country policies, IP/domain blocklists, Tor and I2P services, metrics, and automated backups.
+- Operators can configure local GeoIP country policies, IP/domain blocklists, Tor and I2P services, metrics, and automated backups.
 
 ## Guides
 

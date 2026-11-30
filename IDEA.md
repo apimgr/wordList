@@ -78,7 +78,7 @@ The passphrase and word-list features do not store PII. Generated passphrases ar
 | Incoming HTTP requests | **Untrusted** | Word count parameter validated and bounded |
 | System CSPRNG (`crypto/rand`) | Fully trusted | Used for all passphrase generation; no `math/rand` |
 
-The passphrase and word-list features do not require external services. Mandatory AI.md capabilities may make outbound SMTP, Tor, I2P, GeoIP, update, and optional remote database connections when configured or enabled; each remains disabled or unavailable when its required configuration is absent.
+The passphrase and word-list features do not require external services. GeoIP is always active and attempts zero-configuration database downloads on first run; lookup remains available-but-degraded when a database cannot be obtained. Mandatory SMTP, Tor, I2P, update, and optional remote database capabilities follow their AI.md configuration and startup rules.
 
 ### Threat model & abuse cases
 

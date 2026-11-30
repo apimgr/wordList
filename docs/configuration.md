@@ -12,6 +12,11 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.daemonize` | `false` | Detach manual starts; service managers and application containers always keep the server in the foreground |
 | `server.fqdn` | empty | First-run detected hostname recorded for operator reference; URL construction does not use it |
 | `server.baseurl` | `/` | Optional path prefix for deployments mounted below a host root |
+| `server.url_detection.learning` | `true` | Learn public domain patterns from trusted proxy headers |
+| `server.url_detection.min_samples` | `3` | Observations required before inferring a wildcard domain |
+| `server.url_detection.sample_window` | `5m` | Observation window for domain learning |
+| `server.url_detection.log_changes` | `true` | Log inferred domain-pattern changes without request data |
+| `server.url_detection.live_reload` | `true` | Apply learned domains and CORS origins without restart |
 | `server.trusted_proxies.additional` | empty | Additional proxy IPs, CIDRs, or DNS names allowed to supply forwarded headers; DNS names refresh every five minutes |
 | `server.trusted_proxies.client_ip_header` | `auto` | Trusted-proxy client address header; auto resolves a right-to-left proxy chain |
 | `server.mode` | `production` | Application mode; `--maintenance mode` writes this setting to `server.yml` |
@@ -103,9 +108,10 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.security.blocklists.reject_message` / `log_blocked` | translated forbidden / `true` | Optional rejection copy and blocked-request event logging |
 | `server.security.blocklists.extra_sources` | `[]` | Additional HTTPS IP or domain sources; `id`, `type`, `url`, and `enabled` fields |
 | `server.scheduler.tasks.blocklist_update.schedule` | `0 4 * * *` | Daily blocklist update at 04:00 in the configured scheduler timezone |
-| `server.geoip.enabled` | `true` | Enable local ip-location-db ASN, Country, and City lookups |
-| `server.geoip.deny_countries` / `allow_countries` | `[]` / `[]` | ISO alpha-2 country policy; a non-empty allow list takes precedence, unknown data fails open |
+| `server.geoip.deny_countries` / `allow_countries` | `[]` / `[]` | Optional ISO alpha-2 country policy; GeoIP lookups are always active, a non-empty allow list takes precedence, and lookup failures fail open |
+| `server.geoip.unknown_behavior` / `tor_behavior` | `allow` / `allow` | Allow unknown-location and Tor requests by default, even with an allow list; operators may explicitly set either to `deny` |
 | `server.geoip.presets` | `{}` | Named operator-authored country lists for manual reuse; presets are never enforced automatically |
+| `server.geoip.content_restrictions` | `{}` | Optional deny map from country codes or `UNKNOWN`/`TOR` to declared stable content IDs |
 | `server.scheduler.tasks.geoip_update.schedule` | `0 3 * * 0` | Weekly GeoIP database update at 03:00 Sunday in the configured scheduler timezone |
 
 GeoIP downloads, status behavior, and dataset attribution are documented in the [GeoIP guide](geoip.md).
@@ -251,7 +257,7 @@ server:
         Example prompt: Generate an eight-word passphrase separated by hyphens.
 ```
 
-The Markdown is rendered with raw HTML disabled and sanitized output. Changes to `server.yml`, `secrets.yml`, recognized `.yml` or `.yaml` drop-ins, and the `assets/` directory are watched and reloaded. Invalid values fall back to their defaults; an unparseable configuration file keeps its last good copy. Listener address/port, TLS, database, cache, daemon, PID-file, Tor, and system-mode audit group settings require a restart. Rotate the at-rest key with `wordList --maintenance secret rotate encryption_key` and the installation secret with `wordList --maintenance secret rotate installation_secret`; do not edit either key directly. Stop the server first. Each rotation requires a typed confirmation and, unless run as root, re-entry of the operator token. Encryption-key rotation re-encrypts protected values and keeps the previous key for 30 days; installation-secret rotation re-encrypts the PGP private key and accepts in-flight security IDs and contact proofs for seven days. Settings not represented by the configuration schema are not available.
+The Markdown is rendered with raw HTML disabled and sanitized output. Changes to `server.yml`, `secrets.yml`, recognized `.yml` or `.yaml` drop-ins, and the `assets/` directory are watched and reloaded. Invalid values fall back to their defaults; an unparseable configuration file keeps its last good copy. Listener address/port, TLS, database, cache, daemon, PID-file, Tor, and system-mode audit group settings require a restart. Rotate the at-rest key with `wordList --maintenance secret rotate encryption_key` and the installation secret with `wordList --maintenance secret rotate installation_secret`; do not edit either key directly. Stop the server first. Each rotation requires a typed confirmation and, unless run as root, re-entry of the operator token. Encryption-key rotation re-encrypts protected values and keeps the previous key for 30 days; installation-secret rotation re-encrypts the PGP private key and accepts in-flight security IDs and contact proofs for seven days. On startup, legacy `server.security.installation_secret`, `installation_secret_previous`, `installation_secret_previous_expires`, `encryption_key_previous`, and `encryption_key_previous_expires` values are imported into missing `app_secrets` rows. Previous-key expiry fields become `_previous_until`; a plaintext previous AES key is wrapped with the active key. After a successful database import, the legacy fields are removed from their configuration files, with a mode-0600 `.bak` copy made first. Settings not represented by the configuration schema are not available.
 
 Application messages go to `server.log` and stdout; error and higher-severity messages also go to `error.log`. `debug.log` is written only when enabled. These application logs use the configured text or JSON Lines format, global level threshold, and credential redaction. Access requests are written to `access.log` and stdout with successful health checks suppressed. Standard access formats omit query strings; custom query and referer values redact token, password, API key, client secret, and related credential parameters. Security audit events are mirrored to `security.log` using its selected security format, with credentials omitted or redacted from structured fields. Failed decryption records include only the table and row id, never stored content. File records are sanitized to printable ASCII with one event per line. Time rotation uses UTC, size rotation runs as soon as the active file reaches its configured limit, and retention/compression apply to retained archives. SIGUSR1 reopens access, application, and audit files after external rotation; security events open their file for each append.
 
@@ -325,6 +331,8 @@ server:
 ```
 
 Set `DOMAIN=example.com,www.example.com` when the public host should be fixed. The first valid entry is the fallback hostname. URL construction strips the default HTTP and HTTPS ports.
+
+Trusted proxy hosts feed the live domain learner when `server.url_detection.learning` and `live_reload` are enabled (both default to `true`). It keeps a five-minute sample window, requires three observations, and adds an inferred `*.example.com` origin to CORS after subdomains are observed. Configured `DOMAIN` entries are also added to CORS as HTTP and HTTPS origins. A multi-host `DOMAIN` list disables learning; a single entry fixes the base domain while allowing its subdomains to be learned. `server.url_detection.log_changes` controls sanitized pattern-change messages.
 
 For a path-mounted deployment, set `server.baseurl: /wordlist` or send a validated prefix from a trusted proxy. Rendered page links, forms, absolute URLs, and redirects include the prefix; requests arriving with that prefix are routed after it is removed.
 

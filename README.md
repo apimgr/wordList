@@ -75,15 +75,17 @@ On first start, the server creates `server.yml` and a restricted `secrets.yml` i
 | `server.address` | `[::]` | Dual-stack listen address |
 | `server.port` | random `64000`–`64999` (`80` in an application container) | Listen port; `PORT` overrides it |
 | `server.baseurl` | `/` | Optional URL path prefix |
+| `server.url_detection.*` | learning enabled | Learn wildcard domains from trusted proxy headers with live CORS updates |
 | `server.mode` | `production` | Application mode |
 | `server.update.branch` | `stable` | Scheduled release channel (`stable`, `beta`, or `devel`) |
 | `server.update.auto_install` | `false` | Stage eligible releases for elevated non-Windows services |
 | `server.update.defer_days` | `0` | Minimum release age before scheduled update checks notify or stage it |
 | `server.scheduler.timezone` | `America/New_York` | Timezone for built-in scheduled tasks |
 | `server.scheduler.tasks.update_check.schedule` | `0 6 * * *` | Daily eligible release check; operator notification is once per version |
-| `server.geoip.enabled` | `true` | Enable local ASN, Country, and City GeoIP data; databases download at first start and update weekly |
-| `server.geoip.deny_countries` / `allow_countries` | `[]` / `[]` | Optional ISO alpha-2 country policy; `allow_countries` takes precedence and IP allowlist entries bypass it |
+| `server.geoip.deny_countries` / `allow_countries` | `[]` / `[]` | Optional ISO alpha-2 country policy; GeoIP is always active, `allow_countries` takes precedence, and IP allowlist entries bypass country policy |
+| `server.geoip.unknown_behavior` / `tor_behavior` | `allow` / `allow` | Keep unknown-location and detected Tor requests allowed unless explicitly set to `deny` |
 | `server.geoip.presets` | `{}` | Operator-authored reusable country-code lists; never applied automatically |
+| `server.geoip.content_restrictions` | `{}` | Empty-by-default country, unknown, or Tor restrictions for declared stable content IDs |
 | `server.security.allowlist` / `blocked_ips` | `[]` / `[]` | IP addresses or CIDRs allowed to bypass IP policy, and static client blocks |
 | `server.security.blocklists.enabled` | `true` | Enforce FireHOL plus configured HTTPS IP/domain sources; updates run at startup and daily |
 | `server.metrics.enabled` | `true` | Enable internal authenticated Prometheus, Grafana, and Loki monitoring endpoints |
@@ -119,7 +121,7 @@ The canonical REST API base is `/api/v1` by default; set `server.api_version: v2
 | `GET /api/v1/server/healthz` | Read service health; database or word-list failures return `503` with public-safe check values |
 | `GET /healthz` | Optional same-handler health alias when `server.healthz.root.enabled` is true |
 | `GET /api/v1/server/auth/check` | Validate a bearer token and return its kind without echoing the token |
-| `GET /api/autodiscover` | Discover the current API version, public origins, configured minimum CLI version, and opt-in onion/I2P addresses; Tor and I2P requests receive no public origins and only their matching exposed address |
+| `GET /api/autodiscover` | Discover the current API version, configured and trusted-proxy-learned public origins, minimum CLI version, and opt-in onion/I2P addresses; Tor and I2P requests receive no public origins and only their matching exposed address |
 | `GET /api/v1/server/swagger` | Retrieve the OpenAPI document |
 | `GET /api/v1/server/help/mcp` | Read request-resolved MCP connection details and the live tool list |
 | `GET, POST /api/v1/server/graphql` | Run a read-only GraphQL query |

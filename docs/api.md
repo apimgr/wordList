@@ -10,6 +10,8 @@ Rendered frontend routes honor `Accept` in this order: `application/json` return
 
 ## REST API
 
+Every GET route also accepts HEAD through the same route and authentication checks, returns the GET status and representation headers without a body, and does not issue or refresh cookies or tokens. A 405 response includes an `Allow` header; CORS preflights include HEAD wherever GET is allowed.
+
 | Method | Path | Parameters and behavior |
 |---|---|---|
 | GET | `/api/v1` | Service overview and endpoint list; `/api/v1/` redirects here |

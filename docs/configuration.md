@@ -127,7 +127,7 @@ With `server.cache.type: memory` (the default), owner-token lookup results use a
 | `server.metrics.loki.max_entries` / `max_age` | `1000` / `1h` | Bound the recent log entries returned by the Loki endpoint |
 | `server.metrics.duration_buckets` | built-in histogram buckets | HTTP duration histogram boundaries in seconds |
 | `server.metrics.size_buckets` | built-in histogram buckets | HTTP body-size histogram boundaries in bytes |
-| `server.pages.help.content` | empty Markdown | Help content shown on `/server/help`; accepts one shared string or a language map with `default`/first-entry fallback |
+| `server.pages.help.content` | empty Markdown | Help content shown on `/server/help`; accepts one shared string or a language map that falls back from the request language to `default`, then to built-in help text |
 | `server.scheduler.tasks.backup_daily.enabled` | `true` | Enable the daily full and cumulative incremental backup task |
 | `server.scheduler.tasks.backup_hourly.enabled` | `false` | Enable hourly incremental backups |
 | `server.scheduler.tasks.{task}.retry_on_fail` | `false` | Retry a failed task up to three times with exponential delay |

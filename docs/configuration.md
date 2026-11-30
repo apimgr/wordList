@@ -14,11 +14,29 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.baseurl` | `/` | Optional path prefix for deployments mounted below a host root |
 | `server.trusted_proxies.additional` | empty | Additional proxy IPs, CIDRs, or DNS names allowed to supply forwarded headers; DNS names refresh every five minutes |
 | `server.trusted_proxies.client_ip_header` | `auto` | Trusted-proxy client address header; auto resolves a right-to-left proxy chain |
-| `server.mode` | `production` | Application mode; `--maintenance mode` writes this setting to `yaml.d/maintenance.yml` |
+| `server.mode` | `production` | Application mode; `--maintenance mode` writes this setting to `server.yml` |
 | `server.api_version` | `v1` | Canonical API prefix; accepts `v1` or `v2` |
 | `server.branding.title` | `wordList` | Public application title |
 | `server.branding.tagline` | empty | Optional public application tagline |
-| `server.branding.description` | built-in | Public application description and SEO fallback |
+| `server.branding.description` | empty | Optional public description; SEO falls back to the tagline and page lead |
+| `server.branding.logo` / `favicon` | empty | Local asset, `data:` image, or HTTPS source for the public logo and generated icon sizes; invalid images use the embedded default |
+| `server.seo.keywords` | empty | Comma-separated keywords emitted on public pages |
+| `server.seo.author` | empty | Author metadata |
+| `server.seo.canonical` | empty | HTTPS origin and optional base path for canonical page URLs |
+| `server.seo.title_separator` | ` - ` | Separator between application title and tagline in the document title; maximum eight characters |
+| `server.seo.noindex` | `false` | Mark every route `noindex,nofollow`; public route indexing otherwise fails closed |
+| `server.seo.opengraph.*` | enabled, `website` | OpenGraph tag group, type, and site name |
+| `server.seo.twitter.*` | enabled, `summary_large_image` | Twitter card type and creator; `server.seo.twitter_handle` sets the site attribution |
+| `server.seo.meta_tags` | empty | Up to 20 extra validated `name` metadata entries |
+| `server.seo.verification.*` | empty | Validated Google, Bing, Yandex, Baidu, Pinterest, Facebook, and custom verification tags |
+| `server.seo.sitemap.max_urls` | `50000` | Maximum URLs emitted in one sitemap response |
+| `server.seo.sitemap.include_images` | `false` | Include image URLs when public resources have image metadata |
+| `server.seo.feed.max_items` | `50` | Maximum public entries per feed (range 1–200) |
+| `server.seo.feed.title` | application title | Optional Atom/RSS channel title |
+| `web.ui.theme` | `dark` | Default visitor theme (`dark`, `light`, or `auto`) |
+| `web.ui.accent` | empty | Optional accessible `#RRGGBB` accent, emitted with theme-specific contrast adjustments in generated runtime CSS |
+| `server.notifications.webui.position` | `top-right` | Toast corner (`top-right`, `top-left`, `bottom-right`, or `bottom-left`) |
+| `server.notifications.webui.duration` / `warning_duration` | `3` / `5` seconds | Success/info and warning toast timeouts; zero keeps that toast visible until dismissed |
 | `server.update.branch` | `stable` | Release channel for server update checks (`stable`, `beta`, or `devel`) |
 | `server.update.auto_install` | `false` | Whether the scheduled update task stages eligible releases |
 | `server.update.defer_days` | `0` | Days an update must be published before scheduled checks consider it |
@@ -193,6 +211,8 @@ With `server.cache.type: memory` (the default), owner-token lookup results use a
 
 The About page can be extended, the built-in Privacy Policy can be extended, and the Terms of Service can be replaced in `yaml.d/branding.yml`. Extensions are sanitized before rendering. A language map uses the requested language, then `default`; when neither is available, the built-in content remains. Allowed formats are `md` (default), `html`, and `txt`; the About API returns the operator source when configured, while the Terms API returns the configured replacement.
 
+SEO settings are also loaded from `yaml.d/branding.yml`. Canonical values must be absolute HTTPS URLs and are combined with each page path. Public pages receive `index,follow`; other routes receive `noindex,nofollow` in both the HTML and `X-Robots-Tag` header. Invalid custom tags and verification values are ignored with a configuration warning.
+
 Branding content expands `{current_year}`, `{project_name}`, `{project_org}`, `{project_version}`, and `{build_datetime}`. `{onion_address}` and `{i2p_address}` currently expand to empty when no published address is available.
 
 ```yaml
@@ -291,7 +311,7 @@ Directory environment variables are read on every start, not from `server.yml`. 
 
 The built-in scheduler creates a daily full backup at 02:00 in `server.scheduler.timezone` and replaces the cumulative daily incremental. Set `server.scheduler.tasks.backup_hourly.enabled: true` to enable hourly incrementals. Both tasks use the configured backup retention, disk threshold, encryption password, and restore verification limits. Set a task's `retry_on_fail: true` and optional `retry_delay` to retry failures up to three times with exponential backoff. Restore validates the full archive before changing files, uses rollback files to recover previous destinations if installation fails, and preserves the target installation's operator token.
 
-SMTP credentials belong in `secrets.yml` under `server.notifications.email.smtp.password`. `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TLS`, `SMTP_FROM_NAME`, and `SMTP_FROM_EMAIL` override their corresponding settings for container deployments. A configured relay is checked with EHLO at startup and after supported config reloads. If no host is configured and `SMTP_HOST` is unset, startup probes loopback, Docker bridge, default gateway, FQDN, global IPv4, and the `mail.`/`smtp.` FQDNs on ports 25, 465, and 587. The first relay that completes the TLS-aware SMTP handshake is saved to `server.yml`; if none responds, email stays disabled without interrupting startup. Built-in operator notifications use `server.i18n.default_language`; invalid or unavailable languages fall back to English. Custom email templates are sent literally in the language the operator wrote. Security-report acknowledgments to reporters use the language captured from their request. Templates default to embedded messages; valid overrides belong in `{config_dir}/template/email/{name}.txt` and are read when used so edits apply immediately. Abuse, DMCA, and privacy contact deliveries have separate `contact_abuse.txt`, `contact_dmca.txt`, and `contact_privacy.txt` templates. Use `wordList --maintenance email test --dry-run` to validate and preview every template without sending, or `wordList --maintenance email test [--to ADDRESS]` to send a test message through a ready relay.
+SMTP credentials belong in `secrets.yml` under `server.notifications.email.smtp.password`. `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TLS`, `SMTP_FROM_NAME`, and `SMTP_FROM_EMAIL` override their corresponding settings for container deployments. A configured relay is checked with EHLO at startup and after supported config reloads. If no host is configured and `SMTP_HOST` is unset, startup probes loopback, Docker bridge, default gateway, FQDN, global IPv4, and the `mail.`/`smtp.` FQDNs on ports 25, 465, and 587. The first relay that completes the TLS-aware SMTP handshake is saved to `yaml.d/notifications.yml`; if none responds, email stays disabled without interrupting startup. Built-in operator notifications use `server.i18n.default_language`; invalid or unavailable languages fall back to English. Custom email templates are sent literally in the language the operator wrote. Security-report acknowledgments to reporters use the language captured from their request. Templates default to embedded messages; valid overrides belong in `{config_dir}/template/email/{name}.txt` and are read when used so edits apply immediately. Abuse, DMCA, and privacy contact deliveries have separate `contact_abuse.txt`, `contact_dmca.txt`, and `contact_privacy.txt` templates. Use `wordList --maintenance email test --dry-run` to validate and preview every template without sending, or `wordList --maintenance email test [--to ADDRESS]` to send a test message through a ready relay.
 
 Absolute URLs are built for each request. A valid `DOMAIN` environment variable (a comma-separated host list) constrains untrusted request hosts; otherwise a valid request `Host` can be used. Forwarded host, scheme, and port headers are honored only when the TCP peer is in the built-in trusted private/loopback ranges or `server.trusted_proxies.additional`. For example:
 

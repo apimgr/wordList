@@ -23,6 +23,11 @@ compatibility, bearer-token, WebSocket, and safe-method requests bypass this
 frontend check. A failed frontend check returns HTTP `403` with the canonical
 `CSRF_FAILED` JSON error and no token values.
 
+The token-management page uses a separate 60-second, HttpOnly one-use view
+cookie to reveal one primary or linked token after a form redirect. Its target
+is authenticated with the rotating `cookie_signing_key`; the cookie is cleared
+on the next token-page request, including requests with an invalid signature.
+
 ## Public security endpoints
 
 - `/.well-known/security.txt` is the canonical RFC 9116 file. `/security.txt` returns `404`.

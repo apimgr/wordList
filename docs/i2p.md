@@ -34,8 +34,9 @@ output. The local hostname file remains available while exposure is off.
 Tunnel length accepts 0–7 hops, tunnel quantity accepts 1–16, the virtual port
 accepts 1–65535, and the bootstrap timeout accepts 30–600 seconds. When an
 `i2pd` binary is found, the server writes its dedicated configuration under
-`CONFIG_DIR/i2p/`; otherwise, it connects to `sam_address` without managing the
-external router.
+`CONFIG_DIR/i2p/` and uses the first installed packaged reseed certificate
+directory read-only; otherwise, it connects to `sam_address` without managing
+the external router.
 
 ## Identity and lifecycle
 

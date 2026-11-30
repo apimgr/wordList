@@ -98,6 +98,10 @@ The server reads `server.yml` and optional file-based area settings such as `yam
 
 When Tor is installed, the server can host a v3 onion service. Tor status and key maintenance are available through local CLI commands; see the [Tor guide](docs/tor.md).
 
+The server can also host an I2P eepsite through a dedicated `i2pd` process or
+an existing SAM bridge. It is enabled by default in application containers
+and opt-in elsewhere; see the [I2P guide](docs/i2p.md).
+
 ## API
 
 The canonical REST API base is `/api/v1` by default; set `server.api_version: v2` to serve `/api/v2` instead. Public word-list and passphrase routes do not require a token. The primary owner token has `global` scope; linked tokens use immutable `read` or `read-write` scope (default `read-write`). Owner-token management routes require the primary bearer token; browser cookies are ignored by API routes. See the [API guide](docs/api.md) for token scope details.

@@ -33,7 +33,8 @@ The address is omitted from autodiscovery and its hostname field is empty in hea
 - `/api/v1/server/help/mcp` returns request-resolved MCP connection details and the public tool registry; `/server/help/mcp` provides the same guidance as a rendered page.
 - `/.well-known/llms.txt` and `/llms.txt` publish the OpenAPI endpoint catalog for AI clients.
 - `/robots.txt` provides crawler guidance. `/.well-known/security.txt` is the canonical RFC 9116 security contact file; `/security.txt` returns `404`.
-- `/sitemap.xml` lists the currently allowed public HTML pages; it excludes the contact submission form and API routes.
+- `/sitemap.xml` lists public HTML pages allowed by `robots.txt`; it excludes private, health, contact, and API routes and omits synthetic modification dates.
+- `/favicon.ico` serves the configured favicon at the requested icon size, falling back to the embedded 32×32 PNG; `/branding/logo` and `/branding/og-image` serve the configured header and social-sharing images with their generated variants.
 - `/manifest.json` and `/sw.js` provide the web app manifest and service worker. The install assets include regular and maskable icons plus iOS startup images for 393×852 and 428×926 CSS-pixel devices at 3× density.
 - `/.well-known/pgp-key.asc` publishes the active security-report encryption key while one exists. OpenPGP Web Key Directory is available at `/.well-known/openpgpkey/hu/{hash}` and its policy endpoint only when the key exists, a valid security contact is configured, and the request host matches the contact domain.
 

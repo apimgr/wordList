@@ -45,4 +45,4 @@ wordList --service --install
 wordList --service status
 ```
 
-Use `--service start`, `stop`, `restart`, `reload`, or `disable` to manage it. `--service --disable` stops the service and removes automatic-start registration while keeping its files. `--service --uninstall` prompts before removing the service registration; it keeps the binary so it can be removed separately. A command that targets a system service requires the appropriate privileges.
+Use `--service start`, `stop`, `restart`, `reload`, or `disable` to manage it. `--service --disable` stops the service and removes automatic-start registration while keeping its files. `--service --uninstall` prompts before deleting the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; it keeps the binary so it can be removed separately. A command that targets a system service requires the appropriate privileges.

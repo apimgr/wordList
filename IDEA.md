@@ -148,6 +148,7 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | GET | `/api/v1/count` | None | Return the word count as JSON |
 | GET | `/api/v1/count.txt` | None | Return the word count as plain text |
 | GET | `/api/v1/server/healthz` | Per AI.md | Return the public-safe service health response |
+| GET | `/api/v1/server/metrics/loki` | Loki metrics bearer token | Return read-only remote Loki delivery status JSON |
 | GET | `/api/v1/server/auth/check` | Bearer token | Machine-only token validation; return `operator` or `owner` kind without echoing the token |
 | GET | `/api/v1/server/about` | None | Return About page data as JSON |
 | GET | `/api/v1/server/help` | None | Return Help page data as JSON |
@@ -175,6 +176,8 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | GET | `/api/v1/server/swagger` | None | Return the OpenAPI document |
 | GET, POST | `/api/v1/server/graphql` | Per AI.md | Accept read-only GraphQL queries; GET accepts query parameters and POST accepts JSON |
 | GET | `/api/healthz` | None | Unversioned health alias |
+| GET | `/api/metrics/loki` | Loki metrics bearer token | Unversioned Loki delivery-status alias |
+| GET | `/metrics/loki` | Loki metrics bearer token | Root Loki delivery-status alias when root metrics are enabled |
 | GET | `/api/swagger` | None | Unversioned OpenAPI alias |
 | GET, POST | `/api/graphql` | None | Unversioned GraphQL alias; GET accepts queries only |
 | POST | `/api/mcp` | Bearer token | Unversioned alias for the MCP endpoint |

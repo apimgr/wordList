@@ -60,6 +60,7 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.scheduler.timezone` | `America/New_York` | IANA timezone for scheduled task times |
 | `server.scheduler.catch_up_window` | `1h` | Maximum age of a missed scheduled run that is replayed at startup |
 | `server.scheduler.tasks.database_check.schedule` | `@every 1m` | Probe the database read and write handles using bounded read-only queries |
+| `server.scheduler.tasks.public_ip_refresh.schedule` / `.enabled` | `@every 12h` / `true` | Cache interface-derived public IPv6 and IPv4 fallback addresses at startup and on this schedule |
 | `server.database.driver` | `sqlite` | Database driver; accepts `sqlite`, `sqlite2`, `sqlite3`, `libsql`, or `turso` |
 | `server.database.url` | empty | Optional SQLite file path or remote `libsql://` / `https://` connection URL; the URL scheme selects the driver |
 | `server.database.token` | empty | Separate libSQL auth token, stored in `secrets.yml` |
@@ -121,7 +122,7 @@ With `server.cache.type: memory` (the default), owner-token lookup results use a
 
 ### Internal metrics
 
-`server.metrics` enables authenticated Prometheus and Grafana endpoints. Their generated bearer tokens are stored under `server.metrics.auth.tokens` in `secrets.yml`; they are never included in configuration or health responses. Scrapes are available at `/server/metrics` and the default `/metrics` alias. Keep both paths restricted to monitoring networks.
+`server.metrics` enables authenticated Prometheus, Grafana, and Loki delivery-status endpoints. Their generated bearer tokens are stored under `server.metrics.auth.tokens` in `secrets.yml`; they are never included in configuration or health responses. Prometheus scrapes are available at `/server/metrics` and the default `/metrics` alias. Keep all metrics paths restricted to monitoring networks.
 
 | YAML key | Default | Purpose |
 |---|---:|---|

@@ -13,7 +13,7 @@ wordList --service --install
 wordList --service start|stop|restart|reload|disable|status
 ```
 
-The service installer supports the detected system service manager and currently requires administrator privileges. `--service --uninstall` asks for confirmation before removing the service registration. Application containers stay in the foreground and do not create PID files.
+The service installer supports the detected system service manager and currently requires administrator privileges. `--service --uninstall` asks for confirmation before removing the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; the binary remains installed. Application containers stay in the foreground and do not create PID files.
 
 Maintenance commands include backups, restore, update operations, and persistent server-mode changes:
 

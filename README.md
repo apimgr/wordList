@@ -52,7 +52,7 @@ docker compose -f docker/docker-compose.yml up -d
 
 The default host mapping is `172.17.0.1:64580`; change it to suit the host network. The Compose service mounts configuration and application data and checks `/api/v1/server/healthz`.
 
-The server includes service management commands for supported operating systems. Use `wordList --service --install` (or `wordList --service install`) to install, enable, and start the service. Use `wordList --service start`, `stop`, `restart`, `reload`, or `status` to manage it. Use `wordList --service --disable` to stop and disable automatic startup. `--service --uninstall` prompts before removing the service registration.
+The server includes service management commands for supported operating systems. Use `wordList --service --install` (or `wordList --service install`) to install, enable, and start the service. Use `wordList --service start`, `stop`, `restart`, `reload`, or `status` to manage it. Use `wordList --service --disable` to stop and disable automatic startup. `--service --uninstall` prompts before removing the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; the binary remains installed.
 
 ## Client
 

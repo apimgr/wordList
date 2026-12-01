@@ -219,6 +219,9 @@ With `server.cache.type: memory` (the default), owner-token lookup results use a
 | `server.privacy.consent.policy.*` | Privacy Policy, `/server/privacy`, version `1` | Policy link shown in the consent banner |
 | `server.privacy.consent.buttons.*` | Decline / I Agree | Consent banner button labels |
 | `server.privacy.consent.show_preferences` / `preferences_text` | `true` / Manage Preferences | Whether the granular cookie preferences control is offered |
+| `server.tracking.type` | empty (disabled) | Analytics provider: `google`, `matomo`, `piwik`, `owa`, `fathom`, `plausible`, `umami`, `simple`, or `cloudflare` |
+| `server.tracking.id` | empty | Provider site ID, domain, or beacon token; format depends on provider |
+| `server.tracking.url` | empty | Provider URL for self-hosted services; required for Matomo, Piwik, OWA, and Umami; optional for Fathom and Plausible |
 | `web.ui.theme` | `dark` | Initial display theme in `yaml.d/branding.yml` |
 | `web.robots.allow` | `/`, `/api/v1` | Robots allow paths |
 | `web.robots.deny` | empty | Robots disallow paths |

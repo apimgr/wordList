@@ -84,7 +84,7 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.notifications.disk_low.threshold_percent` | `85` | Used-space percentage that triggers a low-disk notification |
 | `server.notifications.disk_low.repeat` | `24h` | Minimum interval between repeated warnings for a volume that remains above threshold |
 | `server.notifications.email.events.update_available` | `false` | Send the optional new-release notification to the configured server admin |
-| `server.notifications.email.events.scheduler_error` | `true` | Email terminal failures from scheduled tasks without a dedicated subsystem event |
+| `server.notifications.email.events.scheduler_error` | `true` | Email terminal task failures without a dedicated backup or SSL renewal notification |
 | `server.notifications.email.events.backup_failed` | `true` | Send the dedicated backup failure email and suppress a duplicate scheduler alert |
 | `server.notifications.email.events.startup` / `shutdown` | `false` | Send optional lifecycle messages |
 | `server.notifications.email.events.backup_complete` | `false` | Send an optional successful backup message |
@@ -176,6 +176,25 @@ With `server.cache.type: memory` (the default), owner-token lookup results use a
 | `server.logs.security.filename` / `format` | `security.log` / `fail2ban` | Security event log; supports `fail2ban`, `syslog`, `cef`, `json`, and `text` |
 | `server.logs.debug.enabled` | `false` | Enable the development troubleshooting log; debug records are written only when enabled |
 | `server.logs.debug.filename` / `format` | `debug.log` / `text` | Optional debug log; supports `text` and JSON Lines (`json`) |
+| `server.logs.remote.loki.enabled` | `false` | Enable asynchronous Loki delivery; requires a push URL ending in `/loki/api/v1/push` |
+| `server.logs.remote.loki.push_url` | empty | Full Loki push URL; URL credentials are rejected, and HTTPS is recommended |
+| `server.logs.remote.loki.tenant_id` | empty | Optional Loki tenant sent in `X-Scope-OrgID` |
+| `server.logs.remote.loki.auth.type` | `none` | Loki authentication: `none`, `bearer`, or `basic`; credential values belong in `secrets.yml` |
+| `server.logs.remote.loki.labels` | service and environment | Static low-cardinality labels only; the application adds the bounded `level` label |
+| `server.logs.remote.loki.batch_size` | `1000` | Maximum entries per JSON push batch |
+| `server.logs.remote.loki.flush_interval` | `1s` | Batch flush interval, bounded from 100 ms to one minute |
+| `server.logs.remote.loki.queue_capacity` | `10000` | Bounded per-sink queue; full queues drop newest events and increment `wordlist_remote_log_dropped_total` |
+| `server.logs.remote.loki.include_debug` | `false` | Explicitly opt in to remote debug records |
+| `server.logs.remote.syslog.enabled` | `false` | Enable RFC 5424 remote syslog delivery |
+| `server.logs.remote.syslog.address` | empty | Collector hostname or `host:port`; defaults are UDP/TCP 514 and TLS 6514 |
+| `server.logs.remote.syslog.transport` | `udp` | Transport: `udp`, `tcp`, or `tls`; TCP uses RFC 6587 octet counting |
+| `server.logs.remote.syslog.app_name` | `wordList` | RFC 5424 application name |
+| `server.logs.remote.syslog.facility` | `user` | RFC 5424 facility name (`kern` through `ftp`, or `local0` through `local7`) |
+| `server.logs.remote.syslog.queue_capacity` | `10000` | Bounded per-sink queue; full queues drop newest events |
+| `server.logs.remote.syslog.include_debug` | `false` | Explicitly opt in to remote debug records |
+| `server.logs.remote.syslog.tls.verify_peer` | `true` | Verify collector certificate and hostname; TLS requires version 1.2 or newer |
+| `server.logs.remote.syslog.tls.ca_file` | empty | Optional CA PEM file relative to `{config_dir}/ssl/` |
+| `server.logs.remote.syslog.tls.client_cert_file` / `client_key_file` | empty | Optional mutual-TLS identity relative to `{config_dir}/ssl/`; client key mode must be `0600` |
 | `server.contact.dpo.name` | empty | Optional DPO name shown on `/server/dpo` |
 | `server.contact.dpo.email` | empty | DPO email; falls back to `server.contact.general.email` |
 | `server.contact.admin.email` | empty | Private operator mailbox; never shown on public pages |
@@ -343,3 +362,49 @@ Runtime assets are served from the configuration `assets/` directory and are rel
 The generated operator token is used by protected token-management operations and MCP operator tools. Generated metrics scraper tokens and webhook signing secrets are stored in `secrets.yml` and are never printed. Sensitive maintenance operations have explicit authorization rules: setup is first-run-only or root; restore requires an empty database, root, or the operator token; mode changes require root or the service user's operator token; PGP private-key import/export/delete and installation/encryption-secret rotation require root or the operator token plus typed confirmation; linked-token revocation requires root or the operator token plus confirmation. See `wordList --maintenance --help` for available maintenance commands.
 
 The audit log is the authoritative JSON Lines record and uses a SHA-256 chain with `audit.anchor`; SQLite `audit_log` rows are a best-effort query mirror. Token lifecycle, server startup/shutdown, generated-secret, integrity, and strict rate-limit events are recorded when their category is enabled. Configured UTC time or size rotation preserves the chain anchor, retains archives by count or age, and optionally compresses retained archives. In system mode, an existing `server.logs.audit.group` may read `audit.log`; an unknown or unusable group produces one warning and falls back to private permissions. User mode ignores this setting.
+
+Remote delivery is disabled by default and never replaces local log files. Access, server, error, audit, and security events are queued asynchronously; debug forwarding requires `include_debug: true` on each sink. Each sink has a bounded queue, drops newest events when full, increments `wordlist_remote_log_dropped_total`, and emits rate-limited warnings directly to stderr. Remote failures retry with bounded exponential backoff and do not delay HTTP requests. Credentials and configured secret values are redacted before either remote sink receives a record.
+
+Loki uses JSON push batches and accepts only static `service` and `environment` labels plus the application-generated `level` label. Request IDs, user IDs, IP addresses, and paths are never labels. Bearer and Basic credentials are read only from `secrets.yml`; do not put credentials in `push_url` or `server.yml`. HTTP is suitable only on a trusted network; use HTTPS elsewhere.
+
+Remote syslog emits RFC 5424 messages independent of the local `security.log` format. UDP sends one message per datagram; TCP uses octet-counting framing; TLS uses TCP with peer and hostname verification by default. Optional CA and mutual-TLS files must live under `{config_dir}/ssl/` and are included in configuration backups at their relative paths. In cluster deployments, provision these files on every node; cluster join does not copy syslog transport files or private keys. Plain UDP/TCP provide neither confidentiality nor peer authentication; prefer TLS.
+
+```yaml
+server:
+  logs:
+    remote:
+      loki:
+        enabled: true
+        push_url: https://logs.example.net/loki/api/v1/push
+        tenant_id: production
+        auth:
+          type: bearer
+        labels:
+          service: wordList
+          environment: production
+        batch_size: 1000
+        flush_interval: 1s
+        queue_capacity: 10000
+      syslog:
+        enabled: true
+        address: syslog.example.net
+        transport: tls
+        app_name: wordList
+        facility: user
+        tls:
+          verify_peer: true
+          ca_file: syslog/collector-ca.pem
+          client_cert_file: syslog/client.pem
+          client_key_file: syslog/client.key
+```
+
+Put Loki credentials in the private `{config_dir}/secrets.yml` file:
+
+```yaml
+server:
+  logs:
+    remote:
+      loki:
+        auth:
+          bearer_token: replace-with-the-collector-token
+```

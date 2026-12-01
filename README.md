@@ -126,7 +126,7 @@ The canonical REST API base is `/api/v1` by default; set `server.api_version: v2
 | `GET /api/v1/server/swagger` | Retrieve the OpenAPI document |
 | `GET /api/v1/server/help/mcp` | Read request-resolved MCP connection details and the live tool list |
 | `GET, POST /api/v1/server/graphql` | Run a read-only GraphQL query |
-| `POST /api/v1/server/mcp` | Use the API operations as authenticated MCP tools |
+| `POST /api/v1/server/mcp` | Use explicitly eligible, non-sensitive API reads as authenticated MCP tools |
 | `POST /api/v1/server/preferences/tokens/primary` | Issue an owner token |
 
 Append `.txt` to the supported word-list and passphrase routes for plain-text responses. Passphrase endpoints accept `separator` (up to eight characters) and `capitalize=false`. JSON errors use the documented `ok`, `error`, and `message` fields.
@@ -140,7 +140,7 @@ curl -q -LSsf "$SERVER_URL/api/v1/words?page=1&per_page=100"
 
 The GraphQL endpoint is `/api/v1/server/graphql`; it provides read-only word-count, statistics, pagination, search, dice-code lookup, letter, and length queries. Its schema supports introspection and applies query-size, field-count, and nesting-depth limits. Consult the [API guide](docs/api.md) for details and examples.
 
-The MCP endpoint is `/api/v1/server/mcp` (also `/api/mcp` and `/mcp`). It requires a bearer token and MCP protocol version `2026-07-28`. Create a linked token for each MCP client and see the [API guide](docs/api.md) for connection details.
+The MCP endpoint is `/api/v1/server/mcp` (also `/api/mcp` and `/mcp`). It requires a bearer token and MCP protocol version `2026-07-28`. Create a linked token for each MCP client. Its tools are marked in the shared OpenAPI route definitions; sensitive passphrase generation, contact submission, token management, and preference operations are excluded. See the [API guide](docs/api.md) for connection details.
 
 ## Other
 

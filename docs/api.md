@@ -36,7 +36,7 @@ Every GET route also accepts HEAD through the same route and authentication chec
 | GET | `/api/v1/count.txt` | Word count as plain text |
 | GET | `/api/v1/cli/binaries/{filename}` | Download an operator-provisioned CLI binary after checksum verification |
 
-The homepage endpoint returns `{"ok":true,"data":{"title":"...","description":"...","sections":[]}}`. The `data` object always has exactly `title`, `description`, and `sections`; each section has a stable slug ID, title, description, and items. Item URLs must be same-origin absolute paths or HTTPS URLs. The `/` page renders the same validated homepage model.
+The homepage endpoint returns `{"ok":true,"data":{"title":"wordList","description":"...","sections":[]}}`. The `data` object always has exactly `title`, `description`, and `sections`. Human-readable fields use the selected locale. Each section has a stable lowercase slug `id`, title, description, and items; each item has its own stable lowercase slug `id`, label, URL, and description. Item URLs must be same-origin absolute paths or HTTPS URLs. Section IDs are unique in the response, and item IDs are unique within each section. The `/` page renders the same localized, validated homepage model.
 
 ### Owner token management
 
@@ -86,7 +86,7 @@ When `server.healthz.root.enabled` is `true`, `GET /healthz` mounts the same fro
 | GET | `/api/v1/server/security` | Ordered public reporting contacts, expiry, PGP availability, request-resolved policy/thanks/contact URLs, and contact-free researcher acknowledgments in `thanks` |
 | GET | `/api/v1/server/swagger` | OpenAPI JSON |
 | GET, POST | `/api/v1/server/graphql` | Read-only GraphQL query endpoint; GET accepts `query`, optional `variables`, and optional `operationName` |
-| POST | `/api/v1/server/mcp` | Stateless Streamable HTTP MCP endpoint (Bearer token required) |
+| POST | `/api/v1/server/mcp` | Stateless Streamable HTTP MCP endpoint (Bearer token required); tools include only explicitly eligible, non-sensitive API reads |
 
 The unversioned compatibility paths `/api/healthz`, `/api/swagger`, `/api/graphql`, `/api/mcp`, and `/mcp` are also available. `/api/autodiscover` returns the current API version, request origin, configured `DOMAIN` origins, and hosts learned from trusted reverse-proxy traffic, plus the configured `cli_min_version`; `cli_versions` is empty until release binaries are provisioned in the server's distribution directory. It includes `onion` and `i2p` addresses only when their respective exposure settings are enabled. Requests to a Tor or I2P address return an empty `urls` list and include only the matching overlay address field, when that overlay is enabled and exposed.
 

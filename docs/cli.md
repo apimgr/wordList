@@ -31,6 +31,8 @@ wordList --maintenance security update TRACKING_ID [--status STATUS] [--comment 
 wordList --update [check|yes|branch {stable,beta,devel}]
 ```
 
+On Unix, `wordList --update yes` can update a system install from an elevated process or a user install when the running executable is a regular non-symlink file owned by the effective user and its directory is owner-writable. It never escalates privileges. Windows server updates require an elevated process.
+
 Restore requires root, a first-run empty database, or the service user's operator token, and always requires typed confirmation. Encrypted restore and verification read the password without echoing it; passwords are never accepted as command-line arguments.
 
 Changing the server mode requires root or the service user's operator token. The command updates only `server.mode` in `server.yml`, preserves other node settings, and requires a service restart to take effect. Root changes print a warning because development diagnostics can expose additional information.

@@ -36,6 +36,8 @@ The address is omitted from autodiscovery and its hostname field is empty in hea
 - `/sitemap.xml` lists public HTML pages allowed by `robots.txt`; it excludes private, health, contact, and API routes and omits synthetic modification dates.
 - `/favicon.ico` serves the configured favicon at the requested icon size, falling back to the embedded 32×32 PNG; `/branding/logo` and `/branding/og-image` serve the configured header and social-sharing images with their generated variants.
 - `/manifest.json` and `/sw.js` provide the web app manifest and service worker. The install assets include regular and maskable icons plus iOS startup images for 393×852 and 428×926 CSS-pixel devices at 3× density.
+
+On supported browsers, the home page displays an **Install app** control after the browser offers installation. On iPhone and iPad, choose **How to install on iPhone or iPad** for Safari's Share → Add to Home Screen steps. The control is hidden when WordList is already running as an installed app. Public pages can be available offline after a successful visit; API responses and pages with forms are not cached.
 - `/.well-known/pgp-key.asc` publishes the active security-report encryption key while one exists. OpenPGP Web Key Directory is available at `/.well-known/openpgpkey/hu/{hash}` and its policy endpoint only when the key exists, a valid security contact is configured, and the request host matches the contact domain.
 
 The service's well-known namespace is intentionally limited to the paths documented here. Unknown `/.well-known/*` paths return `404`; WordList does not enable WebFinger, OpenID provider metadata, Android App Links, Apple association, or MTA-STS.

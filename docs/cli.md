@@ -10,28 +10,59 @@ wordList [--config DIR] [--data DIR] [--cache DIR] [--log DIR] [--backup DIR]
          [--mode MODE] [--daemon] [--debug] [--color auto|yes|no]
 wordList --status
 wordList --service --install
-wordList --service start|stop|restart|reload|disable|status
+wordList --service start|stop|restart|reload
+wordList --service --disable
+wordList --service --uninstall
 ```
 
-The service installer supports the detected system service manager and currently requires administrator privileges. `--service --uninstall` asks for confirmation before removing the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; the binary remains installed. Application containers stay in the foreground and do not create PID files.
+Server `--help`, `--service --help`, and `--maintenance --help` use the selected locale. Runtime server commands resolve language from `--lang`, `server.i18n.default_language`, `LC_ALL`, `LANG`, then English. Bootstrap help runs before configuration loads and resolves `--lang`, `LC_ALL`, `LANG`, then English. Use `--status` to inspect server health; `status` is not a `--service` subcommand.
 
-Maintenance commands include backups, restore, update operations, and persistent server-mode changes:
+The service installer uses the detected system service manager when elevated. A non-elevated Linux install uses systemd --user, macOS uses a LaunchAgent, and Windows uses a Task Scheduler logon task. Linux with OpenRC, runit, s6, or SysVinit and BSD have no per-user service manager; the command prints the `--daemon` and administrator options without failing. `--service --uninstall` asks for confirmation before removing the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; the binary remains installed. Actions on an installed system service check for an interactive supported elevation method and ask before re-executing with administrator privileges. If no method is available, the command reports that administrator access is required. Application containers stay in the foreground and do not create PID files.
+
+Maintenance commands include backups, restore, update operations, server-mode changes, token administration, data export/deletion, and compliance reporting:
 
 ```sh
 wordList --maintenance backup [FILENAME] [--include-ssl] [--include-data]
 wordList --maintenance backup test [FILE]
 wordList --maintenance email test [--to ADDRESS] [--dry-run]
 wordList --maintenance restore FILE
+wordList --maintenance update [check|yes|rollback|branch {stable,beta,devel}]
 wordList --maintenance mode {production|development|debug}
+wordList --maintenance setup
 wordList --maintenance tor status|validate|restart|regenerate|vanity|import-keys
+wordList --maintenance pgp generate|rotate|publish|export|import|delete
+wordList --maintenance secret rotate {installation_secret|encryption_key}
 wordList --maintenance security list [--status STATUS]
 wordList --maintenance security show TRACKING_ID
 wordList --maintenance security export TRACKING_ID [--output FILE]
 wordList --maintenance security update TRACKING_ID [--status STATUS] [--comment TEXT] [--disclosure-date DATE] [--severity LEVEL]
-wordList --update [check|yes|branch {stable,beta,devel}]
+wordList --maintenance token list
+wordList --maintenance token revoke PREFIX [--yes]
+wordList --maintenance data export --owner PREFIX [--output FILE]
+wordList --maintenance data delete --owner PREFIX [--yes]
+wordList --maintenance compliance report
+wordList --maintenance scheduler list
+wordList --maintenance scheduler show TASK_ID
+wordList --maintenance scheduler run TASK_ID
+wordList --maintenance scheduler enable TASK_ID
+wordList --maintenance scheduler disable TASK_ID
+wordList --maintenance scheduler history TASK_ID
+wordList --update [check|yes|rollback|branch {stable,beta,devel}]
 ```
 
-On Unix, `wordList --update yes` can update a system install from an elevated process or a user install when the running executable is a regular non-symlink file owned by the effective user and its directory is owner-writable. It never escalates privileges. Windows server updates require an elevated process.
+Token administration and data-subject commands require root or the configured operator token. `token list` displays eight-character token prefixes and metadata only; it never prints token values. Revoking a linked token requires typing its prefix, while revoking a primary token deletes its owner and all linked tokens. `--yes` skips these typed confirmations for scripts. Data export accepts a token prefix shown by `token list`, writes a new owner-only JSON file by default, and includes only owner metadata, token metadata, and the owner's resources. WordList stores no owner-owned resources or generated passphrases. Use `--output -` to write the export JSON to standard output. Data deletion removes the owner and tokens transactionally; this project has no resource rows to delete or anonymize. The compliance report contains effective standards and retention settings, aggregate counts, compliance event counts from the last 30 days, the latest full backup time, and active audit-chain integrity without personal data.
+
+Scheduler list, detail, history, and state changes require root or the configured
+server token. The list shows each task's human-readable name, status, schedule,
+last-run timestamp and duration, next run, and enabled state. Running, enabling,
+and disabling tasks use the same authorization and are recorded in the audit log.
+A manual run uses the server's registered task implementation, configured timeout,
+and persisted lock and history. Enable and disable update `yaml.d/maintenance.yml`;
+a running server applies the change when configuration reloads.
+
+On Unix, `wordList --update yes` can update a system install from an elevated process or a user install when the running executable is a regular non-symlink file owned by the effective user and its directory is owner-writable. It never escalates privileges. Windows server updates require an elevated process. Updates keep an owner-only rollback snapshot; run `wordList --update rollback` with the same privilege and installation-path access to restore it and restart the service or process.
+
+Server update help, progress, status, and validation messages use the resolved server language. Selection follows `--lang`, `server.i18n.default_language`, `LC_ALL`, `LANG`, then English. The `--maintenance update` alias uses the same messages and update behavior.
 
 Restore requires root, a first-run empty database, or the service user's operator token, and always requires typed confirmation. Encrypted restore and verification read the password without echoing it; passwords are never accepted as command-line arguments.
 
@@ -92,9 +123,9 @@ With no command, the client starts its first-run setup prompts when no server is
 
 The TUI and GUI command screens follow the CLI command order and include server statistics. `stats` reads `/api/v1/stats`; `count` reads `/api/v1/count.txt` and requires a configured server in interactive modes.
 
-The CLI creates its user-scoped config, data, cache, and log directories on startup with mode `0700` on Unix. It creates `cli.log` with mode `0600`; credentials stay in `cli.yml`, also mode `0600`. Unix paths honor `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, and `XDG_STATE_HOME`; Windows uses `%APPDATA%` and `%LOCALAPPDATA%`. `--config staging` selects `staging.yml` (or an existing `staging.yaml`) under the config directory; absolute and `~/` paths are also supported. Server selection follows `--server`, `WORDLIST_SERVER_PRIMARY`, then `server.primary` in the selected config. Passing a valid `--server` saves it only when the selected config has no valid primary URL. Authentication priority is `--token`, `WORDLIST_TOKEN`, `auth.token`, then `--token-file` or `auth.token_file`. Tokens supplied with `--token` are saved only when the configured token is empty or invalid; valid owner tokens use the `own_` prefix and 32 alphanumeric characters. Missing configuration is initialized with mode `0600` defaults. Output settings live under `output.format`, `output.color`, `output.pager`, `output.quiet`, and `output.verbose`; environment overrides are `WORDLIST_OUTPUT_FORMAT`, `WORDLIST_OUTPUT_COLOR`, `WORDLIST_QUIET`, and `WORDLIST_VERBOSE`. Quiet and verbose are config/environment settings; there are no corresponding command-line flags. `output.pager` accepts `auto`, `always`, or `never`; long remote output uses `$PAGER` (default `less`) on an interactive terminal. `WORDLIST_DEBUG` overrides `debug`. `WORDLIST_UPDATE_AUTO` overrides `update.auto`; when enabled, the client silently updates only in non-interactive runs, while interactive runs prompt unless `--update yes` is specified. Remote `table` and `json` output negotiate JSON, while `plain` requests server text. Public word-list responses are cached without credentials according to `cache.enabled`, `cache.ttl`, and `cache.max_size`; generated random results and passphrases are never cached. HTTPS is used when the configured server uses HTTPS.
+The CLI creates its user-scoped config, data, cache, and log directories on startup with mode `0700` on Unix. It creates `cli.log` with mode `0600`; credentials stay in `cli.yml`, also mode `0600`. Unix paths honor `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, and `XDG_STATE_HOME`; Windows uses `%APPDATA%` and `%LOCALAPPDATA%`. `--config staging` selects `staging.yml` (or an existing `staging.yaml`) under the config directory; absolute and `~/` paths are also supported. Server selection follows `--server`, `WORDLIST_SERVER_PRIMARY`, then `server.primary` in the selected config. Passing a valid `--server` saves it only when the selected config has no valid primary URL. Authentication priority is `--token`, `WORDLIST_TOKEN`, `auth.token`, then `--token-file` or `auth.token_file`. A `--token` value is saved only after the selected server confirms it with HTTP 200 from `/api/{api_version}/server/auth/check`; an existing nonempty token is replaced only after that check returns HTTP 401 for it and HTTP 200 for the supplied token. An indeterminate check leaves the config unchanged, while the supplied token may still be used for the current command. Valid owner tokens use the `own_` prefix and 32 alphanumeric characters. Missing configuration is initialized with mode `0600` defaults. Output settings live under `output.format`, `output.color`, `output.pager`, `output.quiet`, and `output.verbose`; environment overrides are `WORDLIST_OUTPUT_FORMAT`, `WORDLIST_OUTPUT_COLOR`, `WORDLIST_QUIET`, and `WORDLIST_VERBOSE`. Quiet and verbose are config/environment settings; there are no corresponding command-line flags. `output.pager` accepts `auto`, `always`, or `never`; long remote output uses `$PAGER` (default `less`) on an interactive terminal. `WORDLIST_DEBUG` overrides `debug`. `WORDLIST_UPDATE_AUTO` overrides `update.auto`; when enabled, the client silently updates only in non-interactive runs, while interactive runs prompt unless `--update yes` is specified. Remote `table` and `json` output negotiate JSON, while `plain` requests server text. Public word-list responses are cached without credentials according to `cache.enabled`, `cache.ttl`, and `cache.max_size`; generated random results and passphrases are never cached. HTTPS is used when the configured server uses HTTPS.
 
-`--color=yes` forces color sequences even when `NO_COLOR` is set or output is redirected; `auto` follows the terminal and `NO_COLOR`, while `no` disables color. `TERM=dumb` disables interactive GUI and TUI modes; command execution remains available, and first-run setup uses its inline prompts.
+`--color=yes` forces color sequences on a terminal even when `NO_COLOR` or `TERM=dumb` is set; output redirected to a pipe or file stays plain. `auto` follows terminal detection and `NO_COLOR`, while `no` disables color. `TERM=dumb` disables interactive GUI and TUI modes; command execution remains available, and first-run setup uses its inline prompts.
 
 `logging.level` filters debug, info, warn, and error records. `logging.file` selects the log path; `logging.rotate` supports time and size policies such as `weekly,50MB`; and `logging.keep` accepts a file count, a duration such as `7d` or `4w`, `none`, or `forever`. Language selection follows `--lang`, `cli.yml` `lang`, `LC_ALL`, `LANG`, then English. The client sends the selected language in `Accept-Language` on API requests, and `--help`, errors, update status, and setup prompts use the embedded locale files. Unsupported languages fall back to English.
 

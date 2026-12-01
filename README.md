@@ -13,7 +13,7 @@ WordList serves the EFF Large Wordlist for Diceware passphrase generation. The G
 
 - Generate cryptographically secure passphrases with `crypto/rand` (six words by default, one to 20 words).
 - Look up dice codes, retrieve random words, search and browse the list, and read word-list statistics.
-- Use the responsive web interface without an account.
+- Use the responsive web interface without an account, install it on supported devices, and open public pages offline.
 - Call JSON or plain-text REST endpoints, or the GraphQL endpoint.
 - Explore REST endpoints in the locally hosted Swagger UI and run GraphQL queries in GraphiQL; both follow the site theme.
 - Connect MCP clients to the stateless Streamable HTTP endpoint using an owner bearer token.
@@ -52,7 +52,9 @@ docker compose -f docker/docker-compose.yml up -d
 
 The default host mapping is `172.17.0.1:64580`; change it to suit the host network. The Compose service mounts configuration and application data and checks `/api/v1/server/healthz`.
 
-The server includes service management commands for supported operating systems. Use `wordList --service --install` (or `wordList --service install`) to install, enable, and start the service. Use `wordList --service start`, `stop`, `restart`, `reload`, or `status` to manage it. Use `wordList --service --disable` to stop and disable automatic startup. `--service --uninstall` prompts before removing the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; the binary remains installed.
+The server includes service management commands for supported operating systems. Use `wordList --service --install` to install, enable, and start the service. A non-elevated Linux install uses systemd --user, macOS uses a LaunchAgent, and Windows uses a Task Scheduler logon task. Linux with OpenRC, runit, s6, or SysVinit and BSD have no per-user service manager; the command prints the `--daemon` and administrator options without failing. Unix system services use `/etc` and `/var`; Windows system services use `%ProgramData%`; user services keep data under the current user's configuration and data directories. Use `wordList --service start`, `stop`, `restart`, or `reload` to manage it; use `wordList --status` to inspect server health. Actions on an installed system service ask before attempting supported interactive elevation; if elevation is unavailable, the command explains that administrator access is required. Use `wordList --service --disable` to stop and disable automatic startup. `--service --uninstall` prompts before removing the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; the binary remains installed.
+
+On the server host, operators can use `wordList --maintenance token list` to inspect owner-token prefixes and metadata without revealing credentials, then `wordList --maintenance data export --owner PREFIX` to create a mode-0600 JSON export or `wordList --maintenance data delete --owner PREFIX` to remove that owner and its tokens. Both primary-token revocation and data deletion require typed confirmation unless `--yes` is supplied. `wordList --maintenance compliance report` prints aggregate compliance settings, counts, recent event totals, latest backup time, and audit-chain status. These commands require root or the configured operator token; see the [CLI guide](docs/cli.md) for options and output details.
 
 ## Client
 
@@ -82,6 +84,7 @@ On first start, the server creates `server.yml` and a restricted `secrets.yml` i
 | `server.update.defer_days` | `0` | Minimum release age before scheduled update checks notify or stage it |
 | `server.scheduler.timezone` | `America/New_York` | Timezone for built-in scheduled tasks |
 | `server.scheduler.tasks.update_check.schedule` | `0 6 * * *` | Daily eligible release check; operator notification is once per version |
+| `server.scheduler.tasks.{task}.timeout` | `1h` | Maximum scheduled or manual task run duration |
 | `server.geoip.deny_countries` / `allow_countries` | `[]` / `[]` | Optional ISO alpha-2 country policy; GeoIP is always active, `allow_countries` takes precedence, and IP allowlist entries bypass country policy |
 | `server.geoip.unknown_behavior` / `tor_behavior` | `allow` / `allow` | Keep unknown-location and detected Tor requests allowed unless explicitly set to `deny` |
 | `server.geoip.presets` | `{}` | Operator-authored reusable country-code lists; never applied automatically |
@@ -144,7 +147,7 @@ The MCP endpoint is `/api/v1/server/mcp` (also `/api/mcp` and `/mcp`). It requir
 
 ## Other
 
-The browser interface includes passphrase generation, search, About and Help pages, the configured privacy policy and DPO contact, terms, contact and security pages, preferences, and owner-token management. Forms use native HTML behavior without JavaScript, and text-oriented browsers receive a dedicated no-script layout. Non-interactive HTTP tools such as curl receive readable text for frontend pages by default; an explicit HTML request keeps the HTML page. The first-visit consent banner works without JavaScript; when data sales are enabled, the privacy page offers a CSRF-protected CCPA opt-out. Privacy-policy deployment facts and consent copy are configured under `server.privacy`; see the [configuration guide](docs/configuration.md). Onion responses use `server.tor.contact_email` when configured and never fall back to clearnet contact addresses. Confirmed abuse, DMCA, and privacy submissions are emailed when SMTP is ready. Confirmed security reports are encrypted and stored for operator review; they are not emailed.
+The browser interface includes passphrase generation, search, About and Help pages, the configured privacy policy and DPO contact, terms, contact and security pages, preferences, and owner-token management. Forms use native HTML behavior without JavaScript, and text-oriented browsers receive a dedicated no-script layout. Non-interactive HTTP tools such as curl receive readable text for frontend pages by default; an explicit HTML request keeps the HTML page. The first-visit consent banner works without JavaScript; when data sales are enabled, the privacy page offers a CSRF-protected CCPA opt-out. Privacy-policy deployment facts and consent copy are configured under `server.privacy`; see the [configuration guide](docs/configuration.md). Onion responses use `server.tor.contact_email` when configured and never fall back to clearnet contact addresses. Confirmed abuse, DMCA, and privacy submissions are emailed when SMTP is ready. Confirmed security reports are encrypted at rest; when SMTP is ready, the configured security recipient receives the encrypted report and an empty security recipient falls back to a summary-only admin email.
 
 The embedded locale set includes English, Spanish, French, German, Italian, and Arabic. Arabic uses right-to-left layout. See the [translation guide](docs/translating.md).
 
@@ -160,13 +163,14 @@ Go builds and tests run in the `casjaysdev/go:latest` container through the Make
 make help
 make build
 make test
+make test LIBSQL_TESTS=1
 make release
 make docker
 make clean
 ./tests/e2e.sh
 ```
 
-The Makefile exposes only the six project targets specified in AI.md. `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin`; `make test` runs Go, shell, and vulnerability checks, Go tests with coverage enforcement, and basic binary/API checks; `make release` creates production binaries and checksums in `$PROJECT_TMP_DIR/go/release`; and `make docker` builds and loads the host-platform image locally without publishing it. Run `./tests/e2e.sh` on demand for the isolated SSR, no-JavaScript, and browser flows. Read [Development](docs/development.md) before contributing.
+The Makefile exposes only the six project targets specified in AI.md. `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin`; `make test` runs Go, shell, and vulnerability checks, Go tests with coverage enforcement, and basic binary/API checks; `make test LIBSQL_TESTS=1` also checks remote-driver persistence against a disposable local sqld container; `make release` creates production binaries and checksums in `$PROJECT_TMP_DIR/go/release`; and `make docker` builds and loads the host-platform image locally without publishing it. Run `./tests/e2e.sh` on demand for the isolated SSR, no-JavaScript, and browser flows. Read [Development](docs/development.md) before contributing.
 
 ## Disclaimer
 

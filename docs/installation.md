@@ -42,7 +42,7 @@ The server can install a service for the detected system manager (systemd, OpenR
 
 ```sh
 wordList --service --install
-wordList --service status
+wordList --status
 ```
 
-Use `--service start`, `stop`, `restart`, `reload`, or `disable` to manage it. `--service --disable` stops the service and removes automatic-start registration while keeping its files. `--service --uninstall` prompts before deleting the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; it keeps the binary so it can be removed separately. A command that targets a system service requires the appropriate privileges.
+Use `--service start`, `stop`, `restart`, `reload`, or `disable` to manage it. A non-elevated Linux install uses systemd --user, macOS uses a LaunchAgent, and Windows uses a Task Scheduler logon task. Linux with OpenRC, runit, s6, or SysVinit and BSD have no per-user service manager; the command prints the `--daemon` and administrator options without failing. `--service --disable` stops the service and removes automatic-start registration while keeping its files. `--service --uninstall` prompts before deleting the service registration, configured data and configuration directories, cache, logs, backups, PID file, and any system service account created by the application; it keeps the binary so it can be removed separately. When an installed system service is targeted, the command checks for an interactive supported elevation method and asks before re-executing with administrator privileges. Without an available method, it prints an administrator guidance error. User-service actions run in the current account.

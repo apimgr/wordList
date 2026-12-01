@@ -26,7 +26,7 @@ The container resource limits are configurable with `DOCKER_MEM`, `DOCKER_CPUS`,
 
 ## Run and test
 
-Run the server binary produced by `make build`. The Makefile exposes only AI.md's six targets; `make test` runs Go vet, staticcheck, golangci-lint, govulncheck, ShellCheck, shfmt, Go package tests with the configured minimum 60% coverage, and the basic binary/API checks in `tests/run_tests.sh`. CI workflow validation runs directly in the workflow's toolchain container.
+Run the server binary produced by `make build`. Root `--help` accepts `--lang CODE` and otherwise follows `LC_ALL`, `LANG`, then English without loading configuration. Translated status and service-management output follows `--lang`, `server.i18n.default_language`, `LC_ALL`, `LANG`, then English. Server boolean flags accept the shared truthy and falsey vocabulary in both `--flag=value` and `--flag value` forms. The Makefile exposes only AI.md's six targets; `make test` runs Go vet, staticcheck, golangci-lint, govulncheck, ShellCheck, shfmt, Go package tests with the configured minimum 60% coverage, and the basic binary/API checks in `tests/run_tests.sh`. CI workflow validation runs directly in the workflow's toolchain container.
 
 Shared presentation helpers in `src/common/format` render localized durations, binary sizes, and grouped counts, plus user-facing timestamps with a zero-padded day and timezone. Human-readable pages use these helpers; machine-readable API responses preserve raw values.
 
@@ -39,6 +39,8 @@ The basic binary and HTTP API checks run in Docker:
 ```
 
 `tests/run_tests.sh` runs the basic binary and HTTP API checks. The script exercises public JSON and text endpoints, API documentation and GraphQL routes, server information pages, content negotiation, overlay health, operator and owner token behavior, and CLI commands in a disposable Docker container. It starts the server with an empty configuration directory to check first-run configuration generation while `CACHE_URL` points to a disposable Valkey service. The suite verifies that rotating a cached primary token invalidates the old token without invalidating linked tokens. It also verifies rate limits with Valkey, then stops Valkey to check that persisted counters remain enforced by the fallback through a server restart. Overall health may be `healthy` or `degraded` when an optional GeoIP database is missing, while the core database, cache, disk, and scheduler checks must pass. Passphrases generated during checks remain in the test process. Temporary files and containers are removed when the script exits. Run `./tests/e2e.sh` on demand for the standalone SSR, no-JavaScript, and full-browser checks in isolated containers; these browser checks do not run as part of `make test`. `./tests/incus.sh` runs systemd/OpenRC service checks; `INCUS_MODE=systemd` or `INCUS_MODE=openrc` selects an init system. Set `E2E_TEST_RUN` to a Go test-name regular expression to filter the browser suite; it defaults to `.` and runs all E2E tests.
+
+Run `make test LIBSQL_TESTS=1` through the standard test gate to include the remote-driver integration check against an isolated local sqld container. It verifies namespaced schema creation, both connection handles, application secrets, scheduler state, rate-limit counters, owner-token persistence, and installation-secret initialization; its temporary network, container, and files are removed when it exits.
 
 ## Project layout
 

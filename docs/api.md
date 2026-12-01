@@ -78,7 +78,7 @@ When `server.healthz.root.enabled` is `true`, `GET /healthz` mounts the same fro
 | GET | `/api/v1/server/terms` | Localized built-in Markdown terms, or the language-resolved `server.branding.content.terms` source; `format` identifies Markdown, HTML, or text |
 | GET | `/api/v1/server/help/mcp` | Resolved MCP URL, aliases, authentication scheme, live tool names, and WordList guidance |
 | GET | `/api/v1/server/contact` | Field descriptors with conditional requirements, one-use form token, selected CAPTCHA provider and simple no-JavaScript fallback challenge, security URL, and public abuse email fallback. Tor and I2P requests always receive the simple provider |
-| POST | `/api/v1/server/contact` | Two-step JSON submission: submit checks the single-use form token, one CAPTCHA proof, rate limits, and content rules, then returns a review token without delivery. Confirm repeats every business field and requires `confirmed: true`; rate limits count at confirm and duplicate reports are silently dropped. Abuse, DMCA, and privacy reports require working SMTP; security reports are stored encrypted and return a tracking ID. Security notifications and status email contain no plaintext report content |
+| POST | `/api/v1/server/contact` | Two-step JSON submission: submit checks the single-use form token, one CAPTCHA proof, rate limits, and content rules, then returns a review token without delivery. Confirm repeats every business field and requires `confirmed: true`; rate limits count at confirm and duplicate reports are silently dropped. Abuse, DMCA, and privacy reports require working SMTP; security reports are stored encrypted and return a tracking ID. When SMTP is ready, the configured security recipient receives the encrypted report; an empty security recipient sends only a summary to the admin fallback. Security notifications and status email contain no plaintext report content |
 | GET, POST | `/api/v1/server/preferences` | Read or partially update `theme`, `lang`, and `wordList_pref_{key}` values; POST reports `applied` and `ignored`, and requires accepted Preferences-cookie consent to write cookies |
 | GET | `/api/v1/server/preferences/sync` | Export effective theme/language and accepted app preference cookies as a URL and short code; consent and credential cookies are excluded |
 | GET | `/api/v1/server/preferences/sync/import` | Import from a `code` or direct query parameters; direct values win and missing Preferences-cookie consent blocks writes without an error |
@@ -112,8 +112,10 @@ curl -q -LSsf "$SERVER_URL/api/v1/server/mcp" \
   -H 'Content-Type: application/json' \
   -H 'MCP-Protocol-Version: 2026-07-28' \
   -H 'Mcp-Method: tools/list' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'
 ```
+
+MCP POST requests must use `Content-Type: application/json` (an optional charset is accepted); other or missing media types receive `415 Unsupported Media Type`.
 
 The root alias is `/mcp`; `/api/mcp` is the unversioned API alias. Browser `Origin` headers must match the request's resolved public origin or an explicit configured CORS origin. The wildcard CORS default does not authorize MCP origins.
 

@@ -59,6 +59,7 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.restore.max_ratio` | `100` | Maximum expanded-to-compressed ratio |
 | `server.scheduler.timezone` | `America/New_York` | IANA timezone for scheduled task times |
 | `server.scheduler.catch_up_window` | `1h` | Maximum age of a missed scheduled run that is replayed at startup |
+| `server.scheduler.tasks.{task}.timeout` | `1h` | Maximum duration of a scheduled or CLI task run; the persisted lock lease is at least 10 minutes and otherwise twice this value |
 | `server.scheduler.tasks.database_check.schedule` | `@every 1m` | Probe the database read and write handles using bounded read-only queries |
 | `server.scheduler.tasks.public_ip_refresh.schedule` / `.enabled` | `@every 12h` / `true` | Cache interface-derived public IPv6 and IPv4 fallback addresses at startup and on this schedule |
 | `server.database.driver` | `sqlite` | Database driver; accepts `sqlite`, `sqlite2`, `sqlite3`, `libsql`, or `turso` |
@@ -164,7 +165,7 @@ With `server.cache.type: memory` (the default), owner-token lookup results use a
 | `server.logs.defaults.rotate` | `weekly,50MB` | Rotation policy inherited by log kinds without an override; evaluates time and size triggers in UTC |
 | `server.logs.defaults.keep` | `none` | Retention inherited by log kinds without an override |
 | `server.logs.defaults.custom` | empty | Custom format string inherited by log kinds that select `custom` |
-| `server.i18n.default_language` | `en` | Default language for operator notifications; unsupported values fall back to English |
+| `server.i18n.default_language` | `en` | Default language for WebUI, operator notifications, and server status/service-management output; unsupported values fall back to English |
 | `server.i18n.available_languages` | `en, es, fr, de, it, ar` | Enabled embedded locales; all six required languages must remain enabled |
 | `server.tokens.max_linked` | `25` | Maximum active linked tokens per owner |
 | `server.tokens.cookie_max_age` | `1y` | Sliding owner-cookie lifetime |
@@ -311,7 +312,7 @@ Tor hosting starts automatically when the Tor binary is available. Its hidden-se
 | `server.i2p.signature_type` | `7` | SAM destination signature type |
 | `server.i2p.bootstrap_timeout` | `300` seconds | Maximum I2P destination/tunnel startup wait; valid range 30–600 |
 
-Set `I2P_ENABLED=true|false` to override the configured I2P activation. The `--i2p` / `--i2p=false` flags provide a command-line override. Tor settings take effect after restart; I2P settings reload dynamically.
+Set `I2P_ENABLED` to a documented truthy or falsey value to override the configured I2P activation. The `--i2p` / `--i2p=false` flags provide a command-line override. Tor settings take effect after restart; I2P settings reload dynamically.
 
 When I2P is enabled, the built-in `i2p_health` task checks the provider every 10 minutes and queues a restart if an active provider has stopped responding. It is not registered when I2P is disabled.
 
@@ -361,7 +362,7 @@ Runtime assets are served from the configuration `assets/` directory and are rel
 
 The generated operator token is used by protected token-management operations and MCP operator tools. Generated metrics scraper tokens and webhook signing secrets are stored in `secrets.yml` and are never printed. Sensitive maintenance operations have explicit authorization rules: setup is first-run-only or root; restore requires an empty database, root, or the operator token; mode changes require root or the service user's operator token; PGP private-key import/export/delete and installation/encryption-secret rotation require root or the operator token plus typed confirmation; linked-token revocation requires root or the operator token plus confirmation. See `wordList --maintenance --help` for available maintenance commands.
 
-The audit log is the authoritative JSON Lines record and uses a SHA-256 chain with `audit.anchor`; SQLite `audit_log` rows are a best-effort query mirror. Token lifecycle, server startup/shutdown, generated-secret, integrity, and strict rate-limit events are recorded when their category is enabled. Configured UTC time or size rotation preserves the chain anchor, retains archives by count or age, and optionally compresses retained archives. In system mode, an existing `server.logs.audit.group` may read `audit.log`; an unknown or unusable group produces one warning and falls back to private permissions. User mode ignores this setting.
+The audit log is the authoritative JSON Lines record and uses a SHA-256 chain with `audit.anchor`; SQLite `audit_log` rows are a best-effort query mirror. Token lifecycle, server startup/shutdown, generated-secret, integrity, strict rate-limit, and configuration reload events are recorded when their category is enabled. Valid reload records contain changed key names only; rejected reload records contain an empty `rejected_keys` list when parsing prevents identifying keys and never include configuration values or file contents. Changes to `server.security.allowlist` also record each added CIDR and optional description or each removed CIDR. Configured UTC time or size rotation preserves the chain anchor, retains archives by count or age, and optionally compresses retained archives. In system mode, an existing `server.logs.audit.group` may read `audit.log`; an unknown or unusable group produces one warning and falls back to private permissions. User mode ignores this setting.
 
 Remote delivery is disabled by default and never replaces local log files. Access, server, error, audit, and security events are queued asynchronously; debug forwarding requires `include_debug: true` on each sink. Each sink has a bounded queue, drops newest events when full, increments `wordlist_remote_log_dropped_total`, and emits rate-limited warnings directly to stderr. Remote failures retry with bounded exponential backoff and do not delay HTTP requests. Credentials and configured secret values are redacted before either remote sink receives a record.
 

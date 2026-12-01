@@ -9,11 +9,11 @@ Docker is required for Go builds and tests. The project uses `casjaysdev/go:late
 ```sh
 make help
 make build
-make format
-make lint
 make test
-make test-e2e
+make release
 make docker
+make clean
+./tests/e2e.sh
 ```
 
 `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin/`. It preserves debugging information and disables optimization and inlining. `make docker` builds and loads a host-platform image locally; it does not push or publish an image. CI/CD handles publishing. `make release` creates production binaries, a source archive, and checksums in `$PROJECT_TMP_DIR/go/release/`; it does not tag, push, or publish a release. Use `make clean` to remove those project-scoped temporary outputs.
@@ -26,7 +26,7 @@ The container resource limits are configurable with `DOCKER_MEM`, `DOCKER_CPUS`,
 
 ## Run and test
 
-Run the server binary produced by `make build`. `make format` runs gofmt over Go source and tests inside the project container. `make lint` runs Go vet, staticcheck, golangci-lint, govulncheck, ShellCheck, shfmt, and actionlint over GitHub Actions workflows. `make test` runs the Go and shell quality checks, Go package tests with the configured minimum 60% coverage, and the basic binary/API checks in `tests/run_tests.sh`.
+Run the server binary produced by `make build`. The Makefile exposes only AI.md's six targets; `make test` runs Go vet, staticcheck, golangci-lint, govulncheck, ShellCheck, shfmt, Go package tests with the configured minimum 60% coverage, and the basic binary/API checks in `tests/run_tests.sh`. CI workflow validation runs directly in the workflow's toolchain container.
 
 Shared presentation helpers in `src/common/format` render localized durations, binary sizes, and grouped counts, plus user-facing timestamps with a zero-padded day and timezone. Human-readable pages use these helpers; machine-readable API responses preserve raw values.
 
@@ -38,7 +38,7 @@ The basic binary and HTTP API checks run in Docker:
 ./tests/run_tests.sh
 ```
 
-`tests/run_tests.sh` runs the basic binary and HTTP API checks. The script exercises public JSON and text endpoints, API documentation and GraphQL routes, server information pages, content negotiation, overlay health, operator and owner token behavior, and CLI commands in a disposable Docker container. It starts the server with an empty configuration directory to check first-run configuration generation while `CACHE_URL` points to a disposable Valkey service. The suite verifies that rotating a cached primary token invalidates the old token without invalidating linked tokens. It also verifies rate limits with Valkey, then stops Valkey to check that persisted counters remain enforced by the fallback through a server restart. Overall health may be `healthy` or `degraded` when an optional GeoIP database is missing, while the core database, cache, disk, and scheduler checks must pass. Passphrases generated during checks remain in the test process. Temporary files and containers are removed when the script exits. `make test-e2e` explicitly runs the standalone SSR, no-JavaScript, and full-browser checks in isolated containers; these browser checks do not run as part of `make test`. `./tests/incus.sh` runs systemd/OpenRC service checks; `INCUS_MODE=systemd` or `INCUS_MODE=openrc` selects an init system. Set `E2E_TEST_RUN` to a Go test-name regular expression to filter the browser suite; it defaults to `.` and runs all E2E tests.
+`tests/run_tests.sh` runs the basic binary and HTTP API checks. The script exercises public JSON and text endpoints, API documentation and GraphQL routes, server information pages, content negotiation, overlay health, operator and owner token behavior, and CLI commands in a disposable Docker container. It starts the server with an empty configuration directory to check first-run configuration generation while `CACHE_URL` points to a disposable Valkey service. The suite verifies that rotating a cached primary token invalidates the old token without invalidating linked tokens. It also verifies rate limits with Valkey, then stops Valkey to check that persisted counters remain enforced by the fallback through a server restart. Overall health may be `healthy` or `degraded` when an optional GeoIP database is missing, while the core database, cache, disk, and scheduler checks must pass. Passphrases generated during checks remain in the test process. Temporary files and containers are removed when the script exits. Run `./tests/e2e.sh` on demand for the standalone SSR, no-JavaScript, and full-browser checks in isolated containers; these browser checks do not run as part of `make test`. `./tests/incus.sh` runs systemd/OpenRC service checks; `INCUS_MODE=systemd` or `INCUS_MODE=openrc` selects an init system. Set `E2E_TEST_RUN` to a Go test-name regular expression to filter the browser suite; it defaults to `.` and runs all E2E tests.
 
 ## Project layout
 

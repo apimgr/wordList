@@ -158,14 +158,15 @@ Go builds and tests run in the `casjaysdev/go:latest` container through the Make
 
 ```sh
 make help
-make format
-make lint
 make build
 make test
-make test-e2e
+make release
+make docker
+make clean
+./tests/e2e.sh
 ```
 
-Go formatting, linting, builds, and tests run through the documented Makefile workflows. `make format` formats Go source and tests inside `casjaysdev/go:latest`; `make lint` runs Go, shell, vulnerability, and GitHub-compatible workflow checks; `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin`; and `make release` creates production binaries and checksums in `$PROJECT_TMP_DIR/go/release`. `make test` runs Go and shell quality checks, Go tests with coverage enforcement, and basic binary/API checks. `make test-e2e` runs the standalone SSR, no-JavaScript, and browser flows in isolated containers. `make docker` builds and loads the host-platform image locally; it does not publish it. Read [Development](docs/development.md) before contributing.
+The Makefile exposes only the six project targets specified in AI.md. `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin`; `make test` runs Go, shell, and vulnerability checks, Go tests with coverage enforcement, and basic binary/API checks; `make release` creates production binaries and checksums in `$PROJECT_TMP_DIR/go/release`; and `make docker` builds and loads the host-platform image locally without publishing it. Run `./tests/e2e.sh` on demand for the isolated SSR, no-JavaScript, and browser flows. Read [Development](docs/development.md) before contributing.
 
 ## Disclaimer
 

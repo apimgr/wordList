@@ -124,7 +124,6 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | HEAD | `/sitemap.xml` | None | Return sitemap metadata without a response body |
 | HEAD | `/feed.xml` | None | Return Atom feed metadata without a response body |
 | HEAD | `/rss.xml` | None | Return RSS feed metadata without a response body |
-| GET | `/server/metrics/loki` | Per AI.md metrics-token policy | Return a bounded, redacted Loki-compatible stream of recent log entries |
 | GET | `/api/v1/` | None | API summary, version, word count, and endpoint list |
 | GET | `/api/v1/passphrase` | None | Generate a secure passphrase; `count` query defaults to 6 and must be 1–20; returns passphrase, words, entropy, and options |
 | GET | `/api/v1/passphrase/{count}` | None | Generate a secure passphrase with 1–20 words; returns passphrase, words, entropy, and options |

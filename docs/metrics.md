@@ -1,6 +1,6 @@
 # Metrics
 
-WordList exposes Prometheus text, an importable Grafana dashboard, and recent Loki-compatible log streams. These are internal monitoring endpoints. Keep them behind a firewall or private reverse proxy even when bearer authentication is enabled.
+WordList exposes Prometheus text and an importable Grafana dashboard. These are internal monitoring endpoints. Keep them behind a firewall or private reverse proxy even when bearer authentication is enabled.
 
 ## Endpoints
 
@@ -8,11 +8,10 @@ WordList exposes Prometheus text, an importable Grafana dashboard, and recent Lo
 |---|---|---|
 | Prometheus | `/server/metrics`, `/server/metrics/prometheus`, `/api/v1/server/metrics`, `/api/v1/server/metrics/prometheus`, `/api/metrics`, `/api/metrics/prometheus` | Prometheus text exposition |
 | Grafana | The same path prefixes with `/grafana` | Importable dashboard JSON |
-| Loki | The same path prefixes with `/loki` | Recent structured log entries in Loki stream JSON format |
 
-The `/metrics`, `/metrics/prometheus`, `/metrics/grafana`, and `/metrics/loki` root aliases are enabled by default and can be disabled with `server.metrics.root.enabled`. Aliases invoke the same handler directly and do not redirect. All metrics routes return `404` when `server.metrics.enabled` is false.
+The `/metrics`, `/metrics/prometheus`, and `/metrics/grafana` root aliases are enabled by default and can be disabled with `server.metrics.root.enabled`. Aliases invoke the same handler directly and do not redirect. All metrics routes return `404` when `server.metrics.enabled` is false. Loki is available as an optional remote log delivery sink; it does not expose a metrics or log-stream endpoint.
 
-Each service uses its own bearer token from `server.metrics.auth.tokens.{prometheus,grafana,loki}` in `secrets.yml`. Empty tokens are generated and saved at startup. Supply them in the HTTP `Authorization: Bearer …` header; query-string tokens are not accepted. Set `server.metrics.auth.allow_unauthenticated: true` only on a network protected by firewall rules. This setting bypasses token checks for all three services.
+Each service uses its own bearer token from `server.metrics.auth.tokens.{prometheus,grafana}` in `secrets.yml`. Empty tokens are generated and saved at startup. Supply them in the HTTP `Authorization: Bearer …` header; query-string tokens are not accepted. Set `server.metrics.auth.allow_unauthenticated: true` only on a network protected by firewall rules. This setting bypasses token checks for both services.
 
 Example Prometheus scrape configuration:
 

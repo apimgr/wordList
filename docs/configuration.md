@@ -82,6 +82,7 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.cache.tls_ca` / `tls_cert` / `tls_key` | empty | Optional CA and client certificate files inside `{config_dir}/ssl/`; include them in backups |
 | `server.cache.pool_size` / `min_idle` / `timeout` | `10` / `2` / `5s` | External cache connection-pool sizing and operation timeout |
 | `server.cache.prefix` / `ttl` | `wordList:` / `1h` | Prefix shared-cache keys; rate-limit counters retain at least two configured windows |
+| `server.scheduler.tasks.notification_queue.schedule` | `@every 1m` | Process bounded batches of durable admin webhook deliveries and retries |
 | `server.scheduler.tasks.update_check.schedule` | `0 6 * * *` | Check the configured release channel daily; notify operators once per eligible version |
 | `server.notifications.database_error.enabled` | `true` | Enable alerts after consecutive failed database probes |
 | `server.notifications.database_error.failures` | `3` | Consecutive failed probes before the first database alert |
@@ -115,10 +116,10 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.debug.log_queries` / `log_cache` | `true` / `true` | Emit SQL query and cache hit/miss diagnostics only while debug is on; bound SQL values are never logged |
 | `server.debug.log_bodies` / `max_body_log_size` | `false` / `10KB` | Optional debug request/response body-shape logging; structured values are redacted, and unstructured bodies are omitted as `[redacted]` |
 | `server.debug.block_profile_rate` / `mutex_profile_fraction` | `1` / `1` | Go runtime profiling rates applied only while debug is on; zero disables the corresponding profile |
-| `server.security.blocklists.enabled` / `auto_update` | `true` / `true` | Enforce built-in FireHOL and configured sources; download at startup and daily when automatic updates are enabled |
+| `server.security.blocklists.enabled` / `auto_update` | `true` / `true` | Enforce built-in FireHOL and configured sources; fetch missing copies at startup and refresh daily when automatic updates are enabled |
 | `server.security.blocklists.action` | `reject` | Respond with 403 or silently drop blocked requests (`drop`) |
 | `server.security.blocklists.reject_message` / `log_blocked` | translated forbidden / `true` | Optional rejection copy and blocked-request event logging |
-| `server.security.blocklists.extra_sources` | `[]` | Additional HTTPS IP or domain sources; `id`, `type`, `url`, and `enabled` fields |
+| `server.security.blocklists.extra_sources` | `[]` | Additional HTTPS IP or domain sources; `id`, `type`, `url`, `format` (`auto`, `plain`, `cidr`, `hosts`), and `enabled` fields |
 | `server.scheduler.tasks.blocklist_update.schedule` | `0 4 * * *` | Daily blocklist update at 04:00 in the configured scheduler timezone |
 | `server.geoip.deny_countries` / `allow_countries` | `[]` / `[]` | Optional ISO alpha-2 country policy; GeoIP lookups are always active, a non-empty allow list takes precedence, and lookup failures fail open |
 | `server.geoip.unknown_behavior` / `tor_behavior` | `allow` / `allow` | Allow unknown-location and Tor requests by default, even with an allow list; operators may explicitly set either to `deny` |
@@ -211,6 +212,10 @@ With `server.cache.type: memory` (the default), owner-token lookup results use a
 | `server.contact.admin.email` | empty | Private operator mailbox; never shown on public pages |
 | `server.contact.abuse.email` | empty | Public abuse-report address; falls back to the general address |
 | `server.contact.general.email` | empty | Public DPO fallback address; not shown if unset |
+| `server.contact.admin.webhooks.*` | empty | Operator event transports; configured HTTPS destinations have generated signing secrets in `secrets.yml` |
+| `server.contact.security.webhooks.*` | empty | Security summary transports; falls back to admin transports |
+| `server.contact.abuse.webhooks.*` | empty | Abuse and DMCA summary transports; falls back through general to admin |
+| `server.contact.general.webhooks.*` | empty | General and privacy summary transports; falls back to admin |
 | `server.notifications.email.smtp.host` | empty | SMTP relay hostname; empty triggers first-run/reload relay autodetection unless `SMTP_HOST` is set |
 | `server.notifications.email.smtp.port` | `587` | SMTP relay port; `465` uses implicit TLS in `auto` mode |
 | `server.notifications.email.smtp.username` | empty | Optional SMTP authentication username |

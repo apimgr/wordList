@@ -2,6 +2,13 @@
 
 When a Tor binary is available, the server starts and owns a v3 onion service. If Tor is unavailable, the clearnet service continues to run. `server.tor.use_network` controls whether server-originated HTTP requests use Tor; it is separate from serving the onion site. Onion addresses are published on public surfaces only when `server.tor.expose` is enabled. Set `server.tor.contact_email` to use an onion-specific contact address.
 
+Tor bootstrap is asynchronous and bounded by `server.tor.bootstrap_timeout`. A
+bootstrap timeout leaves Tor unavailable until a later restart trigger or server
+restart; the manager does not repeatedly restart a Tor process that is still
+bootstrapping. Unexpected process exits and lost control connections receive
+three bounded recovery attempts after 5, 15, and 45 seconds. After those fail,
+Tor stays unavailable until another restart trigger.
+
 The server stores Tor configuration and service keys in its configured directories and enforces private permissions on them. The onion hostname is persisted under `DATA_DIR/tor/site/hostname`. Private keys are never returned by status commands or control endpoints.
 
 ## Local maintenance commands

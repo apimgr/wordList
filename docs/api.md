@@ -150,6 +150,8 @@ curl -q -LSsf -H 'Content-Type: application/json' \
 
 Responses use the standard GraphQL shape (`{"data": {...}}`) without the REST `{ok, data}` envelope. Query parse and validation errors use `{"data": null, "errors": [...]}` with HTTP 200; malformed request bodies retain the API error shape and status.
 
+The request language selects the GraphQL schema descriptions and localized usage and validation messages. OpenAPI descriptions and MCP tool descriptions use the same requested language, including `?lang=es` or the `Accept-Language` header.
+
 The interactive GraphiQL page is `/server/docs/graphql`. It uses locally served, pinned browser assets and follows the site’s dark, light, and automatic theme. Without JavaScript, the page links to the plain GraphQL endpoint and retains a POST form.
 
 The interactive Swagger UI is `/server/docs/swagger`; the OpenAPI JSON remains at `/api/v1/server/swagger` with `/api/swagger` as the current-version alias. Its browser assets are also served locally and follow the site theme.

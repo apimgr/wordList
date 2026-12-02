@@ -176,7 +176,7 @@ With `server.cache.type: memory` (the default), owner-token lookup results use a
 | `server.logs.defaults.rotate` | `weekly,50MB` | Rotation policy inherited by log kinds without an override; evaluates time and size triggers in UTC |
 | `server.logs.defaults.keep` | `none` | Retention inherited by log kinds without an override |
 | `server.logs.defaults.custom` | empty | Custom format string inherited by log kinds that select `custom` |
-| `server.i18n.default_language` | `en` | Default language for WebUI, operator notifications, and server status/service-management output; unsupported values fall back to English |
+| `server.i18n.default_language` | `en` | Default language for WebUI, operator notifications, and server status/service-management output; security-report acknowledgments and later researcher status emails use the supported locale stored with the report, falling back to English when unavailable |
 | `server.i18n.available_languages` | `en, es, fr, de, it, ar` | Enabled embedded locales; all six required languages must remain enabled |
 | `server.tokens.max_linked` | `25` | Maximum active linked tokens per owner |
 | `server.tokens.cookie_max_age` | `1y` | Sliding owner-cookie lifetime |

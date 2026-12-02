@@ -30,6 +30,10 @@ Locale files use UTF-8 JSON with the same structure and key order as `en.json`, 
 - When English keys or values change, update every locale in the same change. Do not leave empty strings or temporary translation markers.
 - The AI assistant may draft translations when it is fluent enough to produce reliable, natural text. Human corrections are welcome at any time and take precedence over later machine wording. Low-resource languages wait for a human contributor when reliable translation is not possible.
 - Longer strings can take roughly 40% more space than English. Review the interface at 320, 768, and 1280 pixels; check RTL layouts mirrored, text wrapping, form labels, and visible keyboard focus.
+
+## Email language selection
+
+Operator notifications use `server.i18n.default_language`. A security-report acknowledgment and every later status email use the request language saved with the report: the supported `lang` cookie, then the best supported `Accept-Language` match, then the configured default, then English. If that saved locale is no longer available, the email falls back to English. Built-in email copy uses the locale catalogs; an operator-authored template override is sent as written.
 - For scripts that may not be covered by the system font stack (such as CJK, Devanagari, or Thai), coordinate a suitable font-stack entry and verify that long unspaced text wraps.
 
 ## Glossary

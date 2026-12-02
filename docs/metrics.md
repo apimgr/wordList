@@ -10,6 +10,8 @@ WordList exposes Prometheus text, an importable Grafana dashboard, and a read-on
 | Grafana | The same path prefixes with `/grafana` | Importable dashboard JSON |
 | Loki delivery status | `/server/metrics/loki`, `/api/v1/server/metrics/loki`, `/api/metrics/loki` | JSON status only; no logs, endpoint, tenant, or credential data |
 
+The Grafana response is a classic dashboard-model document for Grafana 12.0 and newer (schema version 42). It includes time-series, stat, and gauge panels and leaves the Prometheus datasource selectable at import.
+
 The `/metrics`, `/metrics/prometheus`, `/metrics/grafana`, and `/metrics/loki` root aliases are enabled by default and can be disabled with `server.metrics.root.enabled`. Aliases invoke the same handler directly and do not redirect. All metrics routes return `404` when `server.metrics.enabled` is false. Loki status reports `enabled`, `state`, `queue_depth`, `last_success_at`, and `last_failure_code`; it performs no network probe and never returns log content.
 
 Each service uses its own bearer token from `server.metrics.auth.tokens.{prometheus,grafana,loki}` in `secrets.yml`. Empty tokens are generated and saved at startup. Supply them in the HTTP `Authorization: Bearer …` header; query-string tokens are not accepted. Set `server.metrics.auth.allow_unauthenticated: true` only on a network protected by firewall rules. This setting bypasses token checks for all three services.

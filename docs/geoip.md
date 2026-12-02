@@ -15,6 +15,8 @@ Each database has its own `{id}.last_updated` marker (`asn`, `country`, `city_ip
 
 Private, loopback, link-local, unspecified, and IPv4-mapped private addresses are not looked up or country-blocked. Country policy defaults to allowing all countries. When both country lists are set, the allow list controls known countries. Unknown-location and Tor requests default to allowed and can be explicitly denied; IP allowlist entries always bypass country policy. Country policy never authenticates a caller or grants access, and GeoIP never replaces route authorization.
 
+`server.geoip.content_restrictions` can hide durable public word records by country code or the reserved `UNKNOWN` and `TOR` selectors. Word IDs use the stable dice code as `word:{dice_code}`, for example `word:24146`. Matching restrictions apply across JSON and text word endpoints, GraphQL, MCP tools, browser search, and passphrase generation before visitor-selected filters; counts and statistics reflect the visible word set. The map is empty by default. Unknown-location, Tor, and internal requests use their matching selector when classified; missing databases and lookup errors fail open and do not filter content. Invalid selectors or word IDs are discarded during configuration validation.
+
 The City dataset is licensed CC BY 4.0 and requires visible attribution on the About page and in the project license file:
 
 <a href="https://db-ip.com/">IP Geolocation by DB-IP</a>

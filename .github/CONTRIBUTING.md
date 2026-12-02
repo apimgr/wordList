@@ -10,7 +10,7 @@ make build
 make test
 ```
 
-`make test` runs the quality checks, Go tests with coverage enforcement, and basic binary/API checks. Run `./tests/e2e.sh` for browser checks or `./tests/incus.sh` for systemd/OpenRC service checks. Documentation is built with MkDocs using `docs/requirements.txt` and `mkdocs.yml`; follow the documented development workflow.
+`make test` runs the quality checks, Go tests with coverage enforcement, and basic binary/API checks. Run `./tests/e2e.sh` for browser checks or `make tests INCUS_MODE=systemd` / `make tests INCUS_MODE=openrc` for the isolated systemd/OpenRC service lifecycle checks. Documentation is built with MkDocs using `docs/requirements.txt` and `mkdocs.yml`; follow the documented development workflow.
 
 ## Branch and pull request workflow
 

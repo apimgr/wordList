@@ -18,6 +18,8 @@ make clean
 
 `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin/`. It preserves debugging information and disables optimization and inlining. `make docker` builds and loads a host-platform image locally; it does not push or publish an image. CI/CD handles publishing. `make release` creates production binaries, a source archive, and checksums in `$PROJECT_TMP_DIR/go/release/`; it does not tag, push, or publish a release. Use `make clean` to remove those project-scoped temporary outputs.
 
+The server and CLI version output includes the version, short commit ID, and UTC build time. `BuildEpoch` is the single embedded timestamp; the server derives its RFC 3339 `BuildDate` at startup. An unconfigured development build reports `devel`, `N/A`, and `Built: N/A`.
+
 Build and test workflows regenerate the embedded OpenAPI JSON with `go generate ./src/swagger` before compiling. The generated document is checked against the router and the AI.md/IDEA.md route inventories by the route-drift tests.
 
 All Go build and test tooling runs in the `casjaysdev/go:latest` container through the Makefile; a host Go installation is not required.
@@ -26,7 +28,7 @@ The container resource limits are configurable with `DOCKER_MEM`, `DOCKER_CPUS`,
 
 ## Run and test
 
-Run the server binary produced by `make build`. Root `--help` accepts `--lang CODE` and otherwise follows `LC_ALL`, `LANG`, then English without loading configuration. Translated status and service-management output follows `--lang`, `server.i18n.default_language`, `LC_ALL`, `LANG`, then English. Server boolean flags accept the shared truthy and falsey vocabulary in both `--flag=value` and `--flag value` forms. The Makefile exposes only AI.md's six targets; `make test` runs Go vet, staticcheck, golangci-lint, govulncheck, ShellCheck, shfmt, Go package tests with the configured minimum 60% coverage, and the basic binary/API checks in `tests/run_tests.sh`. CI workflow validation runs directly in the workflow's toolchain container.
+Run the server binary produced by `make build`. Root `--help` accepts `--lang CODE` and otherwise follows `LC_ALL`, `LANG`, then English without loading configuration. Translated status and service-management output follows `--lang`, `server.i18n.default_language`, `LC_ALL`, `LANG`, then English. Server boolean flags accept the shared truthy and falsey vocabulary in both `--flag=value` and `--flag value` forms. The Makefile exposes only AI.md's six targets; `make test` runs the license verifier and its behavior tests, Go vet, staticcheck, golangci-lint, govulncheck, ShellCheck, shfmt, Go package tests with the configured minimum 60% coverage, and the basic binary/API checks in `tests/run_tests.sh`. CI workflow validation runs directly in the workflow's toolchain container.
 
 Shared presentation helpers in `src/common/format` render localized durations, binary sizes, and grouped counts, plus user-facing timestamps with a zero-padded day and timezone. Human-readable pages use these helpers; machine-readable API responses preserve raw values.
 

@@ -162,7 +162,7 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | GET | `/api/healthz` | None | health | Unversioned health alias |
 | GET | `/api/metrics/loki` | Loki metrics bearer token | - (Authenticated) | Unversioned Loki delivery-status alias |
 | GET | `/metrics/loki` | Loki metrics bearer token | - (Authenticated) | Root Loki delivery-status alias when root metrics are enabled |
-| GET | `/api/swagger` | None | serverSwagger | Unversioned OpenAPI alias |
+| GET | `/api/swagger` | None | apiSwagger | Unversioned OpenAPI alias |
 | GET, POST | `/api/graphql` | None | - (Transport) | Unversioned GraphQL alias; GET accepts queries only |
 | POST | `/api/mcp` | Bearer token | — | Unversioned alias for the MCP endpoint |
 | POST | `/mcp` | Bearer token | — | Root alias for the MCP endpoint |

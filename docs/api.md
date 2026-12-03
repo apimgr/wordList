@@ -139,10 +139,10 @@ curl -q -LSsf "$SERVER_URL/api/v1/words?page=2&per_page=100"
 
 The versioned endpoint and `/api/graphql` alias accept read-only queries over GET or POST. GET accepts `query`, optional JSON-object `variables`, and optional `operationName`; without `query`, it returns a usage message. POST accepts a JSON object containing `query` and optional `variables` and `operationName`.
 
-The code-first schema supports `wordCount`, `stats`, paginated `words(page, perPage)`, `search(query, mode, limit)`, `wordByDiceCode(code)`, `wordsByLetter(letter)`, `wordsByLength(length)`, and `letters`. `stats` exposes `total`, `totalWords`, `wordCount`, `minLength`, `maxLength`, `averageLength`, `mostCommonLetter`, `mostCommonLength`, `lettersCount`, and `lengthsCount`; `lettersCount` and `lengthsCount` each contain their key and count. Queries are limited to 4,096 characters, 250 fields, and 12 nested field levels. The endpoint is read-only; GraphQL mutations are not configured. For example:
+The generated schema maps each eligible public OpenAPI GET operation to one query field. Field names, arguments, and result types follow the OpenAPI operation IDs and response schemas. Public dynamic maps use sorted `{ key, value }` entry lists, and health checks and stats use the same entry-list pattern. Binary, authenticated, internal, transport, cookie-writing, personalized, redirect-only, document, and stateful reads are excluded as specified by the API contract. Queries are limited to 4,096 characters, 250 fields, and 12 nested field levels. The endpoint is read-only; GraphQL mutations are not configured. For example:
 
 ```sh
-curl -q -LSsf --get --data-urlencode 'query={ wordCount stats { totalWords averageLength } words(page: 1, perPage: 5) { items total } }' \
+curl -q -LSsf --get --data-urlencode 'query={ count { count } stats { totalWords averageLength lettersCount { key value } } words(page: 1, perPage: 5) { words total } }' \
   "$SERVER_URL/api/v1/server/graphql"
 ```
 
@@ -150,11 +150,11 @@ POST remains available for larger requests:
 
 ```sh
 curl -q -LSsf -H 'Content-Type: application/json' \
-  -d '{"query":"{ wordCount }"}' \
+  -d '{"query":"{ count { count } }"}' \
   "$SERVER_URL/api/v1/server/graphql"
 ```
 
-Responses use the standard GraphQL shape (`{"data": {...}}`) without the REST `{ok, data}` envelope. Query parse and validation errors use `{"data": null, "errors": [...]}` with HTTP 200; malformed request bodies retain the API error shape and status.
+Responses use the standard GraphQL shape (`{"data": {...}}`) without the REST `{ok, data}` envelope. Query parse and validation errors use `{"data": null, "errors": [...]}` with HTTP 200; malformed request bodies retain the API error shape and status. REST failures surfaced by a query appear in `errors` with `extensions.code` and `extensions.status`, and the failed field is `null`.
 
 The resolved request language selects GraphQL schema descriptions and localized usage and validation messages, OpenAPI descriptions, MCP tool descriptions and JSON-RPC errors, and health maintenance messages and recovery guidance. Use `?lang=es` or the `Accept-Language` header to select a language for the response.
 

@@ -139,9 +139,10 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | GET | `/api/v1/server/help/mcp` | None | serverHelpMcp | Return resolved MCP connection details and the live tool registry |
 | GET | `/api/v1/server/privacy` | None | serverPrivacy | Return Privacy page data as JSON |
 | GET | `/api/v1/server/terms` | None | serverTerms | Return Terms page data as JSON |
-| GET | `/api/v1/server/contact` | None | serverContact | Return contact form types, field descriptors, and anti-spam requirements |
+| GET | `/api/v1/server/contact` | None | - (Stateful) | Return contact form types, field descriptors, and anti-spam requirements |
 | POST | `/api/v1/server/contact` | Per AI.md | — | Submit or confirm a validated contact or security report |
-| GET, POST | `/api/v1/server/preferences` | Per AI.md | serverPreferences | Read or save browser preferences |
+| GET | `/api/v1/server/preferences` | None | - (Personalized) | Read browser preferences from visitor cookies |
+| POST | `/api/v1/server/preferences` | Per AI.md | — | Save browser preferences |
 | POST | `/api/v1/server/preferences/tokens/primary` | None; valid bearer token returns conflict | — | Issue a new anonymous owner and primary token; returns `owner_token` once |
 | POST | `/api/v1/server/preferences/tokens/primary/reveal` | Primary bearer token | — | Decrypt and return the primary token |
 | POST | `/api/v1/server/preferences/tokens/primary/rotate` | Primary bearer token | — | Replace the primary token in place and return its new value |
@@ -152,17 +153,17 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | POST | `/api/v1/server/preferences/tokens/{id}/rotate` | Primary bearer token | — | Rotate one linked token in place |
 | PATCH | `/api/v1/server/preferences/tokens/{id}` | Primary bearer token | — | Rename a linked token or update its expiry |
 | DELETE | `/api/v1/server/preferences/tokens/{id}` | Primary bearer token | — | Revoke a linked token |
-| GET | `/api/v1/server/preferences/sync` | None | serverPreferencesSync | Export supported preferences as a URL and code |
+| GET | `/api/v1/server/preferences/sync` | None | - (Personalized) | Export supported visitor preferences as a URL and code |
 | GET | `/api/v1/server/preferences/sync/import` | None | - (Cookie write) | Import supported preferences from a URL |
 | GET | `/api/v1/server/dpo` | None | serverDpo | Return data-protection contact information |
 | GET | `/api/v1/server/security` | None | serverSecurity | Return public security policy and reporting information |
 | POST | `/api/v1/server/mcp` | Bearer token | — | Streamable HTTP MCP endpoint; exposes the existing API operations as tools |
-| GET | `/api/v1/server/swagger` | None | serverSwagger | Return the OpenAPI document |
+| GET | `/api/v1/server/swagger` | None | - (Document) | Return the OpenAPI document |
 | GET, POST | `/api/v1/server/graphql` | Per AI.md | - (Transport) | Accept read-only GraphQL queries; GET accepts query parameters and POST accepts JSON |
 | GET | `/api/healthz` | None | health | Unversioned health alias |
 | GET | `/api/metrics/loki` | Loki metrics bearer token | - (Authenticated) | Unversioned Loki delivery-status alias |
 | GET | `/metrics/loki` | Loki metrics bearer token | - (Authenticated) | Root Loki delivery-status alias when root metrics are enabled |
-| GET | `/api/swagger` | None | apiSwagger | Unversioned OpenAPI alias |
+| GET | `/api/swagger` | None | - (Document) | Unversioned OpenAPI alias |
 | GET, POST | `/api/graphql` | None | - (Transport) | Unversioned GraphQL alias; GET accepts queries only |
 | POST | `/api/mcp` | Bearer token | — | Unversioned alias for the MCP endpoint |
 | POST | `/mcp` | Bearer token | — | Root alias for the MCP endpoint |

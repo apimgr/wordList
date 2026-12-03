@@ -20,7 +20,7 @@ make test E2E=1
 
 The server and CLI version output includes the version, short commit ID, and UTC build time. `BuildEpoch` is the single embedded timestamp; the server derives its RFC 3339 `BuildDate` at startup. An unconfigured development build reports `devel`, `N/A`, and `Built: N/A`.
 
-Build and test workflows regenerate the embedded OpenAPI JSON with `go generate ./src/swagger` before compiling. The generated document is checked against the router and the AI.md/IDEA.md route inventories by the route-drift tests.
+Build and test workflows generate OpenAPI and GraphQL candidates under `$PROJECT_TMP_DIR/runs/{run-id}/generated-api/` and compare them with the committed snapshots. Drift fails the check without modifying the checkout. To intentionally update snapshots after changing API annotations, run `go run ./src/swagger/cmd/openapi-gen -output src/swagger/openapi.json`, then `go run ./src/graphql/cmd/schema-gen -input src/swagger/openapi.json -output src/graphql/schema.graphql` inside the documented Go container. Route drift tests compare both generated contracts with the router and the AI.md/IDEA.md inventories.
 
 All Go build and test tooling runs in the `casjaysdev/go:latest` container through the Makefile; a host Go installation is not required.
 

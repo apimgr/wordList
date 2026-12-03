@@ -144,7 +144,7 @@ curl -q -LSsf "$SERVER_URL/api/v1/dice/11111"
 curl -q -LSsf "$SERVER_URL/api/v1/words?page=1&per_page=100"
 ```
 
-The GraphQL endpoint is `/api/v1/server/graphql`; it provides read-only word-count, statistics, pagination, search, dice-code lookup, letter, and length queries. Its schema supports introspection and applies query-size, field-count, and nesting-depth limits. Consult the [API guide](docs/api.md) for details and examples.
+The GraphQL endpoint is `/api/v1/server/graphql`; its generated schema maps each eligible public OpenAPI GET operation to a read-only query field. Authenticated, internal, binary, document, transport, stateful, personalized, cookie-writing, and redirect-only reads are excluded. The schema supports introspection and applies query-size, field-count, and nesting-depth limits. Consult the [API guide](docs/api.md) for details and examples.
 
 The MCP endpoint is `/api/v1/server/mcp` (also `/api/mcp` and `/mcp`). It requires a bearer token and MCP protocol version `2026-07-28`. Create a linked token for each MCP client. Its tools are marked in the shared OpenAPI route definitions; sensitive passphrase generation, contact submission, token management, and preference operations are excluded. See the [API guide](docs/api.md) for connection details.
 

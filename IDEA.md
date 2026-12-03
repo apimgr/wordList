@@ -111,7 +111,7 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | GET | `/server` | None | Permanently redirect to the About page |
 | POST | `/server/consent` | None; same-origin form | Save cookie-consent choice and return to the originating page |
 | POST | `/server/ccpa` | None; CSRF-protected form | Save the CCPA opt-out preference and return to the originating page |
-| POST | `/announcements/dismiss` | None; same-origin form | Dismiss a configured announcement for this browser |
+| POST | `/server/announcements/dismiss` | None; same-origin form | Dismiss a configured announcement for this browser |
 | GET | `/favicon.ico` | None | Serve the configured favicon image |
 | HEAD | `/favicon.ico` | None | Return favicon metadata without a response body |
 | GET | `/branding/logo` | None | Serve the configured brand logo image |
@@ -124,7 +124,7 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | HEAD | `/sitemap.xml` | None | Return sitemap metadata without a response body |
 | HEAD | `/feed.xml` | None | Return Atom feed metadata without a response body |
 | HEAD | `/rss.xml` | None | Return RSS feed metadata without a response body |
-| GET | `/api/v1/` | None | API summary, version, word count, and endpoint list |
+| GET | `/api/v1` | None | API summary, version, word count, and endpoint list; `/api/v1/` redirects permanently to this canonical path |
 | GET | `/api/v1/passphrase` | None | Generate a secure passphrase; `count` query defaults to 6 and must be 1–20; returns passphrase, words, entropy, and options |
 | GET | `/api/v1/passphrase/{count}` | None | Generate a secure passphrase with 1–20 words; returns passphrase, words, entropy, and options |
 | GET | `/api/v1/passphrase.txt` | None | Generate a six-word passphrase as plain text |

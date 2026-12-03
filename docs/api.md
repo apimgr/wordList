@@ -2,6 +2,8 @@
 
 The public word-list and passphrase REST API is rooted at `/api/v1` by default. Set `server.api_version` to `v2` to use `/api/v2`; the server serves only the configured canonical version. Public data routes require no authentication; system routes list their required Bearer-token scope below. JSON success responses use `{"ok":true,"data":...}`. Errors use `{"ok":false,"error":"...","message":"..."}` with an optional `details` object when structured context is needed; the HTTP status carries the status code, and absent fields are omitted. Cookie credentials are ignored by API routes.
 
+Failed Bearer authentication is limited by IP (5 failures per 15 minutes), by each existing owner-token prefix (20 failures per 15 minutes across IPs), and server-wide (1000 failures per 15 minutes). IP exhaustion returns `429` for all requests from that IP; prefix and global exhaustion return `429` only for further failed credentials, so valid tokens remain accepted. Counter keys are HMAC-SHA-256 values; raw IP addresses and credentials are not persisted.
+
 ## Response negotiation
 
 For `/api/**`, a `.txt` suffix always selects text. Otherwise, explicit `Accept: application/json` wins over `Accept: text/plain`; without either header, curl, wget, and httpie receive the route’s plain-text serialization, while browser and API clients receive JSON. API text is generated from the response data and ends with a newline.

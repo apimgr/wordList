@@ -96,6 +96,7 @@ On first start, the server creates `server.yml` and a restricted `secrets.yml` i
 | `server.metrics.enabled` | `true` | Enable internal authenticated Prometheus, Grafana, and Loki monitoring endpoints |
 | `server.healthz.root.enabled` | `false` | Optional direct `/healthz` alias for `/server/healthz` |
 | `server.rate_limit.read.requests` / `write.requests` / `health.requests` | `120` / `10` / `120` per minute | Always-on per-client request limits; counters persist in SQLite |
+| `server.rate_limit.auth_failures` | `5` per IP, `20` per existing token prefix, `1000` global per 15 minutes | Failed credentials only spend prefix/global budgets; a valid token remains accepted |
 | `server.tokens.max_linked` | `25` | Active linked-token limit per owner |
 | `server.tokens.cookie_max_age` | `1y` | Sliding owner-cookie lifetime |
 | `server.tokens.idle_purge_days` | `0` | Idle owner purge delay; zero disables it |

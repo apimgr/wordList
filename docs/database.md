@@ -2,6 +2,8 @@
 
 The server defaults to a local SQLite database at `{db_dir}/server.db`. Set `DATABASE_DIR` to change the SQLite directory. Configuration remains in `server.yml`, drop-ins, and `secrets.yml`; it is never stored in the database.
 
+Owner-token rows store a SHA-256 lookup hash, an AES-256-GCM encrypted recoverable value, the first 12 token characters for prefix matching, and the final 4 characters for masked lists. Startup backfills legacy short prefixes only after encryption-key rotation recovery and validates each decrypted value against its stored hash before writing the prefix. Token lifecycle audit records contain only an 8-hex-character SHA-256 digest of the stored prefix.
+
 ## Driver and URL
 
 `server.database.driver` accepts `sqlite`, `sqlite2`, `sqlite3`, `libsql`, and `turso`. SQLite aliases resolve to the pure Go `modernc.org/sqlite` driver. `libsql` and `turso` use the pure Go, remote-only `libsql-client-go` driver. A configured URL takes precedence over the default SQLite path, and its scheme selects the driver. A URL/driver mismatch logs a warning and follows the URL.

@@ -111,7 +111,7 @@ The server reads `server.yml` from the OS-specific configuration directory and c
 | `server.rate_limit.write` | `10` requests / `60s` | Persistent sliding-window limit per normalized IP or authenticated token |
 | `server.rate_limit.global_burst` | `240` requests / `60s` | Additional persistent ceiling across endpoint classes per normalized IP or authenticated token |
 | `server.rate_limit.strict` | `10` requests / `900s` | Persistent limit for sensitive token-management actions; every attempt counts |
-| `server.rate_limit.auth_failures` | `5` failures / `900s` | Persistent failed-authentication limit per normalized client IP |
+| `server.rate_limit.auth_failures` | `5` failures / `900s` | Per-IP lockout plus independent existing-token-prefix (`20`) and server-wide (`1000`) invalid-token budgets; the latter budgets never block a valid token |
 | `server.debug.pprof` / `runtime_endpoints` | `true` / `true` | Enable pprof and runtime diagnostic routes while the explicit debug flag is on; operator-token authentication still applies |
 | `server.debug.log_queries` / `log_cache` | `true` / `true` | Emit SQL query and cache hit/miss diagnostics only while debug is on; bound SQL values are never logged |
 | `server.debug.log_bodies` / `max_body_log_size` | `false` / `10KB` | Optional debug request/response body-shape logging; structured values are redacted, and unstructured bodies are omitted as `[redacted]` |
@@ -166,6 +166,8 @@ Rendered HTML is always `no-store` and carries the running build ETag. Static as
 | `server.rate_limit.strict.window` | `900` seconds | Strict token-action window, persisted across restarts |
 | `server.rate_limit.auth_failures.requests` | `5` | Failed bearer-authentication attempts per client in a sliding window |
 | `server.rate_limit.auth_failures.window` | `900` seconds | Failed-authentication lockout window |
+| `server.rate_limit.auth_failures.prefix_requests` | `20` | Failed comparisons against one existing owner-token prefix (first 8 characters) across all IPs; valid tokens are not blocked |
+| `server.rate_limit.auth_failures.global_requests` | `1000` | Failed bearer-authentication attempts server-wide; valid tokens are not blocked |
 | `web.reports.rate_limit_per_minute` | `60` | Browser reports per IP in the weighted 60-second sliding window, shared across report routes |
 | `web.reports.rate_limit_per_ip_burst` | `10` | Browser reports per IP in the weighted 10-second sliding window, applied together with the minute limit |
 | `server.logs.audit.enabled` | `true` | Enable append-only JSON Lines audit log |

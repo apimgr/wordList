@@ -19,6 +19,10 @@ SQLite URLs are file paths or `file:` URLs. Remote libSQL URLs use `libsql://` o
 
 Credential-bearing URLs and `server.database.token` are kept in `secrets.yml`. The server removes migrated credentials from `server.yml` and configuration drop-ins. Connection values are never included in database startup errors or maintenance health details.
 
+## Integrity and foreign-key checks
+
+The built-in `database_check` task checks the active SQLite or remote libSQL database for structural integrity and foreign-key violations. A reported violation puts the database in maintenance mode and rejects writes until a later check confirms recovery. Health endpoints remain available with localized repair guidance. Logs and alerts include the check and a bounded violation count, never row values. Review the database and restore it from a verified backup before returning it to service.
+
 ## Optional local cache
 
 For a remote primary, set `server.database.cache.enabled: true` to enable a separate SQLite read replica. The default is disabled. The cache path defaults to `{data_dir}/db/cache.db`; its file is mode `0600` and its directory is mode `0700`. It is opened with SQLite, never through the remote driver.

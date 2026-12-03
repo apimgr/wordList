@@ -106,85 +106,125 @@ The passphrase and word-list features do not require external services. GeoIP is
 
 Public word-list and passphrase routes are unauthenticated; mandatory AI.md system routes use their specified token requirements. The native API uses the `/api/v1` prefix. JSON endpoints return the documented response object; `.txt` endpoints return plain text. Requests that generate a passphrase accept a word count, optional separator, and optional capitalization setting. The server-rendered pages are listed separately because their HTML responses are the browser interface for these features.
 
-| Method | Path | Auth | Purpose and request/response summary |
+| Method | Path | Auth | GraphQL field | Purpose and request/response summary |
 |---|---|---|---|
-| GET | `/server` | None | Permanently redirect to the About page |
-| POST | `/server/consent` | None; same-origin form | Save cookie-consent choice and return to the originating page |
-| POST | `/server/ccpa` | None; CSRF-protected form | Save the CCPA opt-out preference and return to the originating page |
-| POST | `/server/announcements/dismiss` | None; same-origin form | Dismiss a configured announcement for this browser |
-| GET | `/favicon.ico` | None | Serve the configured favicon image |
-| HEAD | `/favicon.ico` | None | Return favicon metadata without a response body |
-| GET | `/branding/logo` | None | Serve the configured brand logo image |
-| HEAD | `/branding/logo` | None | Return logo metadata without a response body |
-| GET | `/branding/og-image` | None | Serve the configured Open Graph image |
-| HEAD | `/branding/og-image` | None | Return Open Graph image metadata without a response body |
-| GET | `/static/css/runtime.css` | None | Serve request-specific CSS generated from the active theme palette |
-| HEAD | `/static/css/runtime.css` | None | Return runtime stylesheet metadata without a response body |
-| HEAD | `/robots.txt` | None | Return robots policy metadata without a response body |
-| HEAD | `/sitemap.xml` | None | Return sitemap metadata without a response body |
-| HEAD | `/feed.xml` | None | Return Atom feed metadata without a response body |
-| HEAD | `/rss.xml` | None | Return RSS feed metadata without a response body |
-| GET | `/api/v1` | None | API summary, version, word count, and endpoint list; `/api/v1/` redirects permanently to this canonical path |
-| GET | `/api/v1/passphrase` | None | Generate a secure passphrase; `count` query defaults to 6 and must be 1–20; returns passphrase, words, entropy, and options |
-| GET | `/api/v1/passphrase/{count}` | None | Generate a secure passphrase with 1–20 words; returns passphrase, words, entropy, and options |
-| GET | `/api/v1/passphrase.txt` | None | Generate a six-word passphrase as plain text |
-| GET | `/api/v1/passphrase/{count}.txt` | None | Generate a 1–20 word passphrase as plain text |
-| GET | `/api/v1/random` | None | Return 6 random words by default; query count must be 1–100 |
-| GET | `/api/v1/random/{count}` | None | Return the requested 1–100 random words |
-| GET | `/api/v1/random.txt` | None | Return 6 random words as plain text by default |
-| GET | `/api/v1/random/{count}.txt` | None | Return the requested 1–100 random words as plain text |
-| GET | `/api/v1/search/{query}` | None | Search by prefix or `mode=contains`; optional `limit` from 1 to 1000; returns matching words and metadata |
-| GET | `/api/v1/search/{query}.txt` | None | Return matching words as plain text |
-| GET | `/api/v1/words` | None | Return a page of words; `page` defaults to 1, `per_page` defaults to 100 and is capped at 1000 |
-| GET | `/api/v1/words.txt` | None | Return the complete word list as plain text |
-| GET | `/api/v1/dice/{code}` | None | Resolve a five-digit dice code to its word |
-| GET | `/api/v1/dice/{code}.txt` | None | Return the matching word as plain text |
-| GET | `/api/v1/letters/{letter}` | None | Return words beginning with one ASCII letter |
-| GET | `/api/v1/letters/{letter}.txt` | None | Return those words as plain text |
-| GET | `/api/v1/lengths/{length}` | None | Return words with the requested length |
-| GET | `/api/v1/lengths/{length}.txt` | None | Return those words as plain text |
-| GET | `/api/v1/stats` | None | Return word-list statistics |
-| GET | `/api/v1/letters` | None | Return distinct starting letters |
-| GET | `/api/v1/count` | None | Return the word count as JSON |
-| GET | `/api/v1/count.txt` | None | Return the word count as plain text |
-| GET | `/api/v1/server/healthz` | Per AI.md | Return the public-safe service health response |
-| GET | `/api/v1/server/metrics/loki` | Loki metrics bearer token | Return read-only remote Loki delivery status JSON |
-| GET | `/api/v1/server/auth/check` | Bearer token | Machine-only token validation; return `operator` or `owner` kind without echoing the token |
-| GET | `/api/v1/server/about` | None | Return About page data as JSON |
-| GET | `/api/v1/server/help` | None | Return Help page data as JSON |
-| GET | `/api/v1/server/help/mcp` | None | Return resolved MCP connection details and the live tool registry |
-| GET | `/api/v1/server/privacy` | None | Return Privacy page data as JSON |
-| GET | `/api/v1/server/terms` | None | Return Terms page data as JSON |
-| GET | `/api/v1/server/contact` | None | Return contact form types, field descriptors, and anti-spam requirements |
-| POST | `/api/v1/server/contact` | Per AI.md | Submit or confirm a validated contact or security report |
-| GET, POST | `/api/v1/server/preferences` | Per AI.md | Read or save browser preferences |
-| POST | `/api/v1/server/preferences/tokens/primary` | None; valid bearer token returns conflict | Issue a new anonymous owner and primary token; returns `owner_token` once |
-| POST | `/api/v1/server/preferences/tokens/primary/reveal` | Primary bearer token | Decrypt and return the primary token |
-| POST | `/api/v1/server/preferences/tokens/primary/rotate` | Primary bearer token | Replace the primary token in place and return its new value |
-| DELETE | `/api/v1/server/preferences/tokens/primary` | Primary bearer token | Delete the owner after last-four-character confirmation; return deleted token/resource counts |
-| GET | `/api/v1/server/preferences/tokens` | Primary bearer token | List masked primary and linked-token metadata |
-| POST | `/api/v1/server/preferences/tokens` | Primary bearer token | Create a named linked token with `read` or `read-write` scope (default `read-write`) and optional expiry; return the raw value once |
-| POST | `/api/v1/server/preferences/tokens/{id}/reveal` | Primary bearer token | Reveal one linked token |
-| POST | `/api/v1/server/preferences/tokens/{id}/rotate` | Primary bearer token | Rotate one linked token in place |
-| PATCH | `/api/v1/server/preferences/tokens/{id}` | Primary bearer token | Rename a linked token or update its expiry |
-| DELETE | `/api/v1/server/preferences/tokens/{id}` | Primary bearer token | Revoke a linked token |
-| GET | `/api/v1/server/preferences/sync` | None | Export supported preferences as a URL and code |
-| GET | `/api/v1/server/preferences/sync/import` | None | Import supported preferences from a URL |
-| GET | `/api/v1/server/dpo` | None | Return data-protection contact information |
-| GET | `/api/v1/server/security` | None | Return public security policy and reporting information |
-| POST | `/api/v1/server/mcp` | Bearer token | Streamable HTTP MCP endpoint; exposes the existing API operations as tools |
-| GET | `/api/v1/server/swagger` | None | Return the OpenAPI document |
-| GET, POST | `/api/v1/server/graphql` | Per AI.md | Accept read-only GraphQL queries; GET accepts query parameters and POST accepts JSON |
-| GET | `/api/healthz` | None | Unversioned health alias |
-| GET | `/api/metrics/loki` | Loki metrics bearer token | Unversioned Loki delivery-status alias |
-| GET | `/metrics/loki` | Loki metrics bearer token | Root Loki delivery-status alias when root metrics are enabled |
-| GET | `/api/swagger` | None | Unversioned OpenAPI alias |
-| GET, POST | `/api/graphql` | None | Unversioned GraphQL alias; GET accepts queries only |
-| POST | `/api/mcp` | Bearer token | Unversioned alias for the MCP endpoint |
-| POST | `/mcp` | Bearer token | Root alias for the MCP endpoint |
-| GET | `/api/autodiscover` | None or bearer | Unversioned discovery document with version, public origins, and CLI release metadata |
+| GET | `/api/v1` | None | versionedApiRoot | API summary, version, word count, and endpoint list; `/api/v1/` redirects permanently to this canonical path |
+| GET | `/api/v1/passphrase` | None | passphrase | Generate a secure passphrase; `count` query defaults to 6 and must be 1–20; returns passphrase, words, entropy, and options |
+| GET | `/api/v1/passphrase/{count}` | None | passphraseByCount | Generate a secure passphrase with 1–20 words; returns passphrase, words, entropy, and options |
+| GET | `/api/v1/passphrase.txt` | None | passphraseTxt | Generate a six-word passphrase as plain text |
+| GET | `/api/v1/passphrase/{count}.txt` | None | passphraseByCountTxt | Generate a 1–20 word passphrase as plain text |
+| GET | `/api/v1/random` | None | random | Return 6 random words by default; query count must be 1–100 |
+| GET | `/api/v1/random/{count}` | None | randomByCount | Return the requested 1–100 random words |
+| GET | `/api/v1/random.txt` | None | randomTxt | Return 6 random words as plain text by default |
+| GET | `/api/v1/random/{count}.txt` | None | randomByCountTxt | Return the requested 1–100 random words as plain text |
+| GET | `/api/v1/search/{query}` | None | searchByQuery | Search by prefix or `mode=contains`; optional `limit` from 1 to 1000; returns matching words and metadata |
+| GET | `/api/v1/search/{query}.txt` | None | searchByQueryTxt | Return matching words as plain text |
+| GET | `/api/v1/words` | None | words | Return a page of words; `page` defaults to 1, `per_page` defaults to 100 and is capped at 1000 |
+| GET | `/api/v1/words.txt` | None | wordsTxt | Return the complete word list as plain text |
+| GET | `/api/v1/dice/{code}` | None | diceByCode | Resolve a five-digit dice code to its word |
+| GET | `/api/v1/dice/{code}.txt` | None | diceByCodeTxt | Return the matching word as plain text |
+| GET | `/api/v1/letters/{letter}` | None | lettersByLetter | Return words beginning with one ASCII letter |
+| GET | `/api/v1/letters/{letter}.txt` | None | lettersByLetterTxt | Return those words as plain text |
+| GET | `/api/v1/lengths/{length}` | None | lengthsByLength | Return words with the requested length |
+| GET | `/api/v1/lengths/{length}.txt` | None | lengthsByLengthTxt | Return those words as plain text |
+| GET | `/api/v1/stats` | None | stats | Return word-list statistics |
+| GET | `/api/v1/letters` | None | letters | Return distinct starting letters |
+| GET | `/api/v1/count` | None | count | Return the word count as JSON |
+| GET | `/api/v1/count.txt` | None | countTxt | Return the word count as plain text |
+| GET | `/api/v1/server/healthz` | Per AI.md | health | Return the public-safe service health response |
+| GET | `/api/v1/server/metrics/loki` | Loki metrics bearer token | - (Authenticated) | Return read-only remote Loki delivery status JSON |
+| GET | `/api/v1/server/auth/check` | Bearer token | - (Authenticated) | Machine-only token validation; return `operator` or `owner` kind without echoing the token |
+| GET | `/api/v1/server/about` | None | serverAbout | Return About page data as JSON |
+| GET | `/api/v1/server/help` | None | serverHelp | Return Help page data as JSON |
+| GET | `/api/v1/server/help/mcp` | None | serverHelpMcp | Return resolved MCP connection details and the live tool registry |
+| GET | `/api/v1/server/privacy` | None | serverPrivacy | Return Privacy page data as JSON |
+| GET | `/api/v1/server/terms` | None | serverTerms | Return Terms page data as JSON |
+| GET | `/api/v1/server/contact` | None | serverContact | Return contact form types, field descriptors, and anti-spam requirements |
+| POST | `/api/v1/server/contact` | Per AI.md | — | Submit or confirm a validated contact or security report |
+| GET, POST | `/api/v1/server/preferences` | Per AI.md | serverPreferences | Read or save browser preferences |
+| POST | `/api/v1/server/preferences/tokens/primary` | None; valid bearer token returns conflict | — | Issue a new anonymous owner and primary token; returns `owner_token` once |
+| POST | `/api/v1/server/preferences/tokens/primary/reveal` | Primary bearer token | — | Decrypt and return the primary token |
+| POST | `/api/v1/server/preferences/tokens/primary/rotate` | Primary bearer token | — | Replace the primary token in place and return its new value |
+| DELETE | `/api/v1/server/preferences/tokens/primary` | Primary bearer token | — | Delete the owner after last-four-character confirmation; return deleted token/resource counts |
+| GET | `/api/v1/server/preferences/tokens` | Primary bearer token | - (Authenticated) | List masked primary and linked-token metadata |
+| POST | `/api/v1/server/preferences/tokens` | Primary bearer token | — | Create a named linked token with `read` or `read-write` scope (default `read-write`) and optional expiry; return the raw value once |
+| POST | `/api/v1/server/preferences/tokens/{id}/reveal` | Primary bearer token | — | Reveal one linked token |
+| POST | `/api/v1/server/preferences/tokens/{id}/rotate` | Primary bearer token | — | Rotate one linked token in place |
+| PATCH | `/api/v1/server/preferences/tokens/{id}` | Primary bearer token | — | Rename a linked token or update its expiry |
+| DELETE | `/api/v1/server/preferences/tokens/{id}` | Primary bearer token | — | Revoke a linked token |
+| GET | `/api/v1/server/preferences/sync` | None | serverPreferencesSync | Export supported preferences as a URL and code |
+| GET | `/api/v1/server/preferences/sync/import` | None | - (Cookie write) | Import supported preferences from a URL |
+| GET | `/api/v1/server/dpo` | None | serverDpo | Return data-protection contact information |
+| GET | `/api/v1/server/security` | None | serverSecurity | Return public security policy and reporting information |
+| POST | `/api/v1/server/mcp` | Bearer token | — | Streamable HTTP MCP endpoint; exposes the existing API operations as tools |
+| GET | `/api/v1/server/swagger` | None | serverSwagger | Return the OpenAPI document |
+| GET, POST | `/api/v1/server/graphql` | Per AI.md | - (Transport) | Accept read-only GraphQL queries; GET accepts query parameters and POST accepts JSON |
+| GET | `/api/healthz` | None | health | Unversioned health alias |
+| GET | `/api/metrics/loki` | Loki metrics bearer token | - (Authenticated) | Unversioned Loki delivery-status alias |
+| GET | `/metrics/loki` | Loki metrics bearer token | - (Authenticated) | Root Loki delivery-status alias when root metrics are enabled |
+| GET | `/api/swagger` | None | serverSwagger | Unversioned OpenAPI alias |
+| GET, POST | `/api/graphql` | None | - (Transport) | Unversioned GraphQL alias; GET accepts queries only |
+| POST | `/api/mcp` | Bearer token | — | Unversioned alias for the MCP endpoint |
+| POST | `/mcp` | Bearer token | — | Root alias for the MCP endpoint |
+| GET | `/api/autodiscover` | None or bearer | autodiscover | Unversioned discovery document with version, public origins, and CLI release metadata |
 
 The browser surface includes `/`, `/generate`, `/search`, `/server/about`, `/server/help`, `/server/help/mcp`, `/server/privacy`, `/server/terms`, `/server/contact`, `/server/dpo`, `/server/security`, `/server/security/policy`, `/server/security/thanks`, `/server/preferences`, `/server/preferences/tokens`, `/server/preferences/sync`, `/server/healthz`, `/server/docs/swagger`, and `/server/docs/graphql`. The shared first-visit consent banner posts to `/server/consent`; when `server.privacy.data.sold` is enabled, the privacy page also includes the CSRF-protected `POST /server/ccpa` opt-out workflow. `/graphql` is not a supported route.
+### Page routes
+
+The public browser pages, form actions, and supporting browser resources are inventoried here. Page forms use ordinary HTTP requests and are paired with their API operations where applicable.
+
+| Path | Method | Description |
+|---|---|---|
+| `/server` | GET | Permanently redirect to the About page |
+| `/server/consent` | POST | Save cookie-consent choice and return to the originating page |
+| `/server/ccpa` | POST | Save the CCPA opt-out preference and return to the originating page |
+| `/server/announcements/dismiss` | POST | Dismiss a configured announcement for this browser |
+| `/favicon.ico` | GET | Serve the configured favicon image |
+| `/branding/logo` | GET | Serve the configured brand logo image |
+| `/branding/og-image` | GET | Serve the configured Open Graph image |
+| `/static/css/runtime.css` | GET | Serve request-specific CSS generated from the active theme palette |
+| `/robots.txt` | GET | Return the robots policy document |
+| `/sitemap.xml` | GET | Return the sitemap document |
+| `/feed.xml` | GET | Return the Atom feed |
+| `/rss.xml` | GET | Return the RSS feed |
+| `/server/tracking.js` | GET | Serve the request-resolved tracking bootstrap script |
+| `/static/css/swagger-theme.css` | GET | Serve the Swagger theme stylesheet |
+| `/static/css/graphql-theme.css` | GET | Serve the GraphiQL theme stylesheet |
+| `/static/graphql-themes.json` | GET | Serve the GraphiQL theme definitions |
+| `/` | GET | Render the home page |
+| `/generate` | GET | Render the passphrase generation form |
+| `/generate` | POST | Generate a passphrase using the server-rendered form |
+| `/search` | GET | Render the word search form and results |
+| `/server/about` | GET | Render the About page |
+| `/server/help` | GET | Render the Help page |
+| `/server/help/mcp` | GET | Render MCP connection guidance |
+| `/server/privacy` | GET | Render the Privacy page |
+| `/server/terms` | GET | Render the Terms page |
+| `/server/contact` | GET | Render the contact and security-report form |
+| `/server/contact` | POST | Submit or confirm a contact or security report |
+| `/server/dpo` | GET | Render data-protection contact information |
+| `/server/security` | GET | Render public security policy and reporting information |
+| `/server/security/policy` | GET | Render the coordinated disclosure policy |
+| `/server/security/thanks` | GET | Render security acknowledgments |
+| `/server/security/report/{tracking_id}` | GET | Render the status of a security report |
+| `/server/preferences` | GET | Render browser preferences |
+| `/server/preferences` | POST | Save browser preferences |
+| `/server/preferences/tokens` | GET | Render primary and linked-token metadata |
+| `/server/preferences/sync` | GET | Render preference export and import tools |
+| `/server/healthz` | GET | Render the public health page |
+| `/healthz` | GET | Render the root health page when the configured alias is enabled |
+| `/server/docs/swagger` | GET | Render interactive OpenAPI documentation with a plain JSON fallback |
+| `/server/docs/graphql` | GET | Render interactive GraphQL documentation with a plain query fallback |
+| `/static/*` | ALL | Serve public static assets |
+| `/locales/{lang}.json` | GET | Return a localized message catalog |
+| `/.well-known/llms.txt` | GET | Return the well-known agent guidance document |
+| `/llms.txt` | GET | Return the agent guidance document |
+| `/.well-known/security.txt` | GET | Return security contact metadata |
+| `/.well-known/pgp-key.asc` | GET | Return the public PGP key when configured |
+| `/.well-known/openpgpkey/hu/{hash}` | GET | Return a public OpenPGP key by its fingerprint hash |
+| `/.well-known/openpgpkey/policy` | GET | Return OpenPGP key publication policy |
+| `/manifest.json` | GET | Return the progressive web app manifest |
+| `/sw.js` | GET | Return the service worker script |
 
 ### UI components
 

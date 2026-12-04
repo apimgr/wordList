@@ -233,7 +233,7 @@ Project components use the shared CSS catalog's token, naming, layer, direction,
 
 | Component | Block and elements | Variants | States |
 |---|---|---|---|
-| Health page | `.health-header`, `.health-footer` | none | stacked page content; responsive status and detail components |
+| Health page | `.page-header`, `.health-footer` | none | stacked page content; responsive status and detail components |
 | Health status | `.status-banner`, `.status-icon`, `.status-text`, `.status-ok`, `.status-warning`, `.status-error` | ok, warning, error | each state includes an icon and text; page health reflects current service state |
 | Health details | `.info-list`, `.info-label`, `.info-value`, `.stats-grid`, `.feature-list`, `.feature-enabled`, `.feature-disabled` | enabled, disabled | empty and populated values; status is conveyed by text as well as color |
 | Contact review | `.contact-review`, `.contact-review-panel`, `.contact-review-email`, `.field-required` | review, required field | fixed, CSS-only review panel with prominent email and edit/confirm controls; required fields identify validation needs in text |

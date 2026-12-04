@@ -178,16 +178,8 @@ The browser surface includes `/`, `/generate`, `/search`, `/server/about`, `/ser
 - **sections:**
   - **id:** word-tools
     **title:** Word tools
-    **description:** Generate a passphrase or look up a word by its dice roll code.
-    **items:**
-      - **id:** generate-passphrase
-        **label:** Generate a passphrase
-        **description:** Create a secure passphrase from the EFF Large Wordlist.
-        **url:** /generate
-      - **id:** search-words
-        **label:** Search words
-        **description:** Find a word by text or dice roll code.
-        **url:** /search
+    **description:** Generate a secure passphrase from the EFF Large Wordlist.
+    **component:** Passphrase generator
 
 ### Page routes
 
@@ -261,6 +253,7 @@ Project components use the shared CSS catalog's token, naming, layer, direction,
 | Markdown content | `.markdown-content` | none | long and wrapped content |
 | Operator note | `.operator-note` | none | present when operator-provided content exists |
 | Passphrase result | `.result-card`, `.copy-value` | generated result | empty before generation and populated after generation; generated passphrases are not logged or retained |
+| Passphrase generator | `.form-group`, `.form-group-label`, `.input`, `.btn`, `.btn-primary` | default word count and separator | validates 1–20 words and posts to `/generate` |
 | Search results | `.words-results-grid` | populated | matching words; empty state uses the shared `.empty-state` component |
 | Update notice | `.update-notice` | available | hidden until an update is available; status announced to assistive technology |
 | Theme preference | `.theme-toggle-form` | light, dark, auto | current theme and next-theme action |

@@ -336,7 +336,7 @@ Tor hosting starts automatically when the Tor binary is available. Its hidden-se
 | `server.i2p.signature_type` | `7` | SAM destination signature type |
 | `server.i2p.bootstrap_timeout` | `300` seconds | Maximum I2P destination/tunnel startup wait; valid range 30–600 |
 
-`I2P_ENABLED` seeds `server.i2p.enabled` on first run only; later changes to that variable are ignored. The `--i2p` / `--i2p=false` flags provide a command-line override. Tor settings take effect after restart; I2P settings reload dynamically.
+`I2P_ENABLED` seeds `server.i2p.enabled` on first run only; later changes to that variable are ignored. The `--i2p` / `--i2p=false` flags provide a per-invocation override. Configuration changes follow the restart behavior listed in the settings table.
 
 When I2P is enabled, the built-in `i2p_health` task checks the provider every 10 minutes and queues a restart if an active provider has stopped responding. It is not registered when I2P is disabled.
 

@@ -170,6 +170,25 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | GET | `/api/autodiscover` | None or bearer | autodiscover | Unversioned discovery document with version, public origins, and CLI release metadata |
 
 The browser surface includes `/`, `/generate`, `/search`, `/server/about`, `/server/help`, `/server/help/mcp`, `/server/privacy`, `/server/terms`, `/server/contact`, `/server/dpo`, `/server/security`, `/server/security/policy`, `/server/security/thanks`, `/server/preferences`, `/server/preferences/tokens`, `/server/preferences/sync`, `/server/healthz`, `/server/docs/swagger`, and `/server/docs/graphql`. The shared first-visit consent banner posts to `/server/consent`; when `server.privacy.data.sold` is enabled, the privacy page also includes the CSRF-protected `POST /server/ccpa` opt-out workflow. `/graphql` is not a supported route.
+
+### Homepage
+
+- **title:** WordList API
+- **description:** Generate secure, memorable passphrases from 7,776 words.
+- **sections:**
+  - **id:** word-tools
+    **title:** Word tools
+    **description:** Generate a passphrase or look up a word by its dice roll code.
+    **items:**
+      - **id:** generate-passphrase
+        **label:** Generate a passphrase
+        **description:** Create a secure passphrase from the EFF Large Wordlist.
+        **url:** /generate
+      - **id:** search-words
+        **label:** Search words
+        **description:** Find a word by text or dice roll code.
+        **url:** /search
+
 ### Page routes
 
 The public browser pages, form actions, and supporting browser resources are inventoried here. Page forms use ordinary HTTP requests and are paired with their API operations where applicable.

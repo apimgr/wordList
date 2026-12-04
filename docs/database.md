@@ -20,6 +20,14 @@ SQLite URLs are file paths or `file:` URLs. Remote libSQL URLs use `libsql://` o
 
 Credential-bearing URLs and `server.database.token` are kept in `secrets.yml`. The server removes migrated credentials from `server.yml` and configuration drop-ins. Connection values are never included in database startup errors or maintenance health details.
 
+## Optional shared cache
+
+`server.cache.type` supports `none`, `memory`, `valkey`, and `redis`. The default is `memory`; it does not persist rate-limit counters across restarts. Set `server.cache.url` to a `valkey://`, `valkeys://`, `redis://`, or `rediss://` URL to connect to a network service. The secure schemes enable TLS automatically. Credential-bearing URLs are stored in `secrets.yml` and are redacted from logs, configuration output, errors, and health responses.
+
+On Unix-like systems, a local Valkey or Redis service can use a socket URL such as `unix:///run/valkey/valkey.sock?db=0`. The socket path must be absolute, `db` is optional and non-negative, and an optional password uses URL userinfo, for example `unix://:password@/run/valkey/valkey.sock`. A Unix socket URL selects the Valkey-compatible protocol, uses no TLS, and is local to the server host. The `unix://` form is not a network transport and does not work on Windows.
+
+If the shared cache is unavailable, the application logs a warning and falls back to its in-process rate-limit cache. Use `server.cache.host`, `port`, `username`, `password`, and `db` only when no URL is set. Cache connection changes require a service restart.
+
 ## Integrity and foreign-key checks
 
 The built-in `database_check` task checks the active SQLite or remote libSQL database for structural integrity and foreign-key violations. A reported violation puts the database in maintenance mode and rejects writes until a later check confirms recovery. Health endpoints remain available with localized repair guidance. Logs and alerts include the check and a bounded violation count, never row values. Review the database and restore it from a verified backup before returning it to service.

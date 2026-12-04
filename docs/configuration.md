@@ -91,16 +91,27 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `server.branding.title` | string | `wordList` | No | Public application title
 | `server.branding.tagline` | string | empty | No | Optional public application tagline
 | `server.branding.description` | string | empty | No | Optional public description; SEO falls back to the tagline and page lead
-| `server.branding.logo / favicon` | mixed | empty | No | Local asset, `data:` image, or HTTPS source for the public logo and generated icon sizes; invalid images use the embedded default
+| `server.branding.logo` | string | empty | No | Local asset, `data:` image, or HTTPS source for the public logo; invalid images use the embedded default
+| `server.branding.favicon` | string | empty | No | Local asset, `data:` image, or HTTPS source for generated icon sizes; invalid images use the embedded default
 | `server.seo.keywords` | string | empty | No | Comma-separated keywords emitted on public pages
 | `server.seo.author` | string | empty | No | Author metadata
 | `server.seo.canonical` | string | empty | No | HTTPS origin and optional base path for canonical page URLs
 | `server.seo.title_separator` | string | ` - ` | No | Separator between application title and tagline in the document title; maximum eight characters
 | `server.seo.noindex` | boolean | `false` | No | Mark every route `noindex,nofollow`; public route indexing otherwise fails closed
-| `server.seo.opengraph.*` | string | enabled, `website` | No | OpenGraph tag group, type, and site name
-| `server.seo.twitter.*` | string | enabled, `summary_large_image` | No | Twitter card type and creator; `server.seo.twitter_handle` sets the site attribution
+| `server.seo.opengraph.enabled` | boolean | `true` | No | Emit OpenGraph metadata
+| `server.seo.opengraph.type` | string | `website` | No | OpenGraph object type
+| `server.seo.opengraph.site_name` | string | empty | No | OpenGraph site name; falls back to the application title
+| `server.seo.twitter.enabled` | boolean | `true` | No | Emit Twitter card metadata
+| `server.seo.twitter.card` | string | `summary_large_image` | No | Twitter card layout
+| `server.seo.twitter.creator` | string | empty | No | Twitter creator account
 | `server.seo.meta_tags` | map | empty | No | Up to 20 extra validated `name` metadata entries
-| `server.seo.verification.*` | map | empty | No | Validated Google, Bing, Yandex, Baidu, Pinterest, Facebook, and custom verification tags
+| `server.seo.verification.google` | string | empty | No | Google site verification token
+| `server.seo.verification.bing` | string | empty | No | Bing site verification token
+| `server.seo.verification.yandex` | string | empty | No | Yandex site verification token
+| `server.seo.verification.baidu` | string | empty | No | Baidu site verification token
+| `server.seo.verification.pinterest` | string | empty | No | Pinterest site verification token
+| `server.seo.verification.facebook` | string | empty | No | Facebook domain verification token
+| `server.seo.verification.custom` | list | `[]` | No | Additional validated verification metadata entries
 | `server.seo.sitemap.max_urls` | integer | `50000` | No | Maximum URLs emitted in one sitemap response
 | `server.seo.sitemap.include_images` | boolean | `false` | No | Include image URLs when public resources have image metadata
 | `server.seo.feed.max_items` | integer | `50` | No | Maximum public entries per feed (range 1–200)
@@ -108,7 +119,8 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `web.ui.theme` | string | `dark` | No | Default visitor theme (`dark`, `light`, or `auto`)
 | `web.ui.accent` | string | empty | No | Optional accessible `#RRGGBB` accent, emitted with theme-specific contrast adjustments in generated runtime CSS
 | `server.notifications.webui.position` | string | `top-right` | No | Toast corner (`top-right`, `top-left`, `bottom-right`, or `bottom-left`)
-| `server.notifications.webui.duration / warning_duration` | mixed | `3` / `5` seconds | No | Success/info and warning toast timeouts; zero keeps that toast visible until dismissed
+| `server.notifications.webui.duration` | integer | `3` | No | Success/info and warning toast timeouts; zero keeps that toast visible until dismissed
+| `server.notifications.webui.warning_duration` | integer | `5` seconds | No | Success/info and warning toast timeouts; zero keeps that toast visible until dismissed
 | `server.update.branch` | string | `stable` | No | Release channel for server update checks (`stable`, `beta`, or `devel`)
 | `server.update.auto_install` | boolean | `false` | No | Whether the scheduled update task stages eligible releases
 | `server.update.defer_days` | integer | `0` | No | Days an update must be published before scheduled checks consider it
@@ -122,7 +134,7 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `server.restore.max_archive_size` | string | `1G` | No | Maximum compressed archive size accepted by restore and verification
 | `server.restore.max_expanded_size` | string | `4G` | No | Maximum combined expanded archive size
 | `server.restore.max_files` | integer | `10000` | No | Maximum number of files in a restored archive
-| `server.restore.max_file_size` | duration | `512M` | No | Maximum size of an individual restored file
+| `server.restore.max_file_size` | string | `512M` | No | Maximum size of an individual restored file
 | `server.restore.max_ratio` | integer | `100` | No | Maximum expanded-to-compressed ratio
 | `server.scheduler.timezone` | string | `America/New_York` | No | IANA timezone for scheduled task times
 | `server.scheduler.catch_up_window` | duration | `1h` | No | Maximum age of a missed scheduled run that is replayed at startup
@@ -130,10 +142,16 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `server.scheduler.tasks.health_probe.schedule` | string | `@every 30s` | No | Refresh cached core health probes; this task cannot be disabled
 | `server.scheduler.tasks.healthcheck_self.schedule` | string | `@every 5m` | No | Run the end-to-end self-health check; this task cannot be disabled
 | `server.scheduler.tasks.database_check.schedule` | string | `@every 1m` | No | Probe the database read and write handles using bounded read-only queries
-| `server.scheduler.tasks.public_ip_refresh.schedule / .enabled` | mixed | `@every 12h` / `true` | No | Cache interface-derived public IPv6 and IPv4 fallback addresses at startup and on this schedule
-| `server.scheduler.tasks.ip_block_cleanup.schedule / log_rotation.schedule` | mixed | `@every 1m` / `0 0 * * *` | No | Expire temporary IP blocks and rotate logs; both tasks cannot be disabled, and log rotation uses UTC
-| `server.scheduler.tasks.ssl_renewal.schedule, security_cleanup.schedule, token_cleanup.schedule, keyserver_retry.schedule` | string | `0 3 * * *`, `30 3 * * *`, `@every 15m`, `@every 15m` | No | Required certificate, security-data, token, and keyserver maintenance tasks; these tasks cannot be disabled
-| `server.scheduler.tasks.tor_health.schedule / i2p_health.schedule` | mixed | `@every 10m` / `@every 10m` | No | Check and recover enabled Tor and I2P services; each task is registered only when its service is active and cannot then be disabled
+| `server.scheduler.tasks.public_ip_refresh.schedule` | string | `@every 12h` | No | Cache interface-derived public IPv6 and IPv4 fallback addresses at startup and on this schedule
+| `server.scheduler.tasks.public_ip_refresh.enabled` | boolean | `true` | No | Cache interface-derived public IPv6 and IPv4 fallback addresses at startup and on this schedule
+| `server.scheduler.tasks.ip_block_cleanup.schedule` | string | `@every 1m` | No | Expire temporary IP blocks and rotate logs; both tasks cannot be disabled, and log rotation uses UTC
+| `server.scheduler.tasks.log_rotation.schedule` | string | `0 0 * * *` | No | Expire temporary IP blocks and rotate logs; both tasks cannot be disabled, and log rotation uses UTC
+| `server.scheduler.tasks.ssl_renewal.schedule` | string | `0 3 * * *` | No | Required certificate, security-data, token, and keyserver maintenance tasks; these tasks cannot be disabled
+| `server.scheduler.tasks.security_cleanup.schedule` | string | `30 3 * * *` | No | Required certificate, security-data, token, and keyserver maintenance tasks; these tasks cannot be disabled
+| `server.scheduler.tasks.token_cleanup.schedule` | string | `@every 15m` | No | Required certificate, security-data, token, and keyserver maintenance tasks; these tasks cannot be disabled
+| `server.scheduler.tasks.keyserver_retry.schedule` | string | `@every 15m` | No | Required certificate, security-data, token, and keyserver maintenance tasks; these tasks cannot be disabled
+| `server.scheduler.tasks.tor_health.schedule` | string | `@every 10m` | No | Check and recover enabled Tor and I2P services; each task is registered only when its service is active and cannot then be disabled
+| `server.scheduler.tasks.i2p_health.schedule` | string | `@every 10m` | No | Check and recover enabled Tor and I2P services; each task is registered only when its service is active and cannot then be disabled
 | `server.database.driver` | string | `sqlite` | Yes | Database driver; accepts `sqlite`, `sqlite2`, `sqlite3`, `libsql`, or `turso`
 | `server.database.url` | string | empty | Yes | Optional SQLite file path or remote `libsql://` / `https://` connection URL; the URL scheme selects the driver
 | `server.database.token` | string | empty | Yes | Separate libSQL auth token, stored in `secrets.yml`
@@ -144,13 +162,24 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `server.database.cache.max_age` | duration | `1h` | Yes | Maximum cache age while remote is reachable; older tables are read remotely
 | `server.cache.type` | string | `memory` | Yes | Optional shared cache type: `none`, `memory`, `valkey`, or `redis`; memory is the default and never stores rate-limit counters
 | `server.cache.url` | string | empty | Yes | Optional `valkey://`, `valkeys://`, `redis://`, `rediss://`, or absolute local `unix://` socket URL (`unix:///run/valkey/valkey.sock?db=0`); credentials are stored in `secrets.yml`, and the URL scheme selects the cache type. Unix sockets use the Valkey-compatible protocol without TLS
-| `server.cache.host / port / username / password / db` | mixed | `localhost` / `6379` / empty / empty / `0` | Depends on key | Individual connection settings used only when `server.cache.url` is empty; passwords belong in `secrets.yml` or an environment reference
-| `server.cache.tls / tls_skip_verify` | mixed | `false` / `true` | Depends on key | Enable TLS for field-based connections and control server-certificate verification
-| `server.cache.tls_ca / tls_cert / tls_key` | mixed | empty | Depends on key | Optional CA and client certificate files inside `{config_dir}/ssl/`; include them in backups
-| `server.cache.pool_size / min_idle / timeout` | mixed | `10` / `2` / `5s` | Depends on key | External cache connection-pool sizing and operation timeout
-| `server.cache.prefix / ttl` | mixed | `wordList:` / `1h` | Depends on key | Prefix shared-cache keys; rate-limit counters retain at least two configured windows
+| `server.cache.host` | string | `localhost` | Depends on key | Individual connection settings used only when `server.cache.url` is empty; passwords belong in `secrets.yml` or an environment reference
+| `server.cache.port` | integer | `6379` | Depends on key | Individual connection settings used only when `server.cache.url` is empty; passwords belong in `secrets.yml` or an environment reference
+| `server.cache.username` | string | empty | Depends on key | Individual connection settings used only when `server.cache.url` is empty; passwords belong in `secrets.yml` or an environment reference
+| `server.cache.password` | string | empty | Depends on key | Individual connection settings used only when `server.cache.url` is empty; passwords belong in `secrets.yml` or an environment reference
+| `server.cache.db` | integer | `0` | Depends on key | Individual connection settings used only when `server.cache.url` is empty; passwords belong in `secrets.yml` or an environment reference
+| `server.cache.tls` | boolean | `false` | Depends on key | Enable TLS for field-based connections and control server-certificate verification
+| `server.cache.tls_skip_verify` | boolean | `true` | Depends on key | Enable TLS for field-based connections and control server-certificate verification
+| `server.cache.tls_ca` | string | empty | Depends on key | Optional CA and client certificate files inside `{config_dir}/ssl/`; include them in backups
+| `server.cache.tls_cert` | string | empty | Depends on key | Optional CA and client certificate files inside `{config_dir}/ssl/`; include them in backups
+| `server.cache.tls_key` | string | empty | Depends on key | Optional CA and client certificate files inside `{config_dir}/ssl/`; include them in backups
+| `server.cache.pool_size` | integer | `10` | Depends on key | External cache connection-pool sizing and operation timeout
+| `server.cache.min_idle` | integer | `2` | Depends on key | External cache connection-pool sizing and operation timeout
+| `server.cache.timeout` | duration | `5s` | Depends on key | External cache connection-pool sizing and operation timeout
+| `server.cache.prefix` | string | `wordList:` | Depends on key | Prefix shared-cache keys; rate-limit counters retain at least two configured windows
+| `server.cache.ttl` | duration | `1h` | Depends on key | Prefix shared-cache keys; rate-limit counters retain at least two configured windows
 | `server.ssl.enabled` | boolean | `false` | Yes | Enable the HTTPS listener
-| `server.ssl.cert / key` | string | empty | Yes | Optional manual certificate and private-key paths; empty enables automatic certificate discovery
+| `server.ssl.cert` | string | empty | Yes | Optional manual certificate and private-key paths; empty enables automatic certificate discovery
+| `server.ssl.key` | string | empty | Yes | Optional manual certificate and private-key paths; empty enables automatic certificate discovery
 | `server.ssl.min_version` | string | `TLS1.2` | Yes | Minimum TLS protocol version (`TLS1.2` or `TLS1.3`)
 | `server.ssl.letsencrypt.enabled` | boolean | `false` | No | Enable managed ACME certificate issuance and renewal
 | `server.ssl.letsencrypt.email` | string | empty | No | Contact address registered with the ACME account
@@ -171,35 +200,44 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `server.notifications.email.events.update_available` | boolean | `false` | No | Send the optional new-release notification to the configured server admin
 | `server.notifications.email.events.scheduler_error` | boolean | `true` | No | Email terminal task failures without a dedicated backup or SSL renewal notification
 | `server.notifications.email.events.backup_failed` | boolean | `true` | No | Send the dedicated backup failure email and suppress a duplicate scheduler alert
-| `server.notifications.email.events.startup / shutdown` | mixed | `false` | No | Send optional lifecycle messages
+| `server.notifications.email.events.startup` | boolean | `false` | No | Send optional lifecycle messages
+| `server.notifications.email.events.shutdown` | boolean | `false` | No | Send optional lifecycle messages
 | `server.notifications.email.events.backup_complete` | boolean | `false` | No | Send an optional successful backup message
-| `server.notifications.email.events.ssl_expiring / ssl_renewed / ssl_renewal_failed` | mixed | `true` / `false` / `true` | No | Email urgent certificate-expiry warnings at 7, 3, and 1 days; 30- and 14-day warnings are log-only
+| `server.notifications.email.events.ssl_expiring` | boolean | `true` | No | Email urgent certificate-expiry warnings at 7, 3, and 1 days; 30- and 14-day warnings are log-only
+| `server.notifications.email.events.ssl_renewed` | boolean | `false` | No | Email urgent certificate-expiry warnings at 7, 3, and 1 days; 30- and 14-day warnings are log-only
+| `server.notifications.email.events.ssl_renewal_failed` | boolean | `true` | No | Email urgent certificate-expiry warnings at 7, 3, and 1 days; 30- and 14-day warnings are log-only
 | `server.notifications.email.events.security_alert` | boolean | `true` | No | Send security alert messages to the server admin
 | `server.notifications.email.events.ip_blocked` | boolean | `false` | No | Send an IP-block message through the `security_alert` template; rate-limit hits never send email
-| `server.notifications.email.events.update_installed / update_failed / update_staged` | mixed | `true` | No | Control update lifecycle messages
+| `server.notifications.email.events.update_installed` | boolean | `true` | No | Control update lifecycle messages
+| `server.notifications.email.events.update_failed` | boolean | `true` | No | Control update lifecycle messages
+| `server.notifications.email.events.update_staged` | boolean | `true` | No | Control update lifecycle messages
 | `server.security.reports.retention_days` | integer | `365` | No | Days to retain closed security reports; the daily `security_cleanup` task purges older closed reports and cannot be disabled
 | `server.security.allowlist` | list | `[]` | No | IP addresses or CIDRs that bypass configured IP blocks, rate limits, and GeoIP country policy; authentication remains required
 | `server.security.blocked_ips` | list | `[]` | No | Static IP addresses or CIDRs denied before rate limiting; an overlapping allowlist entry wins; an optional description is recorded as the permanent block reason
 | `server.security.abuse_detection.request_flood.multiplier` | integer | `10` | No | Requests beyond this multiple of the endpoint-class or global limit trigger per-IP flood detection
 | `server.security.abuse_detection.request_flood.window` | duration | `60s` | No | Sliding window for per-IP flood counts, including requests already rejected with 429
 | `server.security.abuse_detection.request_flood.block_duration` | duration | `1h` | No | Duration of an automatic temporary IP block after a request flood
-| `server.security.abuse_detection.auto_block_ip / auto_alert` | mixed | `true` / `true` | No | Enable temporary IP blocks and operator security-alert emails
-| `server.rate_limit.read / health` | mixed | `120` requests / `60s` | No | Persistent sliding-window limit per normalized IP or authenticated token
-| `server.rate_limit.write` | string | `10` requests / `60s` | No | Persistent sliding-window limit per normalized IP or authenticated token
-| `server.rate_limit.global_burst` | string | `240` requests / `60s` | No | Additional persistent ceiling across endpoint classes per normalized IP or authenticated token
-| `server.rate_limit.strict` | string | `10` requests / `900s` | No | Persistent limit for sensitive token-management actions; every attempt counts
-| `server.rate_limit.auth_failures` | string | `5` failures / `900s` | No | Per-IP lockout plus independent existing-token-prefix (`20`) and server-wide (`1000`) invalid-token budgets; the latter budgets never block a valid token
-| `server.debug.pprof / runtime_endpoints` | mixed | `true` / `true` | No | Enable pprof and runtime diagnostic routes while the explicit debug flag is on; operator-token authentication still applies
-| `server.debug.log_queries / log_cache` | mixed | `true` / `true` | No | Emit SQL query and cache hit/miss diagnostics only while debug is on; bound SQL values are never logged
-| `server.debug.log_bodies / max_body_log_size` | mixed | `false` / `10KB` | No | Optional debug request/response body-shape logging; structured values are redacted, and unstructured bodies are omitted as `[redacted]`
-| `server.debug.block_profile_rate / mutex_profile_fraction` | mixed | `1` / `1` | No | Go runtime profiling rates applied only while debug is on; zero disables the corresponding profile
-| `server.security.blocklists.enabled / auto_update` | mixed | `true` / `true` | No | Master switch for every source, including FireHOL; when disabled, no sources are downloaded, matched, or reported. When enabled, fetch missing copies at startup and refresh daily when automatic updates are enabled
+| `server.security.abuse_detection.auto_block_ip` | boolean | `true` | No | Enable temporary IP blocks and operator security-alert emails
+| `server.security.abuse_detection.auto_alert` | boolean | `true` | No | Enable temporary IP blocks and operator security-alert emails
+| `server.debug.pprof` | boolean | `true` | No | Enable pprof and runtime diagnostic routes while the explicit debug flag is on; operator-token authentication still applies
+| `server.debug.runtime_endpoints` | boolean | `true` | No | Enable pprof and runtime diagnostic routes while the explicit debug flag is on; operator-token authentication still applies
+| `server.debug.log_queries` | boolean | `true` | No | Emit SQL query and cache hit/miss diagnostics only while debug is on; bound SQL values are never logged
+| `server.debug.log_cache` | boolean | `true` | No | Emit SQL query and cache hit/miss diagnostics only while debug is on; bound SQL values are never logged
+| `server.debug.log_bodies` | boolean | `false` | No | Optional debug request/response body-shape logging; structured values are redacted, and unstructured bodies are omitted as `[redacted]`
+| `server.debug.max_body_log_size` | string | `10KB` | No | Optional debug request/response body-shape logging; structured values are redacted, and unstructured bodies are omitted as `[redacted]`
+| `server.debug.block_profile_rate` | integer | `1` | No | Go runtime profiling rates applied only while debug is on; zero disables the corresponding profile
+| `server.debug.mutex_profile_fraction` | integer | `1` | No | Go runtime profiling rates applied only while debug is on; zero disables the corresponding profile
+| `server.security.blocklists.enabled` | boolean | `true` | No | Master switch for every source, including FireHOL; when disabled, no sources are downloaded, matched, or reported. When enabled, fetch missing copies at startup and refresh daily when automatic updates are enabled
+| `server.security.blocklists.auto_update` | boolean | `true` | No | Master switch for every source, including FireHOL; when disabled, no sources are downloaded, matched, or reported. When enabled, fetch missing copies at startup and refresh daily when automatic updates are enabled
 | `server.security.blocklists.action` | string | `reject` | No | Respond with 403 or silently drop blocked requests (`drop`)
-| `server.security.blocklists.reject_message / log_blocked` | mixed | translated forbidden / `true` | No | Optional rejection copy and blocked-request event logging
+| `server.security.blocklists.reject_message` | string | translated forbidden | No | Optional rejection copy and blocked-request event logging
+| `server.security.blocklists.log_blocked` | boolean | `true` | No | Optional rejection copy and blocked-request event logging
 | `server.security.blocklists.extra_sources` | list | `[]` | No | Additional HTTPS IP or domain sources; `id`, `type`, `url`, `format` (`auto`, `plain`, `cidr`, `hosts`), and `enabled` fields
 | `server.scheduler.tasks.blocklist_update.schedule` | string | `0 4 * * *` | No | Daily blocklist update at 04:00 in the configured scheduler timezone
-| `server.geoip.deny_countries / allow_countries` | mixed | `[]` / `[]` | No | Optional ISO alpha-2 country policy; GeoIP lookups are always active, a non-empty allow list takes precedence, and lookup failures fail open
-| `server.geoip.unknown_behavior / tor_behavior` | mixed | `allow` / `allow` | No | Allow unknown-location and Tor requests by default, even with an allow list; operators may explicitly set either to `deny`
+| `server.geoip.deny_countries` | list | `[]` | No | Optional ISO alpha-2 country policy; GeoIP lookups are always active, a non-empty allow list takes precedence, and lookup failures fail open
+| `server.geoip.allow_countries` | list | `[]` | No | Optional ISO alpha-2 country policy; GeoIP lookups are always active, a non-empty allow list takes precedence, and lookup failures fail open
+| `server.geoip.unknown_behavior` | string | `allow` | No | Allow unknown-location and Tor requests by default, even with an allow list; operators may explicitly set either to `deny`
+| `server.geoip.tor_behavior` | string | `allow` | No | Allow unknown-location and Tor requests by default, even with an allow list; operators may explicitly set either to `deny`
 | `server.geoip.presets` | map | `{}` | No | Named operator-authored country lists for manual reuse; presets are never enforced automatically
 | `server.geoip.content_restrictions` | map | `{}` | No | Optional deny map from country codes or `UNKNOWN`/`TOR` to stable public word IDs (`word:{dice_code}`); restrictions filter word APIs, GraphQL, MCP, search, and generation before visitor choices, and fail open when lookup data is unavailable
 | `server.scheduler.tasks.geoip_update.schedule` | string | `0 3 * * 0` | No | Weekly GeoIP database update at 03:00 Sunday in the configured scheduler timezone
@@ -222,8 +260,10 @@ Rendered HTML is always `no-store` and carries the running build ETag. Static as
 | `server.metrics.enabled` | boolean | `true` | No | Enable metrics endpoints
 | `server.metrics.root.enabled` | boolean | `true` | No | Mount the root `/metrics` aliases
 | `server.metrics.auth.allow_unauthenticated` | boolean | `false` | No | Skip token checks on all metrics routes; use only on firewalled networks
-| `server.metrics.auth.tokens.prometheus / grafana` | mixed | generated | No | Separate bearer tokens, stored in `secrets.yml`
-| `server.metrics.include_system / include_runtime` | mixed | `true` / `true` | No | Include system and Go runtime metric groups
+| `server.metrics.auth.tokens.prometheus` | string | generated | No | Separate bearer tokens, stored in `secrets.yml`
+| `server.metrics.auth.tokens.grafana` | string | generated | No | Separate bearer tokens, stored in `secrets.yml`
+| `server.metrics.include_system` | boolean | `true` | No | Include system and Go runtime metric groups
+| `server.metrics.include_runtime` | boolean | `true` | No | Include system and Go runtime metric groups
 | `server.metrics.duration_buckets` | list | built-in histogram buckets | No | HTTP duration histogram boundaries in seconds
 | `server.metrics.size_buckets` | list | built-in histogram buckets | No | HTTP body-size histogram boundaries in bytes
 | `server.pages.help.content` | string | empty Markdown | No | Help content shown on `/server/help`; accepts one shared string or a language map that falls back from the request language to `default`, then to built-in help text
@@ -253,7 +293,10 @@ Rendered HTML is always `no-store` and carries the running build ETag. Static as
 | `server.logs.audit.keep` | string | `none` | No | Retain no closed audit files by default; supported retention values include `Nd`, `Nw`, `Nm`, and `forever`
 | `server.logs.audit.compress` | boolean | `false` | No | Gzip retained rotated audit files
 | `server.logs.audit.group` | string | empty | No | Existing system-mode group allowed to read the audit log; the log directory becomes group-traversable. Ignored in user mode
-| `server.logs.audit.events.*` | boolean | `true` | No | Enable configuration, security, backup, and server event categories
+| `server.logs.audit.events.configuration` | boolean | `true` | No | Record configuration-change audit events
+| `server.logs.audit.events.security` | boolean | `true` | No | Record security audit events
+| `server.logs.audit.events.backup` | boolean | `true` | No | Record backup audit events
+| `server.logs.audit.events.server` | boolean | `true` | No | Record server lifecycle audit events
 | `server.logs.audit.include_user_agent` | boolean | `true` | No | Include sanitized request user-agent data
 | `server.logs.level` | string | mode-derived | No | Global threshold: `debug`, `info`, `warn`, or `error`; development/debug modes default to debug and other modes to info
 | `server.logs.defaults.rotate` | string | `weekly,50MB` | No | Rotation policy inherited by log kinds without an override; evaluates time and size triggers in UTC
@@ -261,16 +304,20 @@ Rendered HTML is always `no-store` and carries the running build ETag. Static as
 | `server.logs.defaults.custom` | string | empty | No | Custom format string inherited by log kinds that select `custom`
 | `server.i18n.default_language` | string | `en` | No | Default language for WebUI, operator notifications, and server status/service-management output; security-report acknowledgments and later researcher status emails use the supported locale stored with the report, falling back to English when unavailable
 | `server.i18n.available_languages` | list | `en, es, fr, de, it, ar` | No | Enabled embedded locales; all six required languages must remain enabled
-| `server.tokens.max_linked` | map | `25` | No | Maximum active linked tokens per owner
-| `server.tokens.cookie_max_age` | map | `1y` | No | Sliding owner-cookie lifetime
-| `server.tokens.idle_purge_days` | map | `0` | No | Idle owner purge delay; zero disables purge. The built-in cleanup task runs every 15 minutes
+| `server.tokens.max_linked` | integer | `25` | No | Maximum active linked tokens per owner
+| `server.tokens.cookie_max_age` | duration | `1y` | No | Sliding owner-cookie lifetime
+| `server.tokens.idle_purge_days` | integer | `0` | No | Idle owner purge delay; zero disables purge. The built-in cleanup task runs every 15 minutes
 | `server.logs.access.format` | string | `apache` | No | HTTP access-log format: `apache`, `nginx`, `json`, or `custom`
 | `server.logs.access.custom` | string | empty | No | Custom access-log format string; an empty value falls back to Apache when `custom` is selected
-| `server.logs.server.filename / format` | mixed | `server.log` / `text` | No | Application event log; supports `text` and JSON Lines (`json`)
-| `server.logs.error.filename / format` | mixed | `error.log` / `text` | No | Error and higher-severity application records; supports `text` and JSON Lines (`json`)
-| `server.logs.security.filename / format` | mixed | `security.log` / `fail2ban` | No | Security event log; supports `fail2ban`, `syslog`, `cef`, `json`, and `text`
+| `server.logs.server.filename` | string | `server.log` | No | Application event log; supports `text` and JSON Lines (`json`)
+| `server.logs.server.format` | string | `text` | No | Application event log; supports `text` and JSON Lines (`json`)
+| `server.logs.error.filename` | string | `error.log` | No | Error and higher-severity application records; supports `text` and JSON Lines (`json`)
+| `server.logs.error.format` | string | `text` | No | Error and higher-severity application records; supports `text` and JSON Lines (`json`)
+| `server.logs.security.filename` | string | `security.log` | No | Security event log; supports `fail2ban`, `syslog`, `cef`, `json`, and `text`
+| `server.logs.security.format` | string | `fail2ban` | No | Security event log; supports `fail2ban`, `syslog`, `cef`, `json`, and `text`
 | `server.logs.debug.enabled` | boolean | `false` | No | Enable the development troubleshooting log; debug records are written only when enabled
-| `server.logs.debug.filename / format` | mixed | `debug.log` / `text` | No | Optional debug log; supports `text` and JSON Lines (`json`)
+| `server.logs.debug.filename` | string | `debug.log` | No | Optional debug log; supports `text` and JSON Lines (`json`)
+| `server.logs.debug.format` | string | `text` | No | Optional debug log; supports `text` and JSON Lines (`json`)
 | `server.logs.remote.loki.enabled` | boolean | `false` | No | Enable asynchronous Loki delivery; requires a push URL ending in `/loki/api/v1/push`
 | `server.logs.remote.loki.push_url` | string | empty | No | Full Loki push URL; URL credentials are rejected, and HTTPS is recommended
 | `server.logs.remote.loki.tenant_id` | string | empty | No | Optional Loki tenant sent in `X-Scope-OrgID`
@@ -289,16 +336,17 @@ Rendered HTML is always `no-store` and carries the running build ETag. Static as
 | `server.logs.remote.syslog.include_debug` | boolean | `false` | No | Explicitly opt in to remote debug records
 | `server.logs.remote.syslog.tls.verify_peer` | boolean | `true` | No | Verify collector certificate and hostname; TLS requires version 1.2 or newer
 | `server.logs.remote.syslog.tls.ca_file` | string | empty | No | Optional CA PEM file relative to `{config_dir}/ssl/`
-| `server.logs.remote.syslog.tls.client_cert_file / client_key_file` | mixed | empty | No | Optional mutual-TLS identity relative to `{config_dir}/ssl/`; client key mode must be `0600`
+| `server.logs.remote.syslog.tls.client_cert_file` | string | empty | No | Optional mutual-TLS identity relative to `{config_dir}/ssl/`; client key mode must be `0600`
+| `server.logs.remote.syslog.tls.client_key_file` | string | empty | No | Optional mutual-TLS identity relative to `{config_dir}/ssl/`; client key mode must be `0600`
 | `server.contact.dpo.name` | string | empty | No | Optional DPO name shown on `/server/dpo`
 | `server.contact.dpo.email` | string | empty | No | DPO email; falls back to `server.contact.general.email`
 | `server.contact.admin.email` | string | empty | No | Private operator mailbox; never shown on public pages
 | `server.contact.abuse.email` | string | empty | No | Public abuse-report address; falls back to the general address
 | `server.contact.general.email` | string | empty | No | Public DPO fallback address; not shown if unset
-| `server.contact.admin.webhooks.*` | string | empty | No | Operator event transports; configured HTTPS destinations have generated signing secrets in `secrets.yml`
-| `server.contact.security.webhooks.*` | string | empty | No | Security summary transports; falls back to admin transports
-| `server.contact.abuse.webhooks.*` | string | empty | No | Abuse and DMCA summary transports; falls back through general to admin
-| `server.contact.general.webhooks.*` | string | empty | No | General and privacy summary transports; falls back to admin
+| `server.contact.admin.webhooks` | map | `{}` | No | Operator event transport URLs; HTTPS destinations have generated signing secrets in `secrets.yml`
+| `server.contact.security.webhooks` | map | `{}` | No | Security summary transport URLs; falls back to admin transports
+| `server.contact.abuse.webhooks` | map | `{}` | No | Abuse and DMCA summary transport URLs; falls back through general to admin
+| `server.contact.general.webhooks` | map | `{}` | No | General and privacy summary transport URLs; falls back to admin
 | `server.notifications.email.smtp.host` | string | empty | No | SMTP relay hostname; empty triggers first-run/reload relay autodetection unless `SMTP_HOST` is set
 | `server.notifications.email.smtp.port` | integer | `587` | No | SMTP relay port; `465` uses implicit TLS in `auto` mode
 | `server.notifications.email.smtp.username` | string | empty | No | Optional SMTP authentication username
@@ -310,13 +358,25 @@ Rendered HTML is always `no-store` and carries the running build ETag. Static as
 | `server.privacy.data.stored_on_server` | boolean | `true` | No | Whether submitted data is stored on this server
 | `server.privacy.data.sharing` | string | analytics, email, user initiated | No | Conditions and data types that may be shared
 | `server.privacy.retention.period` | string | built-in policy | No | Configurable retention statement displayed on the privacy page
-| `server.privacy.cookies.*` | string | essential, preferences, analytics | No | Cookie descriptions displayed on the privacy page
+| `server.privacy.cookies.essential.enabled` | boolean | `true` | No | Mark essential cookies as active in the privacy description
+| `server.privacy.cookies.essential.description` | string | built-in | No | Essential-cookie description shown on the privacy page
+| `server.privacy.cookies.preferences.enabled` | boolean | `true` | No | Mark preference cookies as active in the privacy description
+| `server.privacy.cookies.preferences.description` | string | built-in | No | Preference-cookie description shown on the privacy page
+| `server.privacy.cookies.analytics.enabled` | boolean | `true` | No | Mark analytics cookies as active in the privacy description
+| `server.privacy.cookies.analytics.description` | string | built-in | No | Analytics-cookie description shown on the privacy page
+| `server.privacy.cookies.analytics.description_suffix_not_sold` | string | built-in | No | Additional analytics disclosure when data is not sold
+| `server.privacy.cookies.analytics.description_suffix_sold` | string | built-in | No | Additional analytics disclosure when data may be sold
 | `server.privacy.third_party.services` | string | empty | No | Third-party services and policy links displayed on the privacy page
 | `server.privacy.consent.show_until_acknowledged` | boolean | `true` | No | Show the server-rendered consent banner until the visitor makes a choice
-| `server.privacy.consent.message / message_if_sold` | mixed | built-in notice | No | Consent banner copy for the not-sold and sold states
-| `server.privacy.consent.policy.*` | string | Privacy Policy, `/server/privacy`, version `1` | No | Policy link shown in the consent banner
-| `server.privacy.consent.buttons.*` | string | Decline / I Agree | No | Consent banner button labels
-| `server.privacy.consent.show_preferences / preferences_text` | mixed | `true` / Manage Preferences | No | Whether the granular cookie preferences control is offered
+| `server.privacy.consent.message` | string | built-in notice | No | Consent banner copy for the not-sold and sold states
+| `server.privacy.consent.message_if_sold` | string | built-in notice | No | Consent banner copy for the not-sold and sold states
+| `server.privacy.consent.policy.text` | string | Privacy Policy | No | Policy link label shown in the consent banner
+| `server.privacy.consent.policy.url` | string | `/server/privacy` | No | Policy URL shown in the consent banner
+| `server.privacy.consent.policy.version` | string | `1` | No | Policy version stored with consent records
+| `server.privacy.consent.buttons.decline` | string | Decline | No | Consent decline button label
+| `server.privacy.consent.buttons.accept` | string | I Agree | No | Consent acceptance button label
+| `server.privacy.consent.show_preferences` | boolean | `true` | No | Whether the granular cookie preferences control is offered
+| `server.privacy.consent.preferences_text` | string | Manage Preferences | No | Whether the granular cookie preferences control is offered
 | `server.tracking.type` | string | empty (disabled) | No | Analytics provider: `google`, `matomo`, `piwik`, `owa`, `fathom`, `plausible`, `umami`, `simple`, or `cloudflare`
 | `server.tracking.id` | string | empty | No | Provider site ID, domain, or beacon token; format depends on provider
 | `server.tracking.url` | string | empty | No | Provider URL for self-hosted services; required for Matomo, Piwik, OWA, and Umami; optional for Fathom and Plausible
@@ -399,7 +459,8 @@ Tor hosting starts automatically when the Tor binary is available. Its hidden-se
 | `server.tor.safe_logging` | boolean | `true` | Yes | Enable Tor's SafeLogging setting
 | `server.tor.max_streams_per_circuit` | integer | `100` | Yes | Maximum hidden-service streams per circuit; valid range 10–500
 | `server.tor.close_circuit_on_stream_limit` | boolean | `true` | Yes | Close a circuit when its stream limit is reached
-| `server.tor.bandwidth_rate / bandwidth_burst` | mixed | `1 MB` / `2 MB` | Depends on key | Tor bandwidth rate and burst limits
+| `server.tor.bandwidth_rate` | string | `1 MB` | Depends on key | Tor bandwidth rate and burst limits
+| `server.tor.bandwidth_burst` | string | `2 MB` | Depends on key | Tor bandwidth rate and burst limits
 | `server.tor.max_monthly_bandwidth` | string | `100 GB` | Yes | Tor accounting limit, or `unlimited`
 | `server.tor.num_intro_points` | integer | `3` | Yes | Hidden-service introduction points; valid range 3–10
 | `server.tor.virtual_port` | integer | `80` | Yes | Onion service port exposed to visitors
@@ -408,8 +469,10 @@ Tor hosting starts automatically when the Tor binary is available. Its hidden-se
 | `server.i2p.binary` | string | auto-detect | No | Optional dedicated `i2pd` executable path
 | `server.i2p.sam_address` | string | `127.0.0.1:7656` | No | External SAM bridge address when a managed `i2pd` binary is unavailable
 | `server.i2p.virtual_port` | integer | `80` | No | Eepsite port shown to visitors
-| `server.i2p.inbound_length / outbound_length` | mixed | `3` / `3` | No | Tunnel hop counts; valid range 0–7
-| `server.i2p.inbound_quantity / outbound_quantity` | mixed | `5` / `5` | No | Parallel tunnel counts; valid range 1–16
+| `server.i2p.inbound_length` | integer | `3` | No | Tunnel hop counts; valid range 0–7
+| `server.i2p.outbound_length` | integer | `3` | No | Tunnel hop counts; valid range 0–7
+| `server.i2p.inbound_quantity` | integer | `5` | No | Parallel tunnel counts; valid range 1–16
+| `server.i2p.outbound_quantity` | integer | `5` | No | Parallel tunnel counts; valid range 1–16
 | `server.i2p.signature_type` | integer | `7` | No | SAM destination signature type
 | `server.i2p.bootstrap_timeout` | string | `300` seconds | No | Maximum I2P destination/tunnel startup wait; valid range 30–600
 

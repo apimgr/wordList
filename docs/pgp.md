@@ -46,7 +46,7 @@ interval.
 
 ## Keyserver publishing
 
-Set `web.security.keyservers` in `yaml.d/web.yml` to bare DNS hostnames. The
+Set `web.security.keyservers` in `server.yml` or any `server.d/` drop-in to bare DNS hostnames. The
 default is `keys.openpgp.org`; an empty list disables publishing. The server
 uses VKS JSON submission for that host and HKP form submission for other
 hosts. Redirects are rejected. Requests have a 15-second timeout and honor

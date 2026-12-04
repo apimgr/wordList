@@ -2,7 +2,7 @@
 
 I2P support is built into the server. The eepsite is enabled by default in an
 application container and disabled by default on bare metal and in a VM. Set
-`server.i2p.enabled`, `I2P_ENABLED`, or `--i2p` to override the computed default.
+`server.i2p.enabled` or first-run-only `I2P_ENABLED` sets activation; `--i2p` is a per-run override.
 No router is contacted and no backend port is allocated while I2P is disabled.
 
 When enabled, the server prefers a dedicated `i2pd` process. If no `i2pd`

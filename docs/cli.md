@@ -57,7 +57,7 @@ server token. The list shows each task's human-readable name, status, schedule,
 last-run timestamp and duration, next run, and enabled state. Running, enabling,
 and disabling tasks use the same authorization and are recorded in the audit log.
 A manual run uses the server's registered task implementation, configured timeout,
-and persisted lock and history. Enable and disable update `yaml.d/maintenance.yml`;
+and persisted lock and history. Enable and disable update the file that supplies the task setting;
 a running server applies the change when configuration reloads.
 
 On Unix, `wordList --update yes` can update a system install from an elevated process or a user install when the running executable is a regular non-symlink file owned by the effective user and its directory is owner-writable. It never escalates privileges. Windows server updates require an elevated process. Scheduled system updates stage a checksum-verified binary, preserve the current executable beside it, and wait for the replacement server to pass local readiness within 60 seconds. Windows services consume a one-time update-attempt marker from the protected pending record because the Service Control Manager does not inherit the updater's environment. A later elevated start finalizes a ready replacement or restores the previous executable when readiness was not recorded. Manual rollback remains available with `wordList --update rollback` and the same privilege and installation-path access.

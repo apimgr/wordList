@@ -102,7 +102,7 @@ On first start, the server creates `server.yml` and a restricted `secrets.yml` i
 | `server.tokens.idle_purge_days` | `0` | Idle owner purge delay; zero disables it |
 | `server.i18n.default_language` | `en` | Default locale for pages and operator notices; security-report emails use the request locale stored with the report |
 
-The server reads `server.yml` and optional file-based area settings such as `yaml.d/pages.yml` from its configuration directory. In containers, `CONFIG_DIR` and `DATA_DIR` select configuration and data locations. See the [configuration guide](docs/configuration.md) for current settings and the [database guide](docs/database.md) for SQLite, remote libSQL, and optional read-cache behavior.
+The server reads `server.yml` and optional overrides from byte-wise sorted `server.d/*.yml` and `server.d/*.yaml` drop-ins. Any setting may be placed in either location from its configuration directory. In containers, `CONFIG_DIR` and `DATA_DIR` select configuration and data locations. See the [configuration guide](docs/configuration.md) for current settings and the [database guide](docs/database.md) for SQLite, remote libSQL, and optional read-cache behavior.
 
 When Tor is installed, the server can host a v3 onion service. Tor status and key maintenance are available through local CLI commands; see the [Tor guide](docs/tor.md).
 

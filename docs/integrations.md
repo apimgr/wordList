@@ -22,7 +22,7 @@ Set `server.tor.use_network: true` to enable the managed SOCKS listener for outb
 
 I2P support is included in the server. Activation defaults to off on bare metal and in virtual machines, and on in an application container. When enabled, the server prefers to start and manage its own dedicated `i2pd` process. If no `i2pd` binary is available, it tries the configured external SAM bridge (`127.0.0.1:7656` by default). With neither provider available, health reports `no_provider` while clearnet service continues. The scheduled `i2p_health` check retries provider discovery every 10 minutes. The destination key is persisted under the application data directory so the `.b32.i2p` address survives restarts.
 
-The address is omitted from autodiscovery and its hostname field is empty in health output unless `server.i2p.expose` is enabled. I2P requests use plain HTTP and the configured virtual port; they do not set Secure cookies. I2P does not provide outbound request proxying, and the I2P backend uses a separate loopback listener without Tor's PROXY-protocol header. Settings can be changed through `server.i2p`, `I2P_ENABLED`, or `--i2p[=BOOL]`; supported I2P settings reload dynamically.
+The address is omitted from autodiscovery and its hostname field is empty in health output unless `server.i2p.expose` is enabled. I2P requests use plain HTTP and the configured virtual port; they do not set Secure cookies. I2P does not provide outbound request proxying, and the I2P backend uses a separate loopback listener without Tor's PROXY-protocol header. Settings can be changed through `server.i2p` or a `--i2p[=BOOL]` invocation; `I2P_ENABLED` seeds only the first run.
 
 ## Discovery and documentation
 

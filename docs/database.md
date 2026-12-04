@@ -12,12 +12,11 @@ Owner-token rows store a SHA-256 lookup hash, an AES-256-GCM encrypted recoverab
 server:
   database:
     driver: libsql
-    url: libsql://database.example.turso.io?authToken=${TURSO_AUTH_TOKEN}
-    # Or use https://database.example.turso.io with a separate token.
+    url: libsql://database.example.turso.io
     token: ${TURSO_AUTH_TOKEN}
 ```
 
-SQLite URLs are file paths or `file:` URLs. Remote libSQL URLs use `libsql://` or `https://`. The `DATABASE_URL` environment variable seeds a first-run connection only; `DATABASE_DRIVER` seeds a first-run driver only when `DATABASE_URL` is unset. Later environment changes do not replace the saved connection. A URL query option selects the auth token over `server.database.token`.
+SQLite URLs are file paths or `file:` URLs. Remote libSQL URLs use `libsql://` or `https://`. Keep credentials out of the URL: the driver rejects `authToken`, `auth_token`, `jwt`, and `tls` query parameters. On load, a legacy URL token is moved to `server.database.token` in `secrets.yml` when that key is empty, and the saved URL is cleaned; an existing secrets token wins and the URL token is discarded with a key-only warning. `tls_ca` does not configure libSQL trust; install a private CA in the host's system trust store. The `DATABASE_URL` environment variable seeds a first-run connection only; `DATABASE_DRIVER` seeds a first-run driver only when `DATABASE_URL` is unset. Later environment changes do not replace the saved connection.
 
 Credential-bearing URLs and `server.database.token` are kept in `secrets.yml`. The server removes migrated credentials from `server.yml` and configuration drop-ins. Connection values are never included in database startup errors or maintenance health details.
 

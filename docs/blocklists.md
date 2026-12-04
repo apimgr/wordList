@@ -1,8 +1,11 @@
 # IP and domain blocklists
 
 Blocklist data lives under `{data_dir}/security/blocklists/`. The built-in
-`firehol_level1` IP source is always active. Operator-added sources use the
-`server.security.blocklists.extra_sources` list in the file-based
+`firehol_level1` is a built-in IP source. It and every operator-added source
+are enforced only while `server.security.blocklists.enabled` is true. Setting
+that master switch to `false` disables all blocklist enforcement and prevents
+source downloads, matching, and health reporting. Operator-added sources use
+the `server.security.blocklists.extra_sources` list in the file-based
 configuration and support the `ip` and `domain` types.
 
 ```yaml
@@ -46,11 +49,12 @@ public suffixes are rejected. Request integrations should provide Origin or
 Referer hosts, submitted email domains, and URLs the application is asked to
 fetch or store; the server's own Host header is not a match target.
 
-Each enabled source is fetched once at startup when no usable local copy exists,
-even when recurring updates are disabled. The daily `blocklist_update` task
-refreshes enabled sources independently when `auto_update` is on. Attempts are
-throttled to one per source per hour; an explicit forced refresh bypasses only
-that interval. Each source has a fixed 72-hour freshness window. Stale lists
-remain available and report `degraded`; a source with no usable copy also
-reports `degraded` because blocklists fail open. Blocklist data never makes
-startup fail or makes core health return HTTP 503.
+When the master switch is on, each enabled source is fetched once at startup
+when no usable local copy exists, even when recurring updates are disabled.
+The daily `blocklist_update` task refreshes enabled sources independently when
+`auto_update` is on. Attempts are throttled to one per source per hour; an
+explicit forced refresh bypasses only that interval. Each source has a fixed
+72-hour freshness window. Stale lists remain available and report `degraded`;
+a source with no usable copy also reports `degraded` because blocklists fail
+open. Blocklist data never makes startup fail or makes core health return HTTP
+503.

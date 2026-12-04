@@ -24,7 +24,7 @@ Go is used only inside `casjaysdev/go:latest` through the Makefile:
 make build
 ```
 
-This builds debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin/`, including `wordList` and `wordList-cli`. Production binaries, a source archive, and checksums are created in `$PROJECT_TMP_DIR/go/release/` with `make release`. Both targets use the Go toolchain container. To build and load a host-platform Docker image locally, run `make docker`.
+This builds debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin/`, including `wordList` and `wordList-cli`. Production binaries, a source archive, and checksums are created in `$PROJECT_TMP_DIR/go/release/` with `make release`. Both targets use the Go toolchain container. To build and load a host-platform Docker image locally and verify its Tor health, run `make docker`.
 
 ## Release binaries
 

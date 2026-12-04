@@ -72,7 +72,7 @@ The optional native GUI artifact follows the operating system's light/dark appea
 
 ## Configuration
 
-On first start, the server creates `server.yml` and a restricted `secrets.yml` in the platform-specific configuration directory. The generated operator token is printed once. There is no web-based server configuration interface.
+On first start, the server creates `server.yml` and a restricted `secrets.yml` in the platform-specific configuration directory. The generated operator token is printed once. If an existing `secrets.yml` cannot be parsed, it is left unchanged, secrets are unavailable, and health reports `secrets_unreadable` until the file is repaired. There is no web-based server configuration interface.
 
 | Setting | Default | Purpose |
 |---|---|---|
@@ -92,7 +92,7 @@ On first start, the server creates `server.yml` and a restricted `secrets.yml` i
 | `server.geoip.presets` | `{}` | Operator-authored reusable country-code lists; never applied automatically |
 | `server.geoip.content_restrictions` | `{}` | Empty-by-default country, unknown, or Tor restrictions for declared stable content IDs |
 | `server.security.allowlist` / `blocked_ips` | `[]` / `[]` | IP addresses or CIDRs allowed to bypass IP policy, and static client blocks |
-| `server.security.blocklists.enabled` | `true` | Enforce FireHOL plus configured HTTPS IP/domain sources; updates run at startup and daily |
+| `server.security.blocklists.enabled` | `true` | Master switch for FireHOL and configured HTTPS IP/domain sources; when enabled, missing sources load at startup and refresh daily |
 | `server.metrics.enabled` | `true` | Enable internal authenticated Prometheus, Grafana, and Loki monitoring endpoints |
 | `server.healthz.root.enabled` | `false` | Optional direct `/healthz` alias for `/server/healthz` |
 | `server.rate_limit.read.requests` / `write.requests` / `health.requests` | `120` / `10` / `120` per minute | Always-on per-client request limits; counters persist in SQLite |
@@ -173,7 +173,7 @@ make clean
 ./tests/e2e.sh
 ```
 
-The Makefile exposes only the six project targets specified in AI.md. `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin`; `make test` runs Go, shell, and vulnerability checks, Go tests with coverage enforcement, and basic binary/API checks; `make test LIBSQL_TESTS=1` also checks remote-driver persistence against a disposable local sqld container; `make release` creates production binaries and checksums in `$PROJECT_TMP_DIR/go/release`; and `make docker` builds and loads the host-platform image locally without publishing it. Run `./tests/e2e.sh` on demand for the isolated SSR, no-JavaScript, and browser flows. Read [Development](docs/development.md) before contributing.
+The Makefile exposes only the six project targets specified in AI.md. `make build` creates debug binaries for the host and configured platform matrix in `$PROJECT_TMP_DIR/go/bin`; `make test` runs Go, shell, and vulnerability checks, Go tests with coverage enforcement, and basic binary/API checks; `make test LIBSQL_TESTS=1` also checks remote-driver persistence against a disposable local sqld container; `make release` creates production binaries and checksums in `$PROJECT_TMP_DIR/go/release`; and `make docker` builds and loads the host-platform image locally, then verifies its command set and Tor health without publishing it. Run `./tests/e2e.sh` on demand for the isolated SSR, no-JavaScript, and browser flows. Read [Development](docs/development.md) before contributing.
 
 ## Disclaimer
 

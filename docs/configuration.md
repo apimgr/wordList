@@ -57,8 +57,8 @@ The server has no generic `{PROJECT_NAME}_SECTION_KEY` setting mapping. The envi
 | Variable | Seeds |
 |---|---|
 | `APPLICATION_NAME`, `APPLICATION_TAGLINE` | `server.branding.title` and `server.branding.tagline`. |
-| `DATABASE_DRIVER`, `DATABASE_URL` | Database driver and connection; credential-bearing URLs are stored in `secrets.yml`. |
-| `CACHE_URL` | Cache connection; credentials are stored in `secrets.yml` when present. |
+| `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_TOKEN`, `DATABASE_DRIVER`, `DATABASE_URL` | First-run database connection settings. `DATABASE_URL` takes precedence; `DATABASE_DRIVER` is a deprecated alias of `DB_TYPE`. Only SQLite and libSQL are supported, so `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` are ignored with a warning. `DB_TOKEN` seeds the libSQL token in `secrets.yml`. |
+| `CACHE_TYPE`, `CACHE_HOST`, `CACHE_PORT`, `CACHE_DB`, `CACHE_USER`, `CACHE_PASSWORD`, `CACHE_URL` | First-run cache settings. `CACHE_URL` takes precedence; passwords are stored in `secrets.yml`. |
 | `I2P_ENABLED` | `server.i2p.enabled`; the `--i2p` flag remains a per-invocation override. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS`, `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | SMTP settings in the effective configuration file. |
 | `SMTP_PASSWORD` | `server.notifications.email.smtp.password` in `secrets.yml`. |
@@ -356,7 +356,7 @@ Rendered HTML is always `no-store` and carries the running build ETag. Static as
 | `server.notifications.email.reply_to` | string | empty | No | Reply address and default test-email recipient
 | `server.privacy.data.sold` | boolean | `false` | No | Whether the privacy page reports that data may be sold or shared
 | `server.privacy.data.stored_on_server` | boolean | `true` | No | Whether submitted data is stored on this server
-| `server.privacy.data.sharing` | string | analytics, email, user initiated | No | Conditions and data types that may be shared
+| `server.privacy.data.sharing` | list | built-in entries | No | Conditions and data types that may be shared
 | `server.privacy.retention.period` | string | built-in policy | No | Configurable retention statement displayed on the privacy page
 | `server.privacy.cookies.essential.enabled` | boolean | `true` | No | Mark essential cookies as active in the privacy description
 | `server.privacy.cookies.essential.description` | string | built-in | No | Essential-cookie description shown on the privacy page

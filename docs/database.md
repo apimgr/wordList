@@ -16,9 +16,9 @@ server:
     token: ${TURSO_AUTH_TOKEN}
 ```
 
-SQLite URLs are file paths or `file:` URLs. Remote libSQL URLs use `libsql://` or `https://`. Keep credentials out of the URL: the driver rejects `authToken`, `auth_token`, `jwt`, and `tls` query parameters. On load, a legacy URL token is moved to `server.database.token` in `secrets.yml` when that key is empty, and the saved URL is cleaned; an existing secrets token wins and the URL token is discarded with a key-only warning. `tls_ca` does not configure libSQL trust; install a private CA in the host's system trust store. The `DATABASE_URL` environment variable seeds a first-run connection only; `DATABASE_DRIVER` seeds a first-run driver only when `DATABASE_URL` is unset. Later environment changes do not replace the saved connection.
+SQLite URLs are file paths or `file:` URLs. Remote libSQL URLs use `libsql://` or `https://`. Keep credentials out of the URL: the driver rejects `authToken`, `auth_token`, `jwt`, and `tls` query parameters. On load, a legacy URL token is moved to `server.database.token` in `secrets.yml` when that key is empty, and the saved URL is cleaned; an existing secrets token wins and the URL token is discarded with a key-only warning. `tls_ca` does not configure libSQL trust; install a private CA in the host's system trust store.
 
-Credential-bearing URLs and `server.database.token` are kept in `secrets.yml`. The server removes migrated credentials from `server.yml` and configuration drop-ins. Connection values are never included in database startup errors or maintenance health details.
+Credential-bearing URLs and `server.database.token` are kept in `secrets.yml`. On first run, `DATABASE_URL` seeds the connection and takes precedence over every separate `DB_*` value. Otherwise `DB_TYPE` and `DB_HOST` seed the supported driver and endpoint; `DATABASE_DRIVER` is a deprecated `DB_TYPE` alias. For libSQL, `DB_TOKEN` seeds `server.database.token` in `secrets.yml`. `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` are ignored with a warning because only SQLite and libSQL drivers are supported. First-run environment settings do not replace saved connections later. The server removes migrated credentials from `server.yml` and configuration drop-ins. Connection values are never included in database startup errors or maintenance health details.
 
 ## Optional shared cache
 
@@ -26,7 +26,7 @@ Credential-bearing URLs and `server.database.token` are kept in `secrets.yml`. T
 
 On Unix-like systems, a local Valkey or Redis service can use a socket URL such as `unix:///run/valkey/valkey.sock?db=0`. The socket path must be absolute, `db` is optional and non-negative, and an optional password uses URL userinfo, for example `unix://:password@/run/valkey/valkey.sock`. A Unix socket URL selects the Valkey-compatible protocol, uses no TLS, and is local to the server host. The `unix://` form is not a network transport and does not work on Windows.
 
-If the shared cache is unavailable, the application logs a warning and falls back to its in-process rate-limit cache. Use `server.cache.host`, `port`, `username`, `password`, and `db` only when no URL is set. Cache connection changes require a service restart.
+If the shared cache is unavailable, the application logs a warning and falls back to its in-process rate-limit cache. On first run, `CACHE_URL` seeds the cache connection and takes precedence over separate `CACHE_*` values. Without it, `CACHE_TYPE`, `CACHE_HOST`, `CACHE_PORT`, `CACHE_DB`, and `CACHE_USER` seed their matching settings; `CACHE_PASSWORD` is saved to `secrets.yml`. These variables do not replace saved settings later. Use `server.cache.host`, `port`, `username`, `password`, and `db` only when no URL is set. Cache connection changes require a service restart.
 
 ## Integrity and foreign-key checks
 

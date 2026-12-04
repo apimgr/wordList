@@ -68,7 +68,7 @@ wordList-cli --server https://example.test stats
 
 Use `wordList-cli --help` for available commands. Remote calls accept `--server` and `--token`; configure the primary server with `WORDLIST_SERVER_PRIMARY` or the client configuration file. Pass `--capitalize=false` to keep generated words lowercase. Do not place an operator token in a shared or automated client configuration.
 
-The optional native GUI artifact follows the operating system's light/dark appearance, uses logical-DIP window dimensions with native monitor scaling, and provides scrollable, resizable screens. Its command dashboard uses one column in compact windows and up to four columns on wide displays; text respects the native user font scale. Error dialogs return keyboard focus to the control that opened them. Its toolkit exposes widget labels but does not yet provide native screen-reader adapters on every supported desktop platform; use the TUI or CLI for accessible operation. See the [CLI guide](docs/cli.md) for setup, configuration, completions, and update behavior.
+The optional native GUI artifact follows the operating system's light/dark appearance, uses logical-DIP window dimensions with native monitor scaling, and provides scrollable, resizable screens. Its command dashboard uses one column in compact windows and up to four columns on wide displays; text respects the native user font scale. Error dialogs return keyboard focus to the control that opened them. Its toolkit exposes widget labels but does not yet provide native screen-reader adapters on every supported desktop platform; use CLI commands with `--output plain` for screen-reader output. See the [CLI guide](docs/cli.md) for setup, configuration, completions, and update behavior.
 
 ## Configuration
 

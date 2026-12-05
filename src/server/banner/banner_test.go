@@ -45,19 +45,10 @@ func TestServerBannerBuildsRequiredLinesInSharedRendererGroups(t *testing.T) {
 	}
 }
 
-func TestServerBannerMasksExistingOperatorToken(t *testing.T) {
+func TestServerBannerOmitsOperatorTokenAfterFirstStart(t *testing.T) {
 	secret := "adm_12345678901234567890123456789012"
 	banner := serverBanner(ServerBannerInfo{AppName: "wordList", Version: "1.2.3", AppMode: "development", AdminToken: secret, Lang: "en"})
-	if len(banner.After) != 1 || banner.After[0] != "Admin token (masked): adm_9012" {
-		t.Fatalf("masked operator token line = %#v", banner.After)
-	}
-	if strings.Contains(banner.After[0], secret) {
-		t.Fatalf("banner exposed operator token: %#v", banner.After)
-	}
-	if got := maskOperatorToken("invalid-token"); got != "" {
-		t.Fatalf("invalid token mask = %q, want empty", got)
-	}
-	if banner := serverBanner(ServerBannerInfo{AppName: "wordList", Version: "1.2.3", AppMode: "development"}); len(banner.After) != 0 {
-		t.Fatalf("empty operator token produced banner lines: %#v", banner.After)
+	if len(banner.After) != 0 {
+		t.Fatalf("later startup printed an operator-token line: %#v", banner.After)
 	}
 }

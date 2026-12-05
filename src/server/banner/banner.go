@@ -67,32 +67,17 @@ func serverBanner(info ServerBannerInfo) common.Banner {
 	if len(info.URLs) > 0 {
 		banner.Micro += " " + info.URLs[0]
 	}
-	if info.AdminToken != "" {
+	if info.AdminToken != "" && info.AdminTokenGenerated {
 		token := strings.TrimSpace(info.AdminToken)
-		labelKey := "cli.banner_admin_token_label"
-		if !info.AdminTokenGenerated {
-			token = maskOperatorToken(token)
-			labelKey = "cli.banner_admin_token_masked_label"
-		}
-		label := translate(labelKey)
+		label := translate("cli.banner_admin_token_label")
 		if label == "cli.banner_admin_token_label" {
 			label = "Admin token (shown once)"
-		}
-		if label == "cli.banner_admin_token_masked_label" {
-			label = "Admin token (masked)"
 		}
 		if token != "" {
 			banner.After = append(banner.After, label+": "+token)
 		}
 	}
 	return banner
-}
-
-func maskOperatorToken(token string) string {
-	if !strings.HasPrefix(token, "adm_") || len(token) <= len("adm_") {
-		return ""
-	}
-	return "adm_" + token[len(token)-4:]
 }
 
 // RenderServerStartupBanner returns the complete shared banner and first-start token line.

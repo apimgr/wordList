@@ -868,7 +868,6 @@
     "banner_i2p_label": "I2P",
     "banner_smtp_label": "SMTP",
     "banner_admin_token_label": "Admin token (shown once)",
-    "banner_admin_token_masked_label": "Admin token (masked)",
     "server_status_tor": "Tor Hidden Service: {value}",
     "server_status_i2p": "I2P Eepsite: {state}{provider}",
     "server_status_address": "  Address: {value}",

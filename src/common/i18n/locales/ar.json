@@ -868,7 +868,6 @@
     "banner_i2p_label": "I2P",
     "banner_smtp_label": "SMTP",
     "banner_admin_token_label": "رمز المسؤول (يُعرض مرة واحدة)",
-    "banner_admin_token_masked_label": "رمز المسؤول (مخفي جزئياً)",
     "server_status_tor": "خدمة Tor المخفية: {value}",
     "server_status_i2p": "خدمة I2P: {state}{provider}",
     "server_status_address": "  العنوان: {value}",

@@ -1,11 +1,3 @@
-Subject: SSL Certificate Expiring - {app_name}
+Subject: {subject}
 ---
-SSL CERTIFICATE EXPIRING
-
-From: {app_name} ({fqdn})
-Time: {timestamp}
-
-Certificate {certificate_domain} expires in {expires_in} days on {expiry_date}.
-
-{app_name}
-{app_url}
+{translated_body}

@@ -319,6 +319,10 @@ func localizeOperatorEmailTemplate(name, language string, template email.Templat
 	}
 	subjectKey := "email.templates." + name + "_subject"
 	bodyKey := "email.templates." + name + "_body"
+	if name == "startup" || name == "shutdown" {
+		subjectKey = "email." + name + "_subject"
+		bodyKey = "email." + name + "_body"
+	}
 	subject := i18n.Translate(language, subjectKey)
 	body := i18n.Translate(language, bodyKey)
 	if subject == subjectKey && body == bodyKey {

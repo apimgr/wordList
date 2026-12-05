@@ -1,14 +1,3 @@
-Subject: Scheduled Task Failed - {app_name}
+Subject: {subject}
 ---
-SCHEDULED TASK FAILED
-
-From: {app_name} ({fqdn})
-Time: {timestamp}
-
-The scheduled task "{task_name}" failed.
-
-Error: {error}
-Next run: {next_run}
-
-{app_name}
-{app_url}
+{translated_body}

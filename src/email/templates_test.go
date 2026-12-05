@@ -25,6 +25,18 @@ func TestEmbeddedEmailTemplatesValidateAndRender(t *testing.T) {
 	}
 }
 
+func TestEmbeddedEmailTemplatesUseLocalizedContentPlaceholders(t *testing.T) {
+	for _, name := range TemplateNames() {
+		template, err := LoadTemplate("", name)
+		if err != nil {
+			t.Fatalf("LoadTemplate(%q): %v", name, err)
+		}
+		if template.IsCustom() || template.Subject != "{subject}" || template.Body != "{translated_body}" {
+			t.Errorf("embedded template %q = %#v, want translation placeholders", name, template)
+		}
+	}
+}
+
 func TestParseTemplateRejectsInvalidAndUnknownVariable(t *testing.T) {
 	for _, source := range []string{
 		"Subject: \n---\nbody",
@@ -76,7 +88,7 @@ func TestLoadTemplateCustomAndInvalidOverrideFallback(t *testing.T) {
 		t.Fatal(err)
 	}
 	template, err = LoadTemplate(directory, "test")
-	if err != nil || !strings.HasPrefix(template.Subject, "Test Email -") {
+	if err != nil || template.Subject != "{subject}" {
 		t.Fatalf("invalid override fallback = %#v, %v", template, err)
 	}
 }

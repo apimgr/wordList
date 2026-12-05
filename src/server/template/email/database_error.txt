@@ -1,12 +1,3 @@
-Subject: Database Connection Problem - {app_name}
+Subject: {subject}
 ---
-DATABASE CONNECTION PROBLEM
-
-From: {app_name} ({fqdn})
-Time: {timestamp}
-
-Database connection failed at {since}.
-Error: {error}
-
-{app_name}
-{app_url}
+{translated_body}

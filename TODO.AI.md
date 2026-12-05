@@ -17,7 +17,7 @@ This file tracks only unfinished project work required by AI.md.
 ## Client, Pages, and Documentation
 
 - PART 32: audit command/config and localized-string parity; verify GUI keyboard navigation, contrast, and accessibility in supported desktop environments; verify updater permission, replacement, restart, and failure recovery on supported platforms; complete staged/root-phase failure notification and automatic installation.
-- PART 16 and PART 30: complete rendered-language parity across templates, pages, email, and CLI copy, plus runtime browser/platform validation for accessibility and PWA behavior.
+- PART 16 and PART 30: complete rendered-language parity across page and CLI copy, plus runtime browser/platform validation for accessibility and PWA behavior.
 
 ## CI and Release Infrastructure
 

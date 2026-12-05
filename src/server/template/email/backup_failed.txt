@@ -1,14 +1,3 @@
-Subject: Backup Failed - {app_name}
+Subject: {subject}
 ---
-BACKUP FAILED
-
-From: {app_name} ({fqdn})
-Time: {timestamp}
-
-The backup failed.
-
-Filename: {filename}
-Error: {error}
-
-{app_name}
-{app_url}
+{translated_body}

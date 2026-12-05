@@ -1,14 +1,3 @@
-Subject: Maintenance Recovered - {app_name}
+Subject: {subject}
 ---
-MAINTENANCE RECOVERED
-
-From: {app_name} ({fqdn})
-Recovery time: {timestamp}
-
-The server has resumed normal operation after maintenance mode.
-Reason: {reason}
-Maintenance began: {since}
-Status: normal
-
-{app_name}
-{app_url}
+{translated_body}

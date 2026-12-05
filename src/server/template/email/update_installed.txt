@@ -1,12 +1,3 @@
-Subject: Update Installed - {app_name}
+Subject: {subject}
 ---
-UPDATE INSTALLED
-
-From: {app_name} ({fqdn})
-Time: {timestamp}
-
-Previous version: {previous_version}
-New version: {new_version}
-
-{app_name}
-{app_url}
+{translated_body}

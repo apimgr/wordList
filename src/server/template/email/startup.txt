@@ -1,12 +1,3 @@
-Subject: Server Started - {app_name}
+Subject: {subject}
 ---
-SERVER STARTED
-
-From: {app_name} ({fqdn})
-Time: {timestamp}
-
-Version: {version}
-Mode: {mode}
-
-{app_name}
-{app_url}
+{translated_body}

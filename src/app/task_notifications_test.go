@@ -221,11 +221,11 @@ func TestOperatorNotificationTemplatesAreTranslatedInEveryLocale(t *testing.T) {
 		"backup_complete", "backup_failed", "database_error", "database_recovered", "disk_low", "scheduler_error",
 		"security_alert", "ssl_expiring", "ssl_renewal_failed", "ssl_renewed", "update_available",
 		"maintenance_recovered", "maintenance_entered", "maintenance_exhausted",
-		"update_failed", "update_installed", "update_staged", "test",
+		"update_failed", "update_installed", "update_staged", "startup", "shutdown", "test",
 	}
 	values := map[string]string{
-		"app_name": "wordList", "app_url": "https://example.test", "fqdn": "example.test",
-		"timestamp": "2026-11-29T12:00:00Z", "hostname": "host", "version": "1.0.0",
+		"app_name": "wordList", "app_url": "https://example.test", "fqdn": "example.test", "hostname": "host",
+		"timestamp": "2026-11-29T12:00:00Z", "version": "1.0.0",
 		"mode": "user", "reason": "signal", "filename": "backup.tar", "size": "12 bytes",
 		"error": "failed", "since": "2026-11-29T11:00:00Z", "path": "/data",
 		"used_percent": "90", "free": "1 GiB", "threshold_percent": "85", "task_name": "backup_daily",

@@ -1,0 +1,481 @@
+schema { query: Query }
+
+type AutodiscoverResult {
+  api: AutodiscoverResultApi!
+  cliMinVersion: String!
+  cliVersions: [AutodiscoverResultCliVersionsEntry]!
+  i2p: String
+  name: String!
+  onion: String
+  urls: [String]!
+  version: String!
+}
+
+type AutodiscoverResultApi {
+  currentVersion: String!
+}
+
+type AutodiscoverResultCliVersionsEntry {
+  key: String!
+  value: AutodiscoverResultCliVersionsValue
+}
+
+type AutodiscoverResultCliVersionsValue {
+  sha256: String!
+  version: String!
+}
+
+type CountResult {
+  count: Int!
+}
+
+type DiceByCodeResult {
+  dice: String!
+  word: String!
+}
+
+type HealthResult {
+  build: HealthResultBuild!
+  checks: [HealthResultChecksItem]!
+  features: HealthResultFeatures!
+  goVersion: String!
+  maintenance: HealthResultMaintenance
+  mode: String!
+  pendingRestart: Boolean
+  project: HealthResultProject!
+  restartReason: [String]
+  stats: [HealthResultStatsItem]!
+  status: String!
+  timestamp: String!
+  uptime: String!
+  version: String!
+}
+
+type HealthResultBuild {
+  commit: String!
+  date: String!
+}
+
+type HealthResultChecksItem {
+  message: String
+  name: String!
+  status: String!
+}
+
+type HealthResultFeatures {
+  cache: HealthResultFeaturesCache!
+  geoip: String!
+  i2p: [HealthResultFeaturesI2pEntry]!
+  passphraseGeneration: Boolean!
+  tor: [HealthResultFeaturesTorEntry]!
+  wordList: Boolean!
+}
+
+type HealthResultFeaturesCache {
+  fallback: Boolean
+}
+
+type HealthResultFeaturesI2pEntry {
+  key: String!
+  value: String
+}
+
+type HealthResultFeaturesTorEntry {
+  key: String!
+  value: String
+}
+
+type HealthResultMaintenance {
+  guidance: [String]!
+  message: String!
+  reason: String!
+  selfHealing: HealthResultMaintenanceSelfHealing!
+  since: String!
+}
+
+type HealthResultMaintenanceSelfHealing {
+  attempts: Int!
+  enabled: Boolean!
+  exhausted: Boolean!
+  lastAttempt: String
+  nextAttempt: String
+}
+
+type HealthResultProject {
+  description: String!
+  name: String!
+  tagline: String!
+}
+
+type HealthResultStatsItem {
+  name: String!
+  value: String!
+}
+
+type HomepageResult {
+  description: String!
+  sections: [HomepageResultSectionsItem]!
+  title: String!
+}
+
+type HomepageResultSectionsItem {
+  description: String!
+  id: String!
+  items: [HomepageResultSectionsItemItemsItem]!
+  title: String!
+}
+
+type HomepageResultSectionsItemItemsItem {
+  description: String!
+  id: String!
+  label: String!
+  url: String!
+}
+
+type LengthsByLengthResult {
+  count: Int!
+  length: Int!
+  words: [String]!
+}
+
+type LettersByLetterResult {
+  count: Int!
+  letter: String!
+  words: [String]!
+}
+
+type LettersResult {
+  count: Int!
+  letters: [String]!
+}
+
+type PassphraseByCountResult {
+  capitalized: Boolean!
+  entropyBits: Float!
+  passphrase: String!
+  separator: String!
+  wordCount: Int!
+  words: [String]!
+}
+
+type PassphraseResult {
+  capitalized: Boolean!
+  entropyBits: Float!
+  passphrase: String!
+  separator: String!
+  wordCount: Int!
+  words: [String]!
+}
+
+"""Read passphrase word-list data."""
+type Query {
+  autodiscover: AutodiscoverResult
+  count: CountResult
+  countTxt: String
+  diceByCode(code: String!): DiceByCodeResult
+  diceByCodeTxt(code: String!): String
+  health: HealthResult
+  homepage: HomepageResult
+  lengthsByLength(length: Int!): LengthsByLengthResult
+  lengthsByLengthTxt(length: Int!): String
+  letters: LettersResult
+  lettersByLetter(letter: String!): LettersByLetterResult
+  lettersByLetterTxt(letter: String!): String
+  passphrase(capitalize: Boolean, count: Int, separator: String): PassphraseResult
+  passphraseByCount(capitalize: Boolean, count: Int!, separator: String): PassphraseByCountResult
+  passphraseByCountTxt(capitalize: Boolean, count: Int!, separator: String): String
+  passphraseTxt(capitalize: Boolean, separator: String): String
+  random(count: Int): RandomResult
+  randomByCount(count: Int!): RandomByCountResult
+  randomByCountTxt(count: Int!): String
+  randomTxt: String
+  searchByQuery(limit: Int, mode: SearchByQueryModeArgument, query: String!): SearchByQueryResult
+  searchByQueryTxt(limit: Int, mode: SearchByQueryTxtModeArgument, query: String!): String
+  serverAbout: ServerAboutResult
+  serverDpo: ServerDpoResult
+  serverHelp: ServerHelpResult
+  serverHelpMcp: ServerHelpMcpResult
+  serverPrivacy: ServerPrivacyResult
+  serverSecurity: ServerSecurityResult
+  serverSecurityPolicy: ServerSecurityPolicyResult
+  serverSecurityThanks: ServerSecurityThanksResult
+  serverTerms: ServerTermsResult
+  stats: StatsResult
+  versionedApiRoot: VersionedApiRootResult
+  words(page: Int, perPage: Int): WordsResult
+  wordsTxt: String
+}
+
+type RandomByCountResult {
+  count: Int!
+  words: [String]!
+}
+
+type RandomResult {
+  count: Int!
+  words: [String]!
+}
+
+enum SearchByQueryModeArgument {
+  contains
+  prefix
+}
+
+type SearchByQueryResult {
+  count: Int!
+  limited: Boolean!
+  mode: String!
+  query: String!
+  words: [String]!
+}
+
+enum SearchByQueryTxtModeArgument {
+  contains
+  prefix
+}
+
+type ServerAboutResult {
+  content: String!
+  format: String!
+  title: String!
+}
+
+type ServerDpoResult {
+  email: String!
+  name: String!
+  privacyUrl: String!
+}
+
+type ServerHelpMcpResult {
+  aliases: [String]!
+  auth: ServerHelpMcpResultAuth!
+  enabled: Boolean!
+  project: String!
+  tools: [ServerHelpMcpResultToolsItem]!
+  url: String!
+}
+
+type ServerHelpMcpResultAuth {
+  scheme: ServerHelpMcpResultAuthScheme
+}
+
+enum ServerHelpMcpResultAuthScheme {
+  Bearer
+}
+
+type ServerHelpMcpResultToolsItem {
+  description: String
+  name: String
+}
+
+type ServerHelpResult {
+  content: String!
+  format: ServerHelpResultFormat!
+  pages: [ServerHelpResultPagesItem]!
+  title: String!
+}
+
+enum ServerHelpResultFormat {
+  markdown
+}
+
+type ServerHelpResultPagesItem {
+  path: String!
+  title: String!
+}
+
+type ServerPrivacyResult {
+  ccpa: ServerPrivacyResultCcpa!
+  content: ServerPrivacyResultContent!
+  cookies: ServerPrivacyResultCookies!
+  data: ServerPrivacyResultData!
+  retention: ServerPrivacyResultRetention!
+  summary: ServerPrivacyResultSummary!
+  thirdParty: ServerPrivacyResultThirdParty!
+  tracking: ServerPrivacyResultTracking!
+}
+
+type ServerPrivacyResultCcpa {
+  applicable: Boolean
+  optOutUrl: String
+  userOptedOut: Boolean
+}
+
+type ServerPrivacyResultContent {
+  consentMessage: String!
+  dataCollection: String!
+  dataSecurity: String!
+  dataUsage: String!
+  operatorExtension: String!
+  operatorFormat: String!
+}
+
+type ServerPrivacyResultCookies {
+  analytics: ServerPrivacyResultCookiesAnalytics
+  essential: ServerPrivacyResultCookiesEssential
+  preferences: ServerPrivacyResultCookiesPreferences
+}
+
+type ServerPrivacyResultCookiesAnalytics {
+  description: String!
+  enabled: Boolean!
+}
+
+type ServerPrivacyResultCookiesEssential {
+  description: String!
+  enabled: Boolean!
+}
+
+type ServerPrivacyResultCookiesPreferences {
+  description: String!
+  enabled: Boolean!
+}
+
+type ServerPrivacyResultData {
+  sharing: [ServerPrivacyResultDataSharingItem]
+  sold: Boolean
+  storedOnServer: Boolean
+}
+
+type ServerPrivacyResultDataSharingItem {
+  condition: String!
+  data: String!
+  when: String!
+}
+
+type ServerPrivacyResultRetention {
+  deletionAvailable: Boolean
+  exportAvailable: Boolean
+  period: String
+}
+
+type ServerPrivacyResultSummary {
+  dataSold: Boolean!
+  dataStoredOnServer: Boolean!
+  userControl: Boolean!
+}
+
+type ServerPrivacyResultThirdParty {
+  services: [ServerPrivacyResultThirdPartyServicesItem]
+}
+
+type ServerPrivacyResultThirdPartyServicesItem {
+  dataSent: String!
+  name: String!
+  policyUrl: String!
+  purpose: String!
+}
+
+type ServerPrivacyResultTracking {
+  enabled: Boolean
+  type: String
+  typeName: String
+}
+
+type ServerSecurityPolicyResult {
+  policy: String!
+}
+
+type ServerSecurityResult {
+  contacts: [ServerSecurityResultContactsItem]!
+  expires: String!
+  pgp: ServerSecurityResultPgp!
+  policyUrl: String!
+  reportUrl: String!
+  thanks: [ServerSecurityResultThanksItem]!
+  thanksUrl: String!
+}
+
+type ServerSecurityResultContactsItem {
+  type: ServerSecurityResultContactsItemType!
+  value: String!
+}
+
+enum ServerSecurityResultContactsItemType {
+  contact_form
+  email
+  github
+}
+
+type ServerSecurityResultPgp {
+  available: Boolean!
+  fingerprint: String
+  url: String
+}
+
+type ServerSecurityResultThanksItem {
+  credit: String!
+  disclosedOn: String!
+  severity: ServerSecurityResultThanksItemSeverity!
+}
+
+enum ServerSecurityResultThanksItemSeverity {
+  critical
+  high
+  informational
+  low
+  medium
+}
+
+type ServerSecurityThanksResult {
+  entries: [ServerSecurityThanksResultEntriesItem]!
+}
+
+type ServerSecurityThanksResultEntriesItem {
+  credit: String!
+  disclosedOn: String!
+  severity: ServerSecurityThanksResultEntriesItemSeverity!
+}
+
+enum ServerSecurityThanksResultEntriesItemSeverity {
+  critical
+  high
+  informational
+  low
+  medium
+}
+
+type ServerTermsResult {
+  content: String!
+  format: String!
+  title: String!
+}
+
+type StatsResult {
+  averageLength: Float!
+  lengthsCount: [StatsResultLengthsCountEntry]!
+  lettersCount: [StatsResultLettersCountEntry]!
+  maxLength: Int!
+  minLength: Int!
+  mostCommonLength: Int!
+  mostCommonLetter: String!
+  totalWords: Int!
+}
+
+type StatsResultLengthsCountEntry {
+  key: String!
+  value: Int
+}
+
+type StatsResultLettersCountEntry {
+  key: String!
+  value: Int
+}
+
+type VersionedApiRootResult {
+  endpoints: [String]!
+  service: String!
+  version: String!
+  wordCount: Int!
+}
+
+type WordsResult {
+  count: Int!
+  hasNext: Boolean!
+  hasPrev: Boolean!
+  page: Int!
+  perPage: Int!
+  total: Int!
+  totalPages: Int!
+  words: [String]!
+}

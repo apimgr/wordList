@@ -1,0 +1,26 @@
+{{define "page.preferences"}}
+{{if eq .FormKind "preferences"}}
+      <form id="preferences-form" method="post" action="{{path $.BaseURL "/server/preferences"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="redirect" value="{{.Redirect}}">
+      <section id="language" class="section-card" aria-labelledby="language-preferences">
+        <h2 id="language-preferences">{{t .Lang "common.language"}}</h2>
+        <div class="form-group"><label class="form-group-label" for="language-select">{{t .Lang "common.language"}}</label><select class="input" id="language-select" name="lang"><option value="auto">{{t .Lang "common.language_auto"}} ({{.ActiveLanguage}})</option>{{range .Languages}}<option value="{{.Code}}" lang="{{.Code}}"{{if eq $.Lang .Code}} selected{{end}}>{{.Native}}</option>{{end}}</select></div>
+      </section>
+      <section class="section-card" aria-labelledby="theme-preferences"><h2 id="theme-preferences">{{t .Lang "common.theme"}}</h2><label class="form-group-label" for="preferred-theme">{{t .Lang "common.theme"}}</label><select id="preferred-theme" class="input" name="theme"><option value="auto"{{if eq .Theme "auto"}} selected{{end}}>{{t .Lang "common.theme_auto"}}</option><option value="dark"{{if eq .Theme "dark"}} selected{{end}}>{{t .Lang "common.theme_dark"}}</option><option value="light"{{if eq .Theme "light"}} selected{{end}}>{{t .Lang "common.theme_light"}}</option></select></section>
+      <section id="cookie-preferences" class="section-card" aria-labelledby="cookie-preferences-heading"><h2 id="cookie-preferences-heading">{{t .Lang "page.privacy_cookies"}}</h2>
+        <input type="hidden" name="consent_form" value="1">
+        {{if .ConsentPreferencesAvailable}}<label class="form-group-label"><input type="checkbox" name="consent_preferences"{{if .ConsentPreferences}} checked{{end}}> {{t .Lang "page.privacy_cookie_preferences"}}</label>{{end}}
+        {{if .ConsentAnalyticsAvailable}}<label class="form-group-label"><input type="checkbox" name="consent_analytics"{{if .ConsentAnalytics}} checked{{end}}> {{t .Lang "page.privacy_cookie_analytics"}}</label>{{end}}
+        {{if .CCPAApplicable}}<label class="form-group-label"><input type="checkbox" name="ccpa_opt_out"{{if .CCPAOptedOut}} checked{{end}}> {{t .Lang "page.ccpa_opt_out"}}</label>{{end}}
+      </section>
+      <div class="form-actions"><a class="btn btn-secondary" href="{{path $.BaseURL .Redirect}}">{{t .Lang "common.cancel"}}</a>{{if .TextBrowser}}<p>{{t .Lang "common.reset_warning"}}</p><button class="btn btn-secondary" type="submit" name="action" value="reset">{{t .Lang "common.reset"}}</button>{{else}}<button class="btn btn-secondary" type="button" popovertarget="reset-preferences">{{t .Lang "common.reset"}}</button>{{end}}<button class="btn btn-primary" type="submit">{{t .Lang "common.save"}}</button></div>
+      {{if not .TextBrowser}}<div id="reset-preferences" class="modal" popover>
+        <div class="modal-body"><h2>{{t .Lang "common.forget"}}</h2>
+        <p>{{t .Lang "common.reset_warning"}}</p></div>
+        <div class="modal-actions"><button class="btn btn-secondary" type="button" popovertarget="reset-preferences" popovertargetaction="hide">{{t .Lang "common.keep"}}</button>
+        <button class="btn btn-danger" type="submit" name="action" value="reset">{{t .Lang "common.erase"}}</button></div>
+      </div>{{end}}
+      </form>
+      {{end}}
+{{end}}

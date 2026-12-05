@@ -11,16 +11,12 @@
 # @@File             :  make
 # @@Description      :  Create wordlist from the EFF words
 # @@Changelog        :  New script
-# @@TODO             :  Better documentation
 # @@Other            :
 # @@Resource         :
 # @@Terminal App     :  no
 # @@sudo/root        :  no
 # @@Template         :  shell/sh
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-HOME="${USER_HOME:-$HOME}"
-USER="${SUDO_USER:-$USER}"
-RUN_USER="${SUDO_USER:-$USER}"
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Set variables
 BASE_DIR="$(cd "$(dirname "$0")"/.. && pwd)"
@@ -28,7 +24,7 @@ WORD_LiST="$BASE_DIR/src/data/words.json"
 TEXT_FILE="https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt"
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Create directories
-[ -d "$BASE_DIR/src/data" ] || mkdir -p "$BASE_DIR"
+mkdir -p "$BASE_DIR/src/data"
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Main application
 printf '%s\n' "Creating the wordlist"

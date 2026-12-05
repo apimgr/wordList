@@ -72,7 +72,7 @@ The optional native GUI artifact follows the operating system's light/dark appea
 
 ## Configuration
 
-On first start, the server creates `server.yml` and a restricted `secrets.yml` in the platform-specific configuration directory. The generated operator token is printed once. If an existing `secrets.yml` cannot be parsed, it is left unchanged, secrets are unavailable, and health reports `secrets_unreadable` until the file is repaired. There is no web-based server configuration interface.
+On first start, the server creates `server.yml` and a restricted `secrets.yml` in the platform-specific configuration directory. The generated operator token is printed once after the startup banner; later starts show only `adm_` and its last four characters. If an existing `secrets.yml` cannot be parsed, it is left unchanged, secrets are unavailable, and health reports `secrets_unreadable` until the file is repaired. There is no web-based server configuration interface.
 
 | Setting | Default | Purpose |
 |---|---|---|

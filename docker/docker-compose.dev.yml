@@ -1,0 +1,33 @@
+name: wordList
+
+x-logging: &default-logging
+  options:
+    max-size: "5m"
+    max-file: "1"
+  driver: json-file
+
+services:
+  wordList:
+    image: ghcr.io/apimgr/wordlist:devel
+    pull_policy: always
+    container_name: wordList-app
+    hostname: wordList
+    restart: always
+    logging: *default-logging
+    environment:
+      DEBUG: true
+      MODE: development
+      PORT: 80
+      TZ: ${TZ:-America/New_York}
+    ports:
+      - "${WORDLIST_DEV_PORT:-64580}:80"
+    volumes:
+      - ./volumes/config:/config
+      - ./volumes/data:/data
+    networks:
+      - wordList
+
+networks:
+  wordList:
+    name: wordList
+    external: false

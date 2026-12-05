@@ -1,0 +1,39 @@
+{{define "public.tmpl"}}
+<!doctype html>
+<html lang="{{.Lang}}" dir="{{.Dir}}" class="theme-{{.Theme}}" data-theme="{{.Theme}}" data-offline-title="{{t .Lang "offline.title"}}" data-offline-heading="{{t .Lang "offline.heading"}}" data-offline-message="{{t .Lang "offline.message"}}" data-offline-unavailable-title="{{t .Lang "offline.unavailable_title"}}" data-offline-unavailable-heading="{{t .Lang "offline.unavailable_heading"}}" data-offline-unavailable-message="{{t .Lang "offline.unavailable_message"}}" data-offline-reload="{{t .Lang "offline.reload"}}">
+  <head>{{template "partial.head" .}}</head>
+  <body{{if .HealthPage}} class="page-healthz"{{end}}>
+    <a class="skip-link" href="#main-content">{{t .Lang "common.skip_main"}}</a>
+    <a class="skip-link" href="#navigation">{{t .Lang "common.skip_nav"}}</a>
+{{range .Announcements}}
+    <aside class="site-banner site-banner-{{.Type}}" role="{{.Role}}" aria-atomic="true" data-announcement-id="{{.ID}}">
+      <span class="site-banner-icon" aria-hidden="true">{{if eq .Type "warning"}}⚠{{else if eq .Type "error"}}×{{else if eq .Type "success"}}✓{{else}}ℹ{{end}}</span>
+      <span class="site-banner-text"><strong>{{.Title}}</strong> {{.Message}}</span>
+      {{if and .Dismissible (ne $.FormKind "preferences")}}<form method="post" action="{{path $.BaseURL "/server/announcements/dismiss"}}" class="site-banner-dismiss"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="return_to" value="{{$.CurrentPath}}"><button class="site-banner-close" type="submit" aria-label="{{t $.Lang "common.dismiss_announcement"}}">×</button></form>{{end}}
+    </aside>
+{{end}}
+    <div class="banner-dock" id="banner-dock" aria-live="polite" data-update-available="{{t .Lang "update.available"}}" data-update-now="{{t .Lang "update.now"}}" data-update-later="{{t .Lang "update.later"}}">
+{{template "partial.public.consent" .}}
+{{if not .TextBrowser}}<aside id="update-notice" class="site-banner site-banner-info" role="status" hidden>
+      <p class="site-banner-text">{{t .Lang "update.available"}}</p>
+      <button class="btn btn-primary" type="button" data-update-now>{{t .Lang "update.now"}}</button>
+      <button class="btn btn-secondary" type="button" data-update-later>{{t .Lang "update.later"}}</button>
+    </aside>{{end}}
+    </div>
+    <input type="checkbox" id="nav-toggle" class="nav-checkbox" aria-label="{{t .Lang "common.toggle_navigation"}}">
+{{template "partial.public.header" .}}
+{{template "page.content" .}}
+{{template "partial.public.footer" .}}
+{{template "partial.public.nav-drawer" .}}
+    <div id="toast-container" class="toast-container" data-position="{{.ToastPosition}}" data-toast-duration="{{.ToastDuration}}" data-toast-warning-duration="{{.ToastWarningDuration}}" data-toast-dismiss-label="{{t .Lang "common.dismiss"}}" role="region" aria-label="{{t .Lang "common.notifications"}}">
+      <aside id="offline-indicator" class="offline-indicator" role="status" aria-live="polite" hidden>
+        <strong>{{t .Lang "offline.heading"}}</strong> {{t .Lang "offline.message"}}
+      </aside>
+    </div>
+{{template "partial.public.consent-modal" .}}
+{{trackingNoscript .}}
+{{template "partial.scripts" .}}
+  </body>
+</html>
+{{end}}
+{{define "shell.html"}}{{template "public.tmpl" .}}{{end}}

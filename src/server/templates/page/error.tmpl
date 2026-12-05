@@ -1,0 +1,3 @@
+{{define "page.error"}}
+{{if eq .FormKind "error"}}<section class="section-card" aria-labelledby="error-heading"><h2 id="error-heading">{{.Error}}</h2><p><a href="{{path $.BaseURL "/"}}">{{t .Lang "common.home"}}</a></p></section>{{end}}
+{{end}}

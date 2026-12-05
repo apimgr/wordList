@@ -1,0 +1,942 @@
+pipeline {
+    agent none
+
+    triggers {
+        // Devel build at 3am UTC (matches GitHub Actions devel.yml) and
+        // devel devel image rebuild at 4am UTC (matches docker.yml build-devel job)
+        cron('0 3 * * *\n0 4 * * *')
+    }
+
+    stages {
+        stage('Setup') {
+            agent { label 'amd64' }
+            steps {
+                script {
+                    def remoteURL = env.GIT_URL ?: sh(script: 'git remote get-url origin', returnStdout: true).trim()
+                    def repositoryPath
+                    def remoteHost
+                    if (remoteURL.contains('://')) {
+                        repositoryPath = remoteURL.substring(remoteURL.indexOf('://') + 3)
+                        if (!repositoryPath.contains('/')) {
+                            error('Unable to derive project identity from Jenkins checkout URL')
+                        }
+                        def remoteAuthority = repositoryPath.substring(0, repositoryPath.indexOf('/'))
+                        remoteHost = remoteAuthority.tokenize('@')[-1].tokenize(':')[0]
+                        repositoryPath = repositoryPath.substring(repositoryPath.indexOf('/') + 1)
+                    } else if (remoteURL.contains(':')) {
+                        remoteHost = remoteURL.substring(0, remoteURL.indexOf(':')).tokenize('@')[-1]
+                        repositoryPath = remoteURL.substring(remoteURL.indexOf(':') + 1)
+                    } else {
+                        error('Unable to derive project identity from Jenkins checkout URL')
+                    }
+                    repositoryPath = repositoryPath.replaceFirst(/\.git$/, '').replaceAll(/\/$/, '')
+                    def repositoryParts = repositoryPath.tokenize('/')
+                    if (repositoryParts.size() < 2) {
+                        error('Unable to derive project identity from Jenkins checkout URL')
+                    }
+                    env.PROJECT_NAME = repositoryParts[-1]
+                    env.PROJECT_ORG = repositoryParts[0..-2].join('/')
+                    env.INTERNAL_NAME = env.PROJECT_NAME
+                    env.GIT_FQDN = remoteHost
+                    def registryHost = remoteHost == 'github.com' ? 'ghcr.io' : remoteHost == 'gitlab.com' ? 'registry.gitlab.com' : remoteHost
+                    env.REGISTRY = (env.REGISTRY ?: "${registryHost}/${env.PROJECT_ORG}/${env.INTERNAL_NAME}").toLowerCase()
+
+                    // Determine build type and version
+                    if ((env.TAG_NAME ?: '') ==~ /^\d{14}-beta$/) {
+                        // Beta build (tag YYYYMMDDHHMMSS-beta) - matches beta.yml
+                        env.BUILD_TYPE = 'beta'
+                        env.VERSION = env.TAG_NAME
+                    } else if (env.TAG_NAME) {
+                        // Release build (tag push) - matches release.yml
+                        env.BUILD_TYPE = 'release'
+                        env.VERSION = env.TAG_NAME.replaceFirst('^v', '')
+                    } else if (env.BRANCH_NAME == 'main') {
+                        // Devel build - matches devel.yml
+                        // Devel identity is the commit being built, not a timestamp
+                        env.BUILD_TYPE = 'devel'
+                        env.VERSION = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+                    } else {
+                        // Other branches - dev build
+                        env.BUILD_TYPE = 'dev'
+                        env.VERSION = sh(script: 'date -u +"%Y%m%d%H%M%S"', returnStdout: true).trim() + '-dev'
+                    }
+                    env.COMMIT_ID = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+                    env.BUILD_EPOCH = sh(script: 'date -u +%s', returnStdout: true).trim()
+                    env.BUILD_DATE = sh(script: "date -u -d @${env.BUILD_EPOCH} +\"%Y-%m-%dT%H:%M:%SZ\"", returnStdout: true).trim()
+                    // OFFICIAL_SITE (optional): site.txt wins; otherwise use Jenkins credentials or leave empty
+                    // Never guess or assume - must be explicitly defined by user
+                    env.OFFICIAL_SITE = sh(script: '[ -f site.txt ] && cat site.txt || echo "${OFFICIAL_SITE:-}"', returnStdout: true).trim()
+                    env.LDFLAGS = "-s -w -X 'main.Version=${env.VERSION}' -X 'main.CommitID=${env.COMMIT_ID}' -X 'main.BuildEpoch=${env.BUILD_EPOCH}' -X 'main.OfficialSite=${env.OFFICIAL_SITE}'"
+                    env.HAS_CLI = sh(script: '[ -d src/client ] && echo true || echo false', returnStdout: true).trim()
+                }
+                env.PROJECT_TMP_DIR = sh(script: 'printf "%s" "${TMPDIR:-$HOME/.local/tmp}"', returnStdout: true).trim() + "/${env.PROJECT_ORG}/${env.INTERNAL_NAME}"
+                env.BINDIR = "${env.PROJECT_TMP_DIR}/go/bin"
+                env.RELDIR = "${env.PROJECT_TMP_DIR}/go/release"
+                env.GO_CACHE = "${env.PROJECT_TMP_DIR}/go/mod"
+                env.GO_BUILD = "${env.PROJECT_TMP_DIR}/go/build"
+                sh 'mkdir -p "${BINDIR}" "${RELDIR}" "${GO_CACHE}" "${GO_BUILD}"'
+                sh '''
+                    docker run --rm \
+                        -v "${WORKSPACE}:/app" \
+                        -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                        -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                        -w /app \
+                        casjaysdev/go:latest \
+                        sh -c 'bash ./scripts/verify-generated-api.sh'
+                '''
+                echo "Build type: ${BUILD_TYPE}, Version: ${VERSION}"
+            }
+        }
+
+        stage('Build Server') {
+            parallel {
+                // Linux
+                stage('Linux AMD64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=linux \
+                                -e GOARCH=amd64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-linux-amd64" ./src
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-linux-amd64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'server-linux-amd64', includes: "binaries/${env.PROJECT_NAME}-linux-amd64"
+                    }
+                }
+                stage('Linux ARM64') {
+                    agent { label 'arm64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=linux \
+                                -e GOARCH=arm64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-linux-arm64" ./src
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-linux-arm64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'server-linux-arm64', includes: "binaries/${env.PROJECT_NAME}-linux-arm64"
+                    }
+                }
+                // Darwin (macOS)
+                stage('Darwin AMD64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=darwin \
+                                -e GOARCH=amd64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-darwin-amd64" ./src
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-darwin-amd64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'server-darwin-amd64', includes: "binaries/${env.PROJECT_NAME}-darwin-amd64"
+                    }
+                }
+                stage('Darwin ARM64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=darwin \
+                                -e GOARCH=arm64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-darwin-arm64" ./src
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-darwin-arm64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'server-darwin-arm64', includes: "binaries/${env.PROJECT_NAME}-darwin-arm64"
+                    }
+                }
+                // Windows
+                stage('Windows AMD64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=windows \
+                                -e GOARCH=amd64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-windows-amd64.exe" ./src
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-windows-amd64.exe" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'server-windows-amd64.exe', includes: "binaries/${env.PROJECT_NAME}-windows-amd64.exe"
+                    }
+                }
+                stage('Windows ARM64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=windows \
+                                -e GOARCH=arm64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-windows-arm64.exe" ./src
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-windows-arm64.exe" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'server-windows-arm64.exe', includes: "binaries/${env.PROJECT_NAME}-windows-arm64.exe"
+                    }
+                }
+                // FreeBSD
+                stage('FreeBSD AMD64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=freebsd \
+                                -e GOARCH=amd64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-freebsd-amd64" ./src
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-freebsd-amd64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'server-freebsd-amd64', includes: "binaries/${env.PROJECT_NAME}-freebsd-amd64"
+                    }
+                }
+                stage('FreeBSD ARM64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=freebsd \
+                                -e GOARCH=arm64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-freebsd-arm64" ./src
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-freebsd-arm64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'server-freebsd-arm64', includes: "binaries/${env.PROJECT_NAME}-freebsd-arm64"
+                    }
+                }
+            }
+        }
+
+        // CLI builds - only if src/client/ exists (matches GitHub Actions)
+        stage('Build CLI') {
+            when {
+                expression { env.HAS_CLI == 'true' }
+            }
+            parallel {
+                stage('CLI Linux AMD64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=linux \
+                                -e GOARCH=amd64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-linux-amd64" ./src/client
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-cli-linux-amd64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'cli-linux-amd64', includes: "binaries/${env.PROJECT_NAME}-cli-linux-amd64"
+                    }
+                }
+                stage('CLI Linux ARM64') {
+                    agent { label 'arm64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=linux \
+                                -e GOARCH=arm64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-linux-arm64" ./src/client
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-cli-linux-arm64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'cli-linux-arm64', includes: "binaries/${env.PROJECT_NAME}-cli-linux-arm64"
+                    }
+                }
+                stage('CLI Darwin AMD64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=darwin \
+                                -e GOARCH=amd64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-darwin-amd64" ./src/client
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-cli-darwin-amd64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'cli-darwin-amd64', includes: "binaries/${env.PROJECT_NAME}-cli-darwin-amd64"
+                    }
+                }
+                stage('CLI Darwin ARM64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=darwin \
+                                -e GOARCH=arm64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-darwin-arm64" ./src/client
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-cli-darwin-arm64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'cli-darwin-arm64', includes: "binaries/${env.PROJECT_NAME}-cli-darwin-arm64"
+                    }
+                }
+                stage('CLI Windows AMD64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=windows \
+                                -e GOARCH=amd64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-windows-amd64.exe" ./src/client
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-cli-windows-amd64.exe" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'cli-windows-amd64.exe', includes: "binaries/${env.PROJECT_NAME}-cli-windows-amd64.exe"
+                    }
+                }
+                stage('CLI Windows ARM64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=windows \
+                                -e GOARCH=arm64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-windows-arm64.exe" ./src/client
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-cli-windows-arm64.exe" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'cli-windows-arm64.exe', includes: "binaries/${env.PROJECT_NAME}-cli-windows-arm64.exe"
+                    }
+                }
+                stage('CLI FreeBSD AMD64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=freebsd \
+                                -e GOARCH=amd64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-freebsd-amd64" ./src/client
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-cli-freebsd-amd64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'cli-freebsd-amd64', includes: "binaries/${env.PROJECT_NAME}-cli-freebsd-amd64"
+                    }
+                }
+                stage('CLI FreeBSD ARM64') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                -e CGO_ENABLED=0 \
+                                -e GOOS=freebsd \
+                                -e GOARCH=arm64 \
+                                casjaysdev/go:latest \
+                                go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-freebsd-arm64" ./src/client
+                                mkdir -p "${WORKSPACE}/binaries" && cp "${BINDIR}/${PROJECT_NAME}-cli-freebsd-arm64" "${WORKSPACE}/binaries/"
+                        '''
+                        stash name: 'cli-freebsd-arm64', includes: "binaries/${env.PROJECT_NAME}-cli-freebsd-arm64"
+                    }
+                }
+            }
+        }
+
+        // Optional GUI client: separate dynamically linked artifact, Linux/macOS/Windows only, never BSD
+        stage('Build GUI client') {
+            when { expression { fileExists('src/client/gui') } }
+            agent { label 'amd64' }
+            steps {
+                sh '''
+                    for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+                        os=${t%/*}; arch=${t#*/}; ext=""; [ "$os" = windows ] && ext=".exe"
+                        docker run --rm \
+                            -v "${WORKSPACE}:/app" \
+                            -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                            -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                            -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                            -w /app \
+                            -e CGO_ENABLED=0 \
+                            -e GOOS=$os \
+                            -e GOARCH=$arch \
+                            casjaysdev/go:latest \
+                            go build -buildvcs=false -trimpath -tags gui -ldflags "${LDFLAGS}" -o "${BINDIR}/${PROJECT_NAME}-cli-gui-${os}-${arch}${ext}" ./src/client
+                    done
+                    mkdir -p "${WORKSPACE}/binaries"
+                    for f in "${BINDIR}/${PROJECT_NAME}-cli-gui-"*; do
+                        [ -f "$f" ] || continue
+                        cp "$f" "${WORKSPACE}/binaries/"
+                    done
+                '''
+                stash name: 'gui-clients', includes: "binaries/${env.PROJECT_NAME}-cli-gui-*", allowEmpty: true
+            }
+        }
+
+        stage('Lint') {
+            agent { label 'amd64' }
+            steps {
+                sh '''
+                    docker run --rm \
+                        -v "${WORKSPACE}:/app" \
+                        -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                        -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                        -w /app \
+                        casjaysdev/go:latest \
+                        sh -c 'go vet ./... && staticcheck ./...'
+                '''
+            }
+        }
+
+        stage('Test') {
+            agent { label 'amd64' }
+            steps {
+                sh '''
+                    docker run --rm \
+                        --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                        -v "${WORKSPACE}:/app" \
+                        -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                        -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                        -w /app \
+                        casjaysdev/go:latest \
+                        go test -v -cover ./...
+                '''
+                // Coverage gate, the same 60% as the other providers: the profile goes to a temp dir, never into the workspace
+                sh '''
+                    mkdir -p "${PROJECT_TMP_DIR}/runs"
+                    COVDIR=$(mktemp -d "${PROJECT_TMP_DIR}/runs/${PROJECT_NAME}-coverage-XXXXXX")
+                    chmod 700 "$COVDIR"
+                    trap 'rm -rf -- "$COVDIR"' EXIT
+                    docker run --rm -v "${WORKSPACE}:/app" -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" -v "${GO_BUILD}:/usr/local/share/go/cache" -v "${COVDIR}:/cov" -w /app casjaysdev/go:latest sh -c 'mkdir -p /cov/data && go test -cover ./... -args -test.gocoverdir=/cov/data && go tool covdata textfmt -i=/cov/data -o=/cov/coverage.out'
+                    PCT=$(docker run --rm -v "${WORKSPACE}:/app" -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" -v "${GO_BUILD}:/usr/local/share/go/cache" -v "${COVDIR}:/cov" -w /app casjaysdev/go:latest go tool cover -func=/cov/coverage.out | awk '/^total:/ {gsub("%","",$3); print int($3)}')
+                    [ "$PCT" -ge 60 ] || { echo "coverage ${PCT}% < 60%"; exit 1; }
+                '''
+            }
+        }
+
+        // Security - matches the ci.yml security jobs (secret scan, workflow policy, vulnerability scan, image scan)
+        stage('Security') {
+            parallel {
+                stage('Secret scan') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+                                docker run --rm -v ${WORKSPACE}:/repo -w /repo trufflesecurity/trufflehog:latest@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452 \
+                                    git file://. --since-commit HEAD~1 --results=verified,unknown --exclude-paths=.github/trufflehog-exclude.txt --fail
+                            else
+                                docker run --rm -v ${WORKSPACE}:/repo -w /repo trufflesecurity/trufflehog:latest@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452 \
+                                    git file://. --results=verified --exclude-paths=.github/trufflehog-exclude.txt --fail
+                            fi
+                        '''
+                    }
+                }
+                stage('Workflow policy') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            bad=$(grep -RnE '^[[:space:]]*uses:' .github/ .gitea/ .forgejo/ 2>/dev/null | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)
+                            if [ -n "$bad" ]; then echo "unpinned actions found:"; echo "$bad"; exit 1; fi
+                        '''
+                    }
+                }
+                stage('Vulnerability scan') {
+                    when { expression { fileExists('go.sum') } }
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                casjaysdev/go:latest \
+                                govulncheck ./...
+                        '''
+                    }
+                }
+                stage('License audit') {
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker run --rm \
+                                -v "${WORKSPACE}:/app" \
+                                -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                                -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                                -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                                -w /app \
+                                casjaysdev/go:latest \
+                                bash scripts/verify-licenses.sh
+                        '''
+                    }
+                }
+                stage('Image scan') {
+                    when { expression { fileExists('docker/Dockerfile') } }
+                    agent { label 'amd64' }
+                    steps {
+                        sh '''
+                            docker build -t local/scan-target:ci -f docker/Dockerfile .
+                            ./tests/image-contract.sh local/scan-target:ci
+                            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+                                image --exit-code 1 --severity CRITICAL,HIGH local/scan-target:ci
+                        '''
+                    }
+                    post {
+                        always {
+                            sh 'docker rmi local/scan-target:ci || true'
+                        }
+                    }
+                }
+            }
+        }
+
+        // Stable Release - matches release.yml (tag push only)
+        stage('Release: Stable') {
+            agent { label 'amd64' }
+            when {
+                expression { env.BUILD_TYPE == 'release' }
+            }
+            steps {
+                unstash 'server-linux-amd64'
+                unstash 'server-linux-arm64'
+                unstash 'server-darwin-amd64'
+                unstash 'server-darwin-arm64'
+                unstash 'server-windows-amd64.exe'
+                unstash 'server-windows-arm64.exe'
+                unstash 'server-freebsd-amd64'
+                unstash 'server-freebsd-arm64'
+                unstash 'cli-linux-amd64'
+                unstash 'cli-linux-arm64'
+                unstash 'cli-darwin-amd64'
+                unstash 'cli-darwin-arm64'
+                unstash 'cli-windows-amd64.exe'
+                unstash 'cli-windows-arm64.exe'
+                unstash 'cli-freebsd-amd64'
+                unstash 'cli-freebsd-arm64'
+                script { if (fileExists('src/client/gui')) { unstash 'gui-clients' } }
+                sh '''
+                    mkdir -p "${RELDIR}"
+                    echo "${VERSION}" > "${RELDIR}/version.txt"
+
+                    for f in "${WORKSPACE}/binaries/${PROJECT_NAME}-"*; do
+                        [ -f "$f" ] || continue
+                        cp "$f" "${RELDIR}/"
+                    done
+
+                    tar --exclude='.git' --exclude='.github' --exclude='.gitea' \
+                        --exclude='.forgejo' --exclude='binaries' --exclude='releases' \
+                        --exclude='*.tar.gz' \
+                        -czf "${RELDIR}/${PROJECT_NAME}-${VERSION}-source.tar.gz" .
+                '''
+                // SBOM tooling lives in the build image - never install it on the agent
+                sh '''
+                    docker run --rm \
+                        --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                        -v "${WORKSPACE}:/app" \
+                        -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                        -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                        -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                        -w /app \
+                        -e GOFLAGS=-buildvcs=false \
+                        casjaysdev/go:latest \
+                        cyclonedx-gomod mod -json -output "${RELDIR}/${PROJECT_NAME}-${VERSION}-sbom.cdx.json"
+                '''
+                sh '''
+                    cd "${RELDIR}"
+                    FILES="$(ls)"
+                    sha256sum $FILES > sha256.txt
+                    sha512sum $FILES > sha512.txt
+                    mkdir -p "${WORKSPACE}/releases"
+                    cp "${RELDIR}/"* "${WORKSPACE}/releases/"
+                '''
+                archiveArtifacts artifacts: 'releases/*', fingerprint: true
+            }
+        }
+
+        // Beta Release - matches beta.yml (*-beta tag only)
+        stage('Release: Beta') {
+            agent { label 'amd64' }
+            when {
+                expression { env.BUILD_TYPE == 'beta' }
+            }
+            steps {
+                unstash 'server-linux-amd64'
+                unstash 'server-linux-arm64'
+                unstash 'server-darwin-amd64'
+                unstash 'server-darwin-arm64'
+                unstash 'server-windows-amd64.exe'
+                unstash 'server-windows-arm64.exe'
+                unstash 'server-freebsd-amd64'
+                unstash 'server-freebsd-arm64'
+                unstash 'cli-linux-amd64'
+                unstash 'cli-linux-arm64'
+                unstash 'cli-darwin-amd64'
+                unstash 'cli-darwin-arm64'
+                unstash 'cli-windows-amd64.exe'
+                unstash 'cli-windows-arm64.exe'
+                unstash 'cli-freebsd-amd64'
+                unstash 'cli-freebsd-arm64'
+                script { if (fileExists('src/client/gui')) { unstash 'gui-clients' } }
+                sh '''
+                    mkdir -p "${RELDIR}"
+                    echo "${VERSION}" > "${RELDIR}/version.txt"
+
+                    for f in "${WORKSPACE}/binaries/${PROJECT_NAME}-"*; do
+                        [ -f "$f" ] || continue
+                        cp "$f" "${RELDIR}/"
+                    done
+
+                    tar --exclude='.git' --exclude='.github' --exclude='.gitea' \
+                        --exclude='.forgejo' --exclude='binaries' --exclude='releases' \
+                        --exclude='*.tar.gz' \
+                        -czf "${RELDIR}/${PROJECT_NAME}-${VERSION}-source.tar.gz" .
+                '''
+                // SBOM tooling lives in the build image - never install it on the agent
+                sh '''
+                    docker run --rm \
+                        --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                        -v "${WORKSPACE}:/app" \
+                        -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                        -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                        -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                        -w /app \
+                        -e GOFLAGS=-buildvcs=false \
+                        casjaysdev/go:latest \
+                        cyclonedx-gomod mod -json -output "${RELDIR}/${PROJECT_NAME}-${VERSION}-sbom.cdx.json"
+                '''
+                sh '''
+                    cd "${RELDIR}"
+                    FILES="$(ls)"
+                    sha256sum $FILES > sha256.txt
+                    sha512sum $FILES > sha512.txt
+                    mkdir -p "${WORKSPACE}/releases"
+                    cp "${RELDIR}/"* "${WORKSPACE}/releases/"
+                '''
+                archiveArtifacts artifacts: 'releases/*', fingerprint: true
+            }
+        }
+
+        // Devel Release - matches devel.yml (main + scheduled)
+        stage('Release: Devel') {
+            agent { label 'amd64' }
+            when {
+                expression { env.BUILD_TYPE == 'devel' }
+            }
+            steps {
+                unstash 'server-linux-amd64'
+                unstash 'server-linux-arm64'
+                unstash 'server-darwin-amd64'
+                unstash 'server-darwin-arm64'
+                unstash 'server-windows-amd64.exe'
+                unstash 'server-windows-arm64.exe'
+                unstash 'server-freebsd-amd64'
+                unstash 'server-freebsd-arm64'
+                unstash 'cli-linux-amd64'
+                unstash 'cli-linux-arm64'
+                unstash 'cli-darwin-amd64'
+                unstash 'cli-darwin-arm64'
+                unstash 'cli-windows-amd64.exe'
+                unstash 'cli-windows-arm64.exe'
+                unstash 'cli-freebsd-amd64'
+                unstash 'cli-freebsd-arm64'
+                script { if (fileExists('src/client/gui')) { unstash 'gui-clients' } }
+                sh '''
+                    mkdir -p "${RELDIR}"
+                    echo "${VERSION}" > "${RELDIR}/version.txt"
+
+                    for f in "${WORKSPACE}/binaries/${PROJECT_NAME}-"*; do
+                        [ -f "$f" ] || continue
+                        cp "$f" "${RELDIR}/"
+                    done
+
+                    tar --exclude='.git' --exclude='.github' --exclude='.gitea' \
+                        --exclude='.forgejo' --exclude='binaries' --exclude='releases' \
+                        --exclude='*.tar.gz' \
+                        -czf "${RELDIR}/${PROJECT_NAME}-${VERSION}-source.tar.gz" .
+                '''
+                // SBOM tooling lives in the build image - never install it on the agent
+                sh '''
+                    docker run --rm \
+                        --name "${PROJECT_NAME}-$(tr -dc 'a-z0-9' </dev/urandom | head -c8)" \
+                        -v "${WORKSPACE}:/app" \
+                        -v "${GO_CACHE}:/usr/local/share/go/pkg/mod" \
+                        -v "${GO_BUILD}:/usr/local/share/go/cache" \
+                        -v "${PROJECT_TMP_DIR}:${PROJECT_TMP_DIR}" \
+                        -w /app \
+                        -e GOFLAGS=-buildvcs=false \
+                        casjaysdev/go:latest \
+                        cyclonedx-gomod mod -json -output "${RELDIR}/${PROJECT_NAME}-${VERSION}-sbom.cdx.json"
+                '''
+                sh '''
+                    cd "${RELDIR}"
+                    FILES="$(ls)"
+                    sha256sum $FILES > sha256.txt
+                    sha512sum $FILES > sha512.txt
+                    mkdir -p "${WORKSPACE}/releases"
+                    cp "${RELDIR}/"* "${WORKSPACE}/releases/"
+                '''
+                archiveArtifacts artifacts: 'releases/*', fingerprint: true
+            }
+        }
+
+        // Docker - matches docker.yml (main, version tags and *-beta tags)
+        stage('Docker') {
+            agent { label 'amd64' }
+            environment {
+                REGISTRY_CREDENTIALS = credentials('container-registry-credentials')
+            }
+            steps {
+                script {
+                    def tags = "-t ${REGISTRY}:${COMMIT_ID}"
+
+                    if (env.BUILD_TYPE == 'release') {
+                        // Release tag - version, latest, YYMM
+                        def yymm = new Date().format('yyMM')
+                        tags += " -t ${REGISTRY}:${VERSION}"
+                        tags += " -t ${REGISTRY}:latest"
+                        tags += " -t ${REGISTRY}:${yymm}"
+                    } else if (env.BUILD_TYPE == 'beta') {
+                        // *-beta tag - beta
+                        tags += " -t ${REGISTRY}:beta"
+                    }
+                    // else: all other branches get only the {commit_id} tag
+                    // above — :devel is built separately by the "Docker: Devel"
+                    // stage below, never by this stage
+
+                    // Login to container registry
+                    // Works with: ghcr.io, registry.gitlab.com, gitea/forgejo, docker.io
+                    sh """
+                        printf '%s' "\${REGISTRY_CREDENTIALS_PSW}" | docker login ${REGISTRY.split('/')[0]} -u "\${REGISTRY_CREDENTIALS_USR}" --password-stdin
+                    """
+
+                    // Build multi-arch with OCI labels and manifest annotations
+                    sh """
+                        docker buildx create --name multiarch-builder --use 2>/dev/null || docker buildx use multiarch-builder
+                        docker buildx build \
+                            -f docker/Dockerfile \
+                            --platform linux/amd64,linux/arm64 \
+                            --build-arg VERSION="${VERSION}" \
+                            --build-arg COMMIT_ID="${COMMIT_ID}" \
+                            --build-arg OFFICIAL_SITE="${OFFICIAL_SITE}" \
+                            --build-arg BUILD_DATE="${BUILD_DATE}" \
+                            --build-arg BUILD_EPOCH="${BUILD_EPOCH}" \
+                            --label "org.opencontainers.image.vendor=${PROJECT_ORG}" \
+                            --label "org.opencontainers.image.authors=${PROJECT_ORG}" \
+                            --label "org.opencontainers.image.title=${PROJECT_NAME}" \
+                            --label "org.opencontainers.image.base.name=${PROJECT_NAME}" \
+                            --label "org.opencontainers.image.description=${PROJECT_NAME} - EFF Diceware word-list and passphrase service" \
+                            --label "org.opencontainers.image.licenses=MIT" \
+                            --label "maintainer=${PROJECT_ORG}" \
+                            --label "org.opencontainers.image.version=${VERSION}" \
+                            --label "org.opencontainers.image.schema-version=${VERSION}" \
+                            --label "org.opencontainers.image.vcs-type=Git" \
+                            --label "com.github.containers.toolbox=false" \
+                            --label "org.opencontainers.image.created=${BUILD_DATE}" \
+                            --label "org.opencontainers.image.revision=${COMMIT_ID}" \
+                            --label "org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.vendor=${PROJECT_ORG}" \
+                            --annotation "manifest:org.opencontainers.image.authors=${PROJECT_ORG}" \
+                            --annotation "manifest:org.opencontainers.image.title=${PROJECT_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.base.name=${PROJECT_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.description=${PROJECT_NAME} - EFF Diceware word-list and passphrase service" \
+                            --annotation "manifest:org.opencontainers.image.licenses=MIT" \
+                            --annotation "manifest:maintainer=${PROJECT_ORG}" \
+                            --annotation "manifest:org.opencontainers.image.version=${VERSION}" \
+                            --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
+                            --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
+                            --annotation "manifest:com.github.containers.toolbox=false" \
+                            --annotation "manifest:org.opencontainers.image.created=${BUILD_DATE}" \
+                            --annotation "manifest:org.opencontainers.image.revision=${COMMIT_ID}" \
+                            --annotation "manifest:org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            ${tags} \
+                            --push \
+                            .
+                        docker pull ${REGISTRY}:${COMMIT_ID}
+                        ./tests/image-contract.sh ${REGISTRY}:${COMMIT_ID}
+                    """
+                }
+            }
+        }
+
+        // Docker Devel - matches docker.yml build-devel job (main push + daily cron, never the main Docker stage)
+        stage('Docker: Devel') {
+            agent { label 'amd64' }
+            environment {
+                REGISTRY_CREDENTIALS = credentials('container-registry-credentials')
+            }
+            when {
+                branch 'main'
+            }
+            steps {
+                script {
+                    // Runs on every push to main (this pipeline's global cron trigger above
+                    // also fires it devel) and always builds Dockerfile.dev with a
+                    // single static :devel tag - MODE=development is baked into
+                    // Dockerfile.dev via ENV, no extra build-arg needed here.
+                    sh """
+                        printf '%s' "\${REGISTRY_CREDENTIALS_PSW}" | docker login ${REGISTRY.split('/')[0]} -u "\${REGISTRY_CREDENTIALS_USR}" --password-stdin
+                    """
+
+                    sh """
+                        docker buildx create --name multiarch-builder --use 2>/dev/null || docker buildx use multiarch-builder
+                        docker buildx build \
+                            -f docker/Dockerfile.dev \
+                            --platform linux/amd64,linux/arm64 \
+                            --build-arg COMMIT_ID="${COMMIT_ID}" \
+                            --build-arg OFFICIAL_SITE="${OFFICIAL_SITE}" \
+                            --build-arg BUILD_DATE="${BUILD_DATE}" \
+                            --build-arg BUILD_EPOCH="${BUILD_EPOCH}" \
+                            --label "org.opencontainers.image.vendor=${PROJECT_ORG}" \
+                            --label "org.opencontainers.image.authors=${PROJECT_ORG}" \
+                            --label "org.opencontainers.image.title=${PROJECT_NAME}" \
+                            --label "org.opencontainers.image.base.name=${PROJECT_NAME}" \
+                            --label "org.opencontainers.image.description=${PROJECT_NAME} - EFF Diceware word-list and passphrase service" \
+                            --label "org.opencontainers.image.licenses=MIT" \
+                            --label "maintainer=${PROJECT_ORG}" \
+                            --label "org.opencontainers.image.version=devel" \
+                            --label "org.opencontainers.image.schema-version=devel" \
+                            --label "org.opencontainers.image.vcs-type=Git" \
+                            --label "com.github.containers.toolbox=false" \
+                            --label "org.opencontainers.image.created=${BUILD_DATE}" \
+                            --label "org.opencontainers.image.revision=${COMMIT_ID}" \
+                            --label "org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.vendor=${PROJECT_ORG}" \
+                            --annotation "manifest:org.opencontainers.image.authors=${PROJECT_ORG}" \
+                            --annotation "manifest:org.opencontainers.image.title=${PROJECT_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.base.name=${PROJECT_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.description=${PROJECT_NAME} - EFF Diceware word-list and passphrase service" \
+                            --annotation "manifest:org.opencontainers.image.licenses=MIT" \
+                            --annotation "manifest:maintainer=${PROJECT_ORG}" \
+                            --annotation "manifest:org.opencontainers.image.version=devel" \
+                            --annotation "manifest:org.opencontainers.image.schema-version=devel" \
+                            --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
+                            --annotation "manifest:com.github.containers.toolbox=false" \
+                            --annotation "manifest:org.opencontainers.image.created=${BUILD_DATE}" \
+                            --annotation "manifest:org.opencontainers.image.revision=${COMMIT_ID}" \
+                            --annotation "manifest:org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            -t ${REGISTRY}:devel \
+                            --push \
+                            .
+                        docker pull ${REGISTRY}:devel
+                        ./tests/image-contract.sh ${REGISTRY}:devel
+                    """
+                }
+            }
+        }
+
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+    }
+}

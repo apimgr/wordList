@@ -1,0 +1,12 @@
+Subject: Maintenance Recovery Needs Operator Action - {app_name}
+---
+MAINTENANCE RECOVERY NEEDS OPERATOR ACTION
+
+From: {app_name} ({fqdn})
+Time: {timestamp}
+
+Automatic self-healing is exhausted after {attempts} attempts and {elapsed}. Resolve the critical issue and restart the service.
+Health details: {health_url}
+
+{app_name}
+{app_url}

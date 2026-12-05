@@ -1,0 +1,6 @@
+Subject: Test Email - {app_name}
+---
+This is a test email from {app_name} ({fqdn}).
+
+Sent: {timestamp}
+{app_url}

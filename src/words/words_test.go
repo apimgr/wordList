@@ -1,6 +1,7 @@
 package words
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -9,7 +10,7 @@ func TestMain(m *testing.M) {
 	if err := Load(); err != nil {
 		panic(err)
 	}
-	m.Run()
+	os.Exit(m.Run())
 }
 
 func TestLoad(t *testing.T) {
@@ -56,22 +57,32 @@ func TestRandom(t *testing.T) {
 }
 
 func TestPassphrase(t *testing.T) {
-	p := Passphrase(4, "-", false)
-	parts := strings.Split(p, "-")
+	separator := "\x00"
+	for _, word := range All() {
+		if strings.Contains(word, separator) {
+			t.Fatalf("test separator %q occurs in source word %q", separator, word)
+		}
+	}
+	p := Passphrase(4, separator, false)
+	parts := strings.Split(p, separator)
 	if len(parts) != 4 {
 		t.Fatalf("expected 4 words, got %d: %q", len(parts), p)
 	}
 
 	// defaults
 	def := Passphrase(0, "", false)
-	if strings.Count(def, "-") != 5 {
-		t.Fatalf("expected default 6 words joined by '-', got %q", def)
+	if def == "" || !strings.Contains(def, "-") {
+		t.Fatalf("expected a hyphen-joined default passphrase, got %q", def)
+	}
+	defaultWords, err := PassphraseSecure(0, " ", false)
+	if err != nil || len(strings.Fields(defaultWords)) != 6 {
+		t.Fatalf("expected default 6 words, got %q (%v)", defaultWords, err)
 	}
 
 	// capitalization
-	capped := Passphrase(3, "-", true)
-	for _, w := range strings.Split(capped, "-") {
-		if len(w) > 0 && !(w[0] >= 'A' && w[0] <= 'Z') {
+	capped := Passphrase(3, separator, true)
+	for _, w := range strings.Split(capped, separator) {
+		if len(w) > 0 && (w[0] < 'A' || w[0] > 'Z') {
 			t.Errorf("expected capitalized word, got %q", w)
 		}
 	}
@@ -146,6 +157,33 @@ func TestStats(t *testing.T) {
 	}
 }
 
+func TestRequestScopedWordPoolHelpers(t *testing.T) {
+	pool := []string{"abacus"}
+	random, err := RandomSecureFrom(4, pool)
+	if err != nil || len(random) != 4 {
+		t.Fatalf("RandomSecureFrom() = %v, %v", random, err)
+	}
+	for _, word := range random {
+		if word != "abacus" {
+			t.Fatalf("RandomSecureFrom selected outside the supplied pool: %q", word)
+		}
+	}
+	passphrase, err := PassphraseSecureFrom(3, "-", false, pool)
+	if err != nil || passphrase != "abacus-abacus-abacus" {
+		t.Fatalf("PassphraseSecureFrom() = %q, %v", passphrase, err)
+	}
+	if got := EntropyBitsFor(3, len(pool)); got != 0 {
+		t.Fatalf("single-word pool entropy = %v, want zero", got)
+	}
+	if _, err := RandomSecureFrom(1, nil); err == nil {
+		t.Fatal("RandomSecureFrom accepted an empty pool")
+	}
+	stats := StatsFor(nil)
+	if stats["total_words"] != 0 || stats["min_length"] != 0 || stats["average_length"] != 0.0 || len(LettersFor(nil)) != 0 {
+		t.Fatalf("empty-pool statistics = %#v", stats)
+	}
+}
+
 func TestLetters(t *testing.T) {
 	letters := Letters()
 	if len(letters) == 0 {
@@ -159,7 +197,6 @@ func TestLetters(t *testing.T) {
 		seen[l] = true
 	}
 }
-
 
 func TestDiceCodeMapping(t *testing.T) {
 	if word, ok := ByDiceCode("11111"); !ok || word != "abacus" {
@@ -184,7 +221,7 @@ func TestSecureGenerationAndEntropy(t *testing.T) {
 		t.Fatalf("RandomSecure(8) = %d words, %v", len(generated), err)
 	}
 	passphrase, err := PassphraseSecure(3, "", false)
-	if err != nil || strings.Contains(passphrase, "-") || len(strings.Fields(passphrase)) != 1 {
+	if err != nil || len(strings.Fields(passphrase)) != 1 {
 		t.Fatalf("PassphraseSecure with no separator = %q, %v", passphrase, err)
 	}
 	if got := EntropyBits(6); got < 77 || got > 78 {

@@ -1,0 +1,76 @@
+{{define "page.mcp"}}
+{{if eq .FormKind "mcp"}}
+      <section class="section-card" id="overview" aria-labelledby="overview-heading">
+        <h2 id="overview-heading">{{t .Lang "page.mcp_overview"}}</h2>
+        <p>{{t .Lang "page.mcp_what"}}</p>
+      </section>
+      <section class="section-card" id="endpoint" aria-labelledby="endpoint-heading">
+        <h2 id="endpoint-heading">{{t .Lang "page.mcp_endpoint"}}</h2>
+        <div class="cluster">
+          <pre class="code-block" tabindex="0"><code class="code-content"><span class="copy-value" tabindex="0">{{.MCPURL}}</span></code></pre>
+          {{if not .TextBrowser}}<button class="copy-btn" data-js-copy type="button" data-copy="{{.MCPURL}}" data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-icon" aria-hidden="true">📋</span><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}
+        </div>
+        {{range .MCPAliases}}
+        <div class="cluster">
+          <pre class="code-block" tabindex="0"><code class="code-content"><a href="{{.}}">{{.}}</a></code></pre>
+          {{if not $.TextBrowser}}<button class="copy-btn" data-js-copy type="button" data-copy="{{.}}" data-copied-label="{{t $.Lang "common.copied"}}" aria-label="{{t $.Lang "common.copy"}}"><span class="copy-icon" aria-hidden="true">📋</span><span class="copy-text" aria-live="polite">{{t $.Lang "common.copy"}}</span></button>{{end}}
+        </div>
+        {{end}}
+      </section>
+      <section class="section-card" id="authentication" aria-labelledby="authentication-heading">
+        <h2 id="authentication-heading">{{t .Lang "page.mcp_authentication"}}</h2>
+        <p>{{t .Lang "page.mcp_auth_text"}}</p>
+        <p><a href="{{path .BaseURL "/server/preferences/tokens"}}">{{t .Lang "token.title"}}</a></p>
+      </section>
+      <section class="section-card" id="connect" aria-labelledby="connect-heading">
+        <h2 id="connect-heading">{{t .Lang "page.mcp_connect"}}</h2>
+        <h3>{{t .Lang "page.mcp_claude_code"}}</h3>
+        <div class="cluster">
+          <pre class="code-block" tabindex="0"><code class="code-content">{{.MCPClaudeCommand}}</code></pre>
+          {{if not .TextBrowser}}<button class="copy-btn" data-js-copy type="button" data-copy="{{.MCPClaudeCommand}}" data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-icon" aria-hidden="true">📋</span><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}
+        </div>
+        <h3>{{t .Lang "page.mcp_generic_client"}}</h3>
+        <div class="cluster">
+          <pre class="code-block" tabindex="0"><code class="code-content">{{.MCPGenericConfig}}</code></pre>
+          {{if not .TextBrowser}}<button class="copy-btn" data-js-copy type="button" data-copy="{{.MCPGenericConfig}}" data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-icon" aria-hidden="true">📋</span><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}
+        </div>
+        <h3>{{t .Lang "page.mcp_verify_connection"}}</h3>
+        <div class="cluster">
+          <pre class="code-block" tabindex="0"><code class="code-content">{{.MCPCurlRequest}}</code></pre>
+          {{if not .TextBrowser}}<button class="copy-btn" data-js-copy type="button" data-copy="{{.MCPCurlRequest}}" data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-icon" aria-hidden="true">📋</span><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}
+        </div>
+      </section>
+      <section class="section-card" id="tools" aria-labelledby="tools-heading">
+        <h2 id="tools-heading">{{t .Lang "page.mcp_tools"}}</h2>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="{{t .Lang "page.mcp_tools"}}"><table class="data-table">
+          <thead><tr><th scope="col">{{t .Lang "page.mcp_tool_name"}}</th><th scope="col">{{t .Lang "page.mcp_tool_description"}}</th></tr></thead>
+          <tbody>
+          {{range .MCPTools}}
+          <tr><th scope="row"><code>{{.Name}}</code></th><td>{{.Description}}</td></tr>
+          {{end}}
+          </tbody>
+        </table></div>
+        {{if .MCPOperatorTools}}<p>{{t .Lang "page.mcp_operator_tools"}}</p>{{end}}
+      </section>
+      <section class="section-card" id="limits" aria-labelledby="limits-heading">
+        <h2 id="limits-heading">{{t .Lang "page.mcp_limits"}}</h2>
+        <p>{{t .Lang "page.mcp_behavior"}}</p>
+      </section>
+      <section class="section-card" id="troubleshooting" aria-labelledby="troubleshooting-heading">
+        <h2 id="troubleshooting-heading">{{t .Lang "page.mcp_troubleshooting"}}</h2>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="{{t .Lang "page.mcp_troubleshooting"}}"><table class="data-table">
+          <thead><tr><th scope="col">{{t .Lang "page.mcp_problem"}}</th><th scope="col">{{t .Lang "page.mcp_fix"}}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">{{t .Lang "page.mcp_400"}}</th><td>{{t .Lang "page.mcp_fix_400"}}</td></tr>
+            <tr><th scope="row">{{t .Lang "page.mcp_401"}}</th><td>{{t .Lang "page.mcp_fix_401"}}</td></tr>
+            <tr><th scope="row">{{t .Lang "page.mcp_403"}}</th><td>{{t .Lang "page.mcp_fix_403"}}</td></tr>
+            <tr><th scope="row">{{t .Lang "page.mcp_405"}}</th><td>{{t .Lang "page.mcp_fix_405"}}</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+      <section class="section-card" id="project" aria-labelledby="project-heading">
+        <h2 id="project-heading">{{t .Lang "page.mcp_project_title"}}</h2>
+        <div class="markdown-content">{{.MCPProject}}</div>
+      </section>
+      {{end}}
+{{end}}

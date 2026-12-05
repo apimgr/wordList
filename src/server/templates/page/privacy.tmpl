@@ -1,0 +1,34 @@
+{{define "page.privacy"}}
+{{if eq .FormKind "privacy"}}
+{{if .CCPAApplicable}}
+      <section id="ccpa-opt-out" class="section-card" aria-labelledby="ccpa-heading">
+        <h2 id="ccpa-heading">{{t .Lang "page.ccpa_title"}}</h2>
+        <p>{{t .Lang "page.ccpa_lead"}}</p>
+        {{if .CCPAOptedOut}}
+        <p role="status">{{t .Lang "page.ccpa_opted_out"}}</p>
+        <form method="post" action="{{path $.BaseURL "/server/ccpa"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <input type="hidden" name="choice" value="opt-in">
+          <button class="btn btn-secondary" type="submit">{{t .Lang "page.ccpa_opt_in"}}</button>
+        </form>
+        {{else}}
+        <form method="post" action="{{path $.BaseURL "/server/ccpa"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <input type="hidden" name="choice" value="opt-out">
+          <button class="btn btn-primary" type="submit">{{t .Lang "page.ccpa_opt_out"}}</button>
+        </form>
+        {{end}}
+      </section>
+{{end}}
+{{if .PrivacyOperatorContent}}
+      <section class="section-card" aria-labelledby="privacy-operator-content-heading">
+        <h2 id="privacy-operator-content-heading">{{t .Lang "common.privacy"}}</h2>
+        <div class="markdown-content">{{.PrivacyOperatorContent}}</div>
+      </section>
+{{end}}
+      <section class="section-card" aria-labelledby="privacy-contact-heading">
+        <h2 id="privacy-contact-heading">{{t .Lang "page.contact_title"}}</h2>
+        <p><a href="{{.PrivacyContactURL}}">{{.PrivacyContactTitle}}</a></p>
+      </section>
+{{end}}
+{{end}}

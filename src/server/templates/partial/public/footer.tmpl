@@ -1,0 +1,42 @@
+{{define "partial.public.footer"}}
+<footer class="site-footer">
+      {{if .OperatorFooterContent}}<div class="custom-footer-brand">{{.OperatorFooterContent}}</div>{{end}}
+      {{if and .TorEnabled .TorRunning .OnionAddress}}<p class="footer-overlay"><a href="{{path $.BaseURL "/server/help#tor-access"}}" aria-label="{{t .Lang "health.feature.tor"}}">{{t .Lang "health.feature.tor"}}</a> <code class="onion-address">{{.OnionAddress}}</code>{{if not .TextBrowser}} <button class="copy-btn" type="button" data-js-copy data-copy="{{.OnionAddress}}" data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}</p>{{end}}
+      {{if and .I2PEnabled .I2PRunning .I2PAddress}}<p class="footer-overlay"><a href="{{path $.BaseURL "/server/help#i2p-access"}}" aria-label="{{t .Lang "health.feature.i2p"}}">{{t .Lang "health.feature.i2p"}}</a> <code class="i2p-address">{{.I2PAddress}}</code>{{if not .TextBrowser}} <button class="copy-btn" type="button" data-js-copy data-copy="{{.I2PAddress}}" data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}</p>{{end}}
+      <p class="footer-links">
+        <a href="{{path $.BaseURL "/server/about"}}">{{t .Lang "common.about"}}</a><span aria-hidden="true"> · </span><a href="{{path $.BaseURL "/server/privacy"}}">{{t .Lang "common.privacy"}}</a><span aria-hidden="true"> · </span><a href="{{path $.BaseURL "/server/terms"}}">{{t .Lang "common.terms"}}</a><span aria-hidden="true"> · </span><a href="{{path $.BaseURL "/server/help"}}">{{t .Lang "common.help"}}</a><span aria-hidden="true"> · </span><a href="{{path $.BaseURL "/server/docs/swagger"}}">{{t .Lang "common.api_docs"}}</a><span aria-hidden="true"> · </span><a href="{{path $.BaseURL "/server/preferences"}}">{{t .Lang "common.preferences"}}</a><span aria-hidden="true"> · </span><a href="{{path $.BaseURL "/server/preferences#language"}}">{{tf .Lang "common.footer_language" "language" .ActiveLanguage}}</a>
+      </p>
+      <p class="footer-branding"><a href="https://github.com/apimgr/wordList" target="_blank" rel="noopener noreferrer">{{t .Lang "common.made_with"}}</a> ❤️ · {{t .Lang "common.version"}} {{.Version}}</p>
+      {{if ne .BuildDate "N/A"}}<p class="footer-build"><a href="{{path $.BaseURL "/server/healthz"}}">{{t .Lang "common.status"}}: <time datetime="{{.BuildDate}}">{{.BuildDate}}</time></a></p>{{end}}
+    </footer>
+{{end}}
+{{define "partial.public.consent"}}
+    {{if .ShowConsentBanner}}
+    <aside id="cookie-consent" class="cookie-banner" data-sold="{{.CCPAApplicable}}" aria-label="{{t .Lang "common.privacy"}}">
+      <div class="cookie-banner-content">
+        <p class="cookie-message">{{.ConsentMessage}} — <a class="policy-link" href="{{path $.BaseURL .ConsentPolicyURL}}">{{.ConsentPolicyText}}</a></p>
+        <div class="cookie-buttons">
+          <form method="post" action="{{path $.BaseURL "/server/consent"}}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="redirect" value="{{.Redirect}}"><input type="hidden" name="choice" value="decline"><button class="btn-decline" type="submit">{{.ConsentDeclineText}}</button></form>
+          <form method="post" action="{{path $.BaseURL "/server/consent"}}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="redirect" value="{{.Redirect}}"><input type="hidden" name="choice" value="accept"><button class="btn-accept" type="submit">{{.ConsentAcceptText}}</button></form>
+          {{if .ShowConsentPreferences}}<a class="btn-decline" href="{{path $.BaseURL "/server/preferences#cookie-preferences"}}" data-action="cookie-preferences">{{if .ConsentPreferencesText}}{{.ConsentPreferencesText}}{{else}}{{t .Lang "common.cookie_preferences"}}{{end}}</a>{{end}}
+        </div>
+      </div>
+    </aside>
+    {{end}}
+{{end}}
+{{define "partial.public.consent-modal"}}
+    {{if and .ShowConsentBanner .ShowConsentPreferences (or .ConsentPreferencesAvailable .ConsentAnalyticsAvailable)}}
+    <dialog id="cookie-preferences-modal" class="modal" aria-labelledby="cookie-preferences-title">
+      <form method="post" action="{{path $.BaseURL "/server/consent"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="redirect" value="{{.Redirect}}"><input type="hidden" name="choice" value="save">
+        <div class="modal-body">
+          <h2 id="cookie-preferences-title">{{t .Lang "common.cookie_preferences"}}</h2>
+          <label class="form-group-label"><input type="checkbox" checked disabled> {{t .Lang "page.privacy_cookie_essential"}}</label>
+          {{if .ConsentPreferencesAvailable}}<label class="form-group-label"><input type="checkbox" name="consent_preferences"{{if .ConsentPreferences}} checked{{end}}> {{t .Lang "page.privacy_cookie_preferences"}}</label>{{end}}
+          {{if .ConsentAnalyticsAvailable}}<label class="form-group-label"><input type="checkbox" name="consent_analytics"{{if .ConsentAnalytics}} checked{{end}}> {{t .Lang "page.privacy_cookie_analytics"}}</label>{{end}}
+        </div>
+        <div class="modal-actions"><button class="btn btn-secondary" type="button" data-action="close-cookie-preferences">{{t .Lang "common.cancel"}}</button><button class="btn btn-primary" type="submit">{{t .Lang "common.save"}}</button></div>
+      </form>
+    </dialog>
+    {{end}}
+{{end}}

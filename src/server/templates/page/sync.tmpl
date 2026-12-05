@@ -1,0 +1,18 @@
+{{define "page.sync"}}
+{{if eq .FormKind "sync"}}
+      <section class="section-card" aria-labelledby="sync-export-heading">
+        <h2 id="sync-export-heading">{{t .Lang "sync.export"}}</h2>
+        <div class="code-block"><code class="code-content"><a href="{{.SyncURL}}">{{.SyncURL}}</a></code> {{if not .TextBrowser}}<button class="copy-btn" type="button" data-js-copy data-copy="{{.SyncURL}}" data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-icon" aria-hidden="true">📋</span><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}</div>
+        <div class="code-block"><code class="code-content">{{.SyncCode}}</code> {{if not .TextBrowser}}<button class="copy-btn" type="button" data-js-copy data-copy="{{.SyncCode}}" data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-icon" aria-hidden="true">📋</span><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}</div>
+      </section>
+      <section class="section-card" aria-labelledby="sync-import-heading">
+        <h2 id="sync-import-heading">{{t .Lang "sync.import"}}</h2>
+        <form method="post" action="{{path $.BaseURL "/server/preferences/sync"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <label class="form-group-label" for="sync-code">{{t .Lang "sync.code"}}</label>
+          <textarea class="input" id="sync-code" name="code" maxlength="2048">{{.SyncCodeInput}}</textarea>
+          <button class="btn btn-primary" type="submit">{{t .Lang "sync.import"}}</button>
+        </form>
+      </section>
+      {{end}}
+{{end}}

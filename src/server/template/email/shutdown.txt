@@ -1,0 +1,12 @@
+Subject: Server Stopped - {app_name}
+---
+SERVER STOPPED
+
+From: {app_name} ({fqdn})
+Time: {timestamp}
+
+Version: {version}
+Reason: {reason}
+
+{app_name}
+{app_url}

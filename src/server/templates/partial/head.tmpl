@@ -1,0 +1,50 @@
+{{define "partial.head"}}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#242433">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="{{.AppName}}">
+    <meta name="baseurl" content="{{.BaseURL}}">
+    {{if .OfflineVariant}}<meta name="offline-variant" content="{{.OfflineVariant}}">{{end}}
+    <meta name="description" content="{{.SEODescription}}">
+    {{if .SEOKeywords}}<meta name="keywords" content="{{.SEOKeywords}}">{{end}}
+    {{if .SEOAuthor}}<meta name="author" content="{{.SEOAuthor}}">{{end}}
+    {{if .NoIndex}}<meta name="robots" content="noindex,nofollow">{{else}}<meta name="robots" content="index,follow">{{end}}
+    {{range .SEOMetaTags}}<meta name="{{.Name}}" content="{{.Content}}">{{end}}
+    {{range .SEOVerification}}<meta {{if .Property}}property="{{.Property}}"{{else}}name="{{.Name}}"{{end}} content="{{.Content}}">{{end}}
+    {{if .SEOOpenGraph}}<meta property="og:type" content="{{.SEOOpenGraphType}}">
+    <meta property="og:site_name" content="{{.SEOOpenGraphSiteName}}">
+    <meta property="og:title" content="{{.SEOTitle}}">
+    <meta property="og:description" content="{{.SEODescription}}">
+    {{if .SEOImage}}<meta property="og:image" content="{{.SEOImage}}">{{end}}
+    <meta property="og:url" content="{{.Canonical}}">{{end}}
+    {{if .SEOTwitter}}<meta name="twitter:card" content="{{.SEOTwitterCard}}">
+    <meta name="twitter:title" content="{{.SEOTitle}}">
+    <meta name="twitter:description" content="{{.SEODescription}}">
+    {{if .SEOImage}}<meta name="twitter:image" content="{{.SEOImage}}">{{end}}
+    {{if .SEOTwitterSite}}<meta name="twitter:site" content="{{.SEOTwitterSite}}">{{end}}
+    {{if .SEOTwitterCreator}}<meta name="twitter:creator" content="{{.SEOTwitterCreator}}">{{end}}{{end}}
+    <title>{{.SEOTitle}}</title>
+    <link rel="canonical" href="{{.Canonical}}">
+    <script type="application/ld+json">{{.StructuredData}}</script>
+    {{trackingScript .}}
+    <link rel="manifest" href="{{path $.BaseURL "/manifest.json"}}">
+    <link rel="icon" href="{{.FaviconURL}}?size=16" sizes="16x16">
+    <link rel="icon" href="{{.FaviconURL}}?size=32" sizes="32x32">
+    <link rel="icon" href="{{.FaviconURL}}?size=48" sizes="48x48">
+    <link rel="icon" href="{{asset $.BaseURL "/static/icon.svg"}}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{.FaviconURL}}?size=180">
+    <link rel="apple-touch-startup-image" href="{{asset $.BaseURL "/static/splash/iphone-1179x2556.png"}}" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="{{asset $.BaseURL "/static/splash/iphone-1284x2778.png"}}" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="stylesheet" href="{{asset $.BaseURL "/static/css/common.css"}}">
+    {{if .RuntimeCSSURL}}<link rel="stylesheet" href="{{.RuntimeCSSURL}}">{{end}}
+    <link rel="stylesheet" href="{{asset $.BaseURL "/static/css/components.css"}}">
+    <link rel="stylesheet" href="{{asset $.BaseURL "/static/css/public.css"}}">
+    {{if eq .FormKind "swagger"}}<link rel="stylesheet" href="{{asset $.BaseURL "/static/vendor/swagger-ui/swagger-ui.css"}}"><link rel="stylesheet" href="{{asset $.BaseURL "/static/css/swagger-theme.css"}}">{{end}}
+    {{if eq .FormKind "graphql"}}<link rel="stylesheet" href="{{asset $.BaseURL "/static/vendor/graphiql/style.css"}}"><link rel="stylesheet" href="{{asset $.BaseURL "/static/css/graphql-theme.css"}}">{{end}}
+    {{if and (not .TextBrowser) (eq .FormKind "swagger")}}<script src="{{asset $.BaseURL "/static/vendor/swagger-ui/swagger-ui-bundle.js"}}" defer></script><script src="{{asset $.BaseURL "/static/vendor/swagger-ui/swagger-ui-standalone-preset.js"}}" defer></script><script src="{{asset $.BaseURL "/static/js/docs-swagger.js"}}" defer></script>{{end}}
+    {{if and (not .TextBrowser) (eq .FormKind "graphql")}}<script src="{{asset $.BaseURL "/static/js/docs-graphiql.js"}}" defer></script>{{end}}
+    {{if and (not .TextBrowser) (eq .FormKind "contact") (eq .ContactCaptchaProvider "recaptcha")}}<script src="https://www.google.com/recaptcha/api.js" defer></script>{{end}}
+    {{if and (not .TextBrowser) (eq .FormKind "contact") (eq .ContactCaptchaProvider "hcaptcha")}}<script src="https://js.hcaptcha.com/1/api.js" defer></script>{{end}}
+{{end}}

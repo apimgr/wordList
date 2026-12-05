@@ -1,0 +1,16 @@
+{{define "partial.public.header"}}
+    <header class="site-header">
+      <a class="site-brand" href="{{path $.BaseURL "/"}}"><img class="site-brand-logo" src="{{.BrandingLogoURL}}" srcset="{{path $.BaseURL "/branding/logo?size=50"}} 50w, {{path $.BaseURL "/branding/logo?size=200"}} 200w" sizes="(max-width: 600px) 50px, 200px" alt="">{{.SiteTitle}}</a>
+      <nav id="navigation" class="nav-links" aria-label="{{t .Lang "common.navigation"}}">{{template "partial.public.nav" .}}</nav>
+      <label for="nav-toggle" class="nav-toggle" aria-label="{{t .Lang "common.toggle_navigation"}}">☰</label>
+      <div class="site-header-actions">
+        <a class="site-header-link" href="{{path $.BaseURL "/server/preferences"}}" aria-label="{{t .Lang "common.preferences"}}" title="{{t .Lang "common.preferences"}}"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+        {{if ne .FormKind "preferences"}}<form class="theme-toggle-form" method="post" action="{{path $.BaseURL "/server/preferences"}}">
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <input type="hidden" name="theme" value="{{.NextTheme}}">
+          <button class="theme-button" type="submit" aria-label="{{t .Lang (printf "common.theme_%s" .Theme)}}" title="{{t .Lang (printf "common.theme_%s" .Theme)}}"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">{{if eq .Theme "dark"}}<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>{{else if eq .Theme "light"}}<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>{{else}}<path d="M12 3a9 9 0 1 0 9 9h-9Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v9h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>{{end}}</svg></button>
+        </form>{{end}}
+      </div>
+      {{if .OperatorHeaderContent}}<div>{{.OperatorHeaderContent}}</div>{{end}}
+    </header>
+{{end}}

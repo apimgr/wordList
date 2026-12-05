@@ -1,0 +1,11 @@
+{{define "page.graphql"}}
+{{if eq .FormKind "graphql"}}
+      {{if .TextBrowser}}<section class="section-card" aria-labelledby="graphql-query-heading"><h2 id="graphql-query-heading">{{t .Lang "page.graphql_try"}}</h2><form method="get" action="{{path $.BaseURL (printf "/api/%s/server/graphql" .APIVersion)}}"><label class="form-group-label" for="graphql-query">{{t .Lang "page.graphql_query"}}</label><textarea class="input" id="graphql-query" name="query" rows="8" maxlength="4096" required>{{.GraphQLQuery}}</textarea><button class="btn btn-primary" type="submit">{{t .Lang "common.submit"}}</button></form></section>{{else}}
+      <section class="section-card" aria-labelledby="graphql-query-heading">
+        <h2 id="graphql-query-heading">{{t .Lang "page.graphql_try"}}</h2>
+        <div id="graphiql" class="graphiql-mount" data-graphiql data-docs-script="{{asset $.BaseURL "/static/js/docs-graphiql.js"}}" data-editor-label="{{t .Lang "page.graphql_editor"}}" data-unavailable-message="{{t .Lang "page.graphql_unavailable"}}" data-endpoint="{{path $.BaseURL (printf "/api/%s/server/graphql" .APIVersion)}}" data-query="{{.GraphQLQuery}}"></div>
+      </section>
+      {{if not .TextBrowser}}<noscript><section class="section-card" aria-labelledby="graphql-noscript-heading"><h2 id="graphql-noscript-heading">{{t .Lang "common.graphql_docs"}}</h2><p>{{t .Lang "page.api_docs_requires_javascript"}}</p><p><a href="{{path $.BaseURL (printf "/api/%s/server/graphql" .APIVersion)}}">{{t .Lang "page.graphql_query"}}</a></p><form method="get" action="{{path $.BaseURL (printf "/api/%s/server/graphql" .APIVersion)}}"><label class="form-group-label" for="graphql-query">{{t .Lang "page.graphql_query"}}</label><textarea class="input" id="graphql-query" name="query" rows="8" maxlength="4096" required>{{.GraphQLQuery}}</textarea><button class="btn btn-primary" type="submit">{{t .Lang "common.submit"}}</button></form></section></noscript>{{end}}
+      {{end}}
+      {{end}}
+{{end}}

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: WordList documentation
+    url: https://apimgr-wordlist.readthedocs.io/
+    about: Read the guides for installation, configuration, API use, and troubleshooting.
+  - name: Report a security vulnerability
+    url: https://github.com/apimgr/wordList/security/advisories/new
+    about: Report source-code vulnerabilities privately. Do not use public issues.

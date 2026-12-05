@@ -1,0 +1,60 @@
+name: wordList
+
+x-logging: &default-logging
+  options:
+    max-size: "5m"
+    max-file: "1"
+  driver: json-file
+
+services:
+  wordList:
+    image: ghcr.io/apimgr/wordlist:devel
+    pull_policy: always
+    container_name: wordList-app
+    hostname: wordList
+    restart: "no"
+    logging: *default-logging
+    environment:
+      PORT: 80
+      DEBUG: true
+      MODE: development
+      TZ: ${TZ:-America/New_York}
+      CACHE_URL: valkey://wordList-cache:6379
+    ports:
+      - "172.17.0.1:${WORDLIST_TEST_PORT:-64581}:80"
+    volumes:
+      - ./volumes/config:/config:z
+      - ./volumes/data:/data:z
+    depends_on:
+      wordList-cache:
+        condition: service_healthy
+    networks:
+      - wordList
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/wordList", "--status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+  wordList-cache:
+    image: valkey/valkey:alpine
+    pull_policy: always
+    container_name: wordList-cache
+    restart: "no"
+    logging: *default-logging
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - wordList
+
+networks:
+  wordList:
+    name: wordList
+    external: false

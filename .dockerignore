@@ -23,6 +23,9 @@ tests/
 # Documentation (not needed in container)
 docs/
 *.md
+# Keep the root README for builds and embedded tests
+!README.md
+!IDEA.md
 
 # Build files (not needed - build happens inside Docker)
 Makefile

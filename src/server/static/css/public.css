@@ -1,0 +1,52 @@
+@layer pages {
+  .site-main :where(img, video, canvas) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .site-main :where(pre, table) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .long-string,
+  .ip-address,
+  .api-token,
+  .hash {
+    word-break: break-all;
+    overflow-wrap: break-word;
+    font-family: var(--font-mono);
+  }
+
+  .offline-indicator {
+    position: sticky;
+    z-index: var(--z-banner);
+    inset-block-start: 0;
+    padding: var(--space-3) max(var(--space-4), var(--space-safe-inline-start)) var(--space-3) max(var(--space-4), var(--space-safe-inline-end));
+    border-block-end: var(--border-width) solid var(--color-warning);
+    background: var(--color-warning-bg);
+    color: var(--color-text);
+  }
+
+  .offline-indicator[hidden] {
+    display: none;
+  }
+
+  /* md */
+  @media (min-width: 768px) {
+    .site-main > .container-md { padding-inline: var(--space-6); }
+    .site-main .section-card { padding: var(--space-6); }
+  }
+
+  /* lg */
+  @media (min-width: 1024px) {
+    .site-main > .container-md { padding-inline: var(--space-8); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+}

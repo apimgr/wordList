@@ -1,0 +1,14 @@
+{{define "page.search"}}
+{{if eq .FormKind "search"}}
+      <section class="section-card" aria-labelledby="search-form-heading">
+        <h2 id="search-form-heading">{{t .Lang "search.title"}}</h2>
+        <form method="get" action="{{path $.BaseURL "/search"}}"{{if .Error}} aria-describedby="page-error"{{end}}>
+          <div class="form-group"><label class="form-group-label" for="query">{{t .Lang "search.query"}}</label><input class="input" id="query" name="q" value="{{.Query}}" maxlength="100"></div>
+          <div class="form-group"><label class="form-group-label" for="search-mode">{{t .Lang "search.mode"}}</label><select class="input" id="search-mode" name="mode"><option value="prefix"{{if eq .SearchMode "prefix"}} selected{{end}}>{{t .Lang "search.prefix"}}</option><option value="contains"{{if eq .SearchMode "contains"}} selected{{end}}>{{t .Lang "search.contains"}}</option></select></div>
+          <div class="form-group"><label class="form-group-label" for="search-limit">{{t .Lang "search.limit"}}</label><input class="input" id="search-limit" name="limit" type="number" min="1" max="1000" value="{{.Limit}}"></div>
+          <button class="btn btn-primary" type="submit">{{t .Lang "common.search"}}</button>
+        </form>
+        {{if .Query}}<h3>{{t .Lang "search.results"}}: {{.Query}}</h3>{{if .Results}}<ul class="words-results-grid">{{range .Results}}<li>{{.}}</li>{{end}}</ul>{{else}}<div class="empty-state"><svg class="empty-state-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="m15.5 15.5 5 5" fill="none" stroke="currentColor" stroke-width="2"></path></svg><h3 class="empty-state-title">{{t .Lang "search.no_results"}}</h3><a class="btn btn-secondary" href="{{path $.BaseURL "/search"}}">{{t .Lang "search.title"}}</a></div>{{end}}{{end}}
+      </section>
+      {{end}}
+{{end}}

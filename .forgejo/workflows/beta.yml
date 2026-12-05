@@ -1,0 +1,201 @@
+name: Beta Release
+
+on:
+  push:
+    # A beta is published by pushing the tag YYYYMMDDHHMMSS-beta (`make beta`); there is no beta branch
+    tags:
+      - '*-beta'
+  workflow_dispatch:
+
+concurrency:
+  group: beta-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_NAME: wordList
+  PROJECT_TMP_DIR: /tmp/apimgr/wordList
+
+jobs:
+  # Compute VERSION once — matrix legs must never each compute their own timestamp
+  version:
+    runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.set.outputs.version }}
+      tag: ${{ steps.set.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Compute version
+        id: set
+        run: |
+          # The pushed tag YYYYMMDDHHMMSS-beta carries the stamp; a manual run computes one
+          if [[ "${FORGEJO_REF_TYPE}" != "tag" || "${FORGEJO_REF_NAME}" != *-beta ]]; then
+            echo "::error::beta.yml requires an existing *-beta tag ref."
+            exit 1
+          fi
+          STAMP="${FORGEJO_REF_NAME%-beta}"
+          echo "version=${STAMP}-beta" >> "$FORGEJO_OUTPUT"
+          echo "tag=${STAMP}-beta" >> "$FORGEJO_OUTPUT"
+
+  build:
+    needs: [version]
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+          - goos: darwin
+            goarch: amd64
+          - goos: darwin
+            goarch: arm64
+          - goos: windows
+            goarch: amd64
+            ext: .exe
+          - goos: windows
+            goarch: arm64
+            ext: .exe
+          - goos: freebsd
+            goarch: amd64
+          - goos: freebsd
+            goarch: arm64
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set build info
+        env:
+          BUILD_VERSION: ${{ needs.version.outputs.version }}
+          OFFICIAL_SITE_VALUE: ${{ secrets.OFFICIAL_SITE }}
+        run: |
+          printf 'VERSION=%s\n' "$BUILD_VERSION" >> "$FORGEJO_ENV"
+          printf 'COMMIT_ID=%s\n' "$(git rev-parse --short=7 HEAD)" >> "$FORGEJO_ENV"
+          BUILD_EPOCH=$(date -u +%s)
+          printf 'BUILD_EPOCH=%s\n' "$BUILD_EPOCH" >> "$FORGEJO_ENV"
+          printf 'BUILD_DATE=%s\n' "$(date -u -d "@${BUILD_EPOCH}" +"%Y-%m-%dT%H:%M:%SZ")" >> "$FORGEJO_ENV"
+          # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
+          # Never guess or assume - must be explicitly defined by user
+          if [ -f site.txt ]; then
+            printf 'OFFICIAL_SITE=%s\n' "$(cat site.txt)" >> "$FORGEJO_ENV"
+          else
+            printf 'OFFICIAL_SITE=%s\n' "$OFFICIAL_SITE_VALUE" >> "$FORGEJO_ENV"
+          fi
+
+      - name: Build server
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: 0
+        run: |
+          mkdir -p "$PROJECT_TMP_DIR/go/bin"
+          bash ./scripts/verify-generated-api.sh
+          LDFLAGS="-s -w -X 'main.Version=${{ env.VERSION }}' -X 'main.CommitID=${{ env.COMMIT_ID }}' -X 'main.BuildEpoch=${{ env.BUILD_EPOCH }}' -X 'main.OfficialSite=${{ env.OFFICIAL_SITE }}'"
+          go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "$PROJECT_TMP_DIR/go/bin/${{ env.PROJECT_NAME }}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" ./src
+
+      # CLI build - only if src/client/ directory exists
+      - name: Build CLI
+        if: hashFiles('src/client/**') != ''
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: 0
+        run: |
+          LDFLAGS="-s -w -X 'main.Version=${{ env.VERSION }}' -X 'main.CommitID=${{ env.COMMIT_ID }}' -X 'main.BuildEpoch=${{ env.BUILD_EPOCH }}' -X 'main.OfficialSite=${{ env.OFFICIAL_SITE }}'"
+          go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o "$PROJECT_TMP_DIR/go/bin/${{ env.PROJECT_NAME }}-cli-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" ./src/client
+
+      # Optional GUI client: a separate, dynamically linked artifact for Linux, macOS and Windows only, never BSD (PART 32 "GUI build separation")
+      - name: Build GUI client
+        if: hashFiles('src/client/gui_enabled.go') != '' && matrix.goos != 'freebsd'
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: 0
+        run: |
+          LDFLAGS="-s -w -X 'main.Version=${{ env.VERSION }}' -X 'main.CommitID=${{ env.COMMIT_ID }}' -X 'main.BuildEpoch=${{ env.BUILD_EPOCH }}' -X 'main.OfficialSite=${{ env.OFFICIAL_SITE }}'"
+          go build -buildvcs=false -trimpath -tags gui -ldflags "${LDFLAGS}" -o "$PROJECT_TMP_DIR/go/bin/${{ env.PROJECT_NAME }}-cli-gui-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" ./src/client
+
+      - name: Upload server artifact
+        # v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ${{ env.PROJECT_NAME }}-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: ${{ env.PROJECT_TMP_DIR }}/go/bin/${{ env.PROJECT_NAME }}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+
+      - name: Upload CLI artifact
+        if: hashFiles('src/client/**') != ''
+        # v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ${{ env.PROJECT_NAME }}-cli-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: ${{ env.PROJECT_TMP_DIR }}/go/bin/${{ env.PROJECT_NAME }}-cli-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+
+      - name: Upload GUI client artifact
+        if: hashFiles('src/client/gui_enabled.go') != '' && matrix.goos != 'freebsd'
+        # v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ${{ env.PROJECT_NAME }}-cli-gui-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: ${{ env.PROJECT_TMP_DIR }}/go/bin/${{ env.PROJECT_NAME }}-cli-gui-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download all artifacts
+        # v8.0.1
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          path: ${{ env.PROJECT_TMP_DIR }}/go/release
+          merge-multiple: true
+
+      - name: Set version
+        env:
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: printf 'VERSION=%s\n' "$RELEASE_VERSION" >> "$FORGEJO_ENV"
+
+      - name: Create version.txt
+        run: |
+          mkdir -p "$PROJECT_TMP_DIR/go/release"
+          echo "${{ env.VERSION }}" > "$PROJECT_TMP_DIR/go/release/version.txt"
+
+      - name: Create source archive
+        run: |
+          tar --exclude='.git' --exclude='.github' --exclude='.gitea' \
+            --exclude='binaries' --exclude='releases' --exclude='*.tar.gz' \
+            -czf "$PROJECT_TMP_DIR/go/release/${{ env.PROJECT_NAME }}-${{ env.VERSION }}-source.tar.gz" .
+
+      # SBOM tooling lives in the build image — never install it on the runner
+      - name: Generate SBOM (CycloneDX)
+        run: |
+          docker run --rm -v "$PWD":/app -v "$PROJECT_TMP_DIR:$PROJECT_TMP_DIR" -w /app \
+            -e GOFLAGS=-buildvcs=false casjaysdev/go:latest \
+            cyclonedx-gomod mod -json -output "$PROJECT_TMP_DIR/go/release/${{ env.PROJECT_NAME }}-${{ env.VERSION }}-sbom.cdx.json"
+
+      - name: Generate checksums
+        run: |
+          cd "$PROJECT_TMP_DIR/go/release"
+          find . -maxdepth 1 -type f ! -name 'sha256.txt' ! -name 'sha512.txt' -print0 | sort -z | xargs -0r sha256sum > sha256.txt
+          find . -maxdepth 1 -type f ! -name 'sha256.txt' ! -name 'sha512.txt' -print0 | sort -z | xargs -0r sha512sum > sha512.txt
+
+      - name: Create Release
+        # v3.0.3
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          name: ${{ env.VERSION }}
+          files: ${{ env.PROJECT_TMP_DIR }}/go/release/*
+          prerelease: true

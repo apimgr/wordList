@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1179" height="2556" viewBox="0 0 1179 2556">
+  <rect width="1179" height="2556" fill="#ffffff"/>
+  <rect x="393" y="1038" width="393" height="393" rx="68" fill="#6362ed"/>
+  <rect x="509" y="1128" width="161" height="34" fill="#ffffff"/>
+  <rect x="509" y="1188" width="161" height="34" fill="#ffffff"/>
+  <rect x="509" y="1248" width="104" height="34" fill="#ffffff"/>
+  <rect x="509" y="1308" width="161" height="34" fill="#ffffff"/>
+  <text x="589.5" y="1492" fill="#242433" font-family="Arial, sans-serif" font-size="48" text-anchor="middle">WordList API</text>
+</svg>

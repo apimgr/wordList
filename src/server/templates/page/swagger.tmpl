@@ -1,0 +1,13 @@
+{{define "page.swagger"}}
+{{if eq .FormKind "swagger"}}
+      {{if .TextBrowser}}<section class="section-card" aria-labelledby="swagger-ui-heading"><h2 id="swagger-ui-heading">{{t .Lang "common.api_docs"}}</h2><ul class="hub-list">{{range .SwaggerOperations}}<li class="hub-item"><span class="hub-title">{{.Method}} <code>{{.Path}}</code></span><span class="hub-desc">{{.Summary}}</span></li>{{end}}</ul><p><a href="{{path $.BaseURL (printf "/api/%s/server/swagger" .APIVersion)}}">{{t .Lang "common.api_docs"}} JSON</a></p></section>{{else}}
+      <section class="section-card" aria-labelledby="swagger-ui-heading">
+        <h2 id="swagger-ui-heading">{{t .Lang "common.api_docs"}}</h2>
+        <label class="visually-hidden" for="download-url-input">{{t .Lang "common.swagger_definition_url"}}</label>
+        <label class="visually-hidden" for="servers">{{t .Lang "common.swagger_server_url"}}</label>
+        <div id="swagger-ui" data-swagger-ui data-spec="{{path $.BaseURL (printf "/api/%s/server/swagger" .APIVersion)}}"></div>
+      </section>
+      {{if not .TextBrowser}}<noscript><section class="section-card" aria-labelledby="swagger-noscript-heading"><h2 id="swagger-noscript-heading">{{t .Lang "common.api_docs"}}</h2><p>{{t .Lang "page.api_docs_requires_javascript"}}</p><p><a href="{{path $.BaseURL (printf "/api/%s/server/swagger" .APIVersion)}}">{{t .Lang "common.api_docs"}} JSON</a></p></section></noscript>{{end}}
+      {{end}}
+{{end}}
+{{end}}

@@ -3,35 +3,56 @@ name: wordList
 x-logging: &default-logging
   driver: json-file
   options:
-    max-size: 10m
-    max-file: "3"
+    max-size: "5m"
+    max-file: "1"
 
 services:
   wordList:
     image: ghcr.io/apimgr/wordlist:latest
+    container_name: wordList-app
+    hostname: wordList
     pull_policy: always
-    restart: unless-stopped
+    restart: always
     environment:
-      MODE: production
-      TZ: UTC
-      PORT: "80"
-      CONFIG_DIR: /config/wordList
-      DATA_DIR: /data/wordList
+      PORT: 80
+      TZ: ${TZ:-America/New_York}
+      CACHE_URL: valkey://wordList-cache:6379
     ports:
-      - "172.17.0.1:64580:80"
+      - "172.17.0.1:${WORDLIST_PORT:-64580}:80"
     volumes:
-      - ./volumes/config:/config
-      - ./volumes/data:/data
+      - ./volumes/config:/config:z
+      - ./volumes/data:/data:z
     networks:
       - wordList
+    depends_on:
+      wordList-cache:
+        condition: service_healthy
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:80/api/v1/server/healthz"]
-      interval: 30s
+      test: ["CMD", "/usr/local/bin/wordList", "--status"]
+      interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 90s
+
+  wordList-cache:
+    image: valkey/valkey:alpine
+    pull_policy: always
+    container_name: wordList-cache
+    restart: always
+    logging: *default-logging
+    volumes:
+      - ./volumes/data/db/valkey:/data:z
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - wordList
 
 networks:
   wordList:
     name: wordList
+    external: false

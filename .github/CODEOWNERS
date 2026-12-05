@@ -1,0 +1,16 @@
+* @apimgr
+.github/ @apimgr
+.github/workflows/ @apimgr
+docker/ @apimgr
+src/client/ @apimgr
+src/config/ @apimgr
+src/database/ @apimgr
+src/main.go @apimgr
+src/paths/ @apimgr
+src/privilege/ @apimgr
+src/server/tokens_api.go @apimgr
+src/server/mcp.go @apimgr
+src/service/ @apimgr
+src/ssl/ @apimgr
+src/words/ @apimgr
+renovate.json @apimgr

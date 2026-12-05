@@ -1,0 +1,18 @@
+{{define "page.generate"}}
+{{if eq .FormKind "generate"}}
+      <section class="section-card" aria-labelledby="generate-form-heading">
+        <h2 id="generate-form-heading">{{t .Lang "generate.title"}}</h2>
+        {{template "page.generate.form" .}}
+        {{if .Passphrase}}<div class="result-card"><h3>{{t .Lang "generate.result"}}</h3><div class="code-block"><code class="code-content copy-value">{{.Passphrase}}</code>{{if not .TextBrowser}}<button class="copy-btn" type="button" data-js-copy data-copied-label="{{t .Lang "common.copied"}}" aria-label="{{t .Lang "common.copy"}}"><span class="copy-icon" aria-hidden="true">📋</span><span class="copy-text" aria-live="polite">{{t .Lang "common.copy"}}</span></button>{{end}}</div><p>{{number .Entropy 1 .Lang}} {{t .Lang "generate.entropy_unit"}} · {{.WordCount}} {{t .Lang "generate.word_count"}}</p></div>{{end}}
+      </section>
+      {{end}}
+{{end}}
+{{define "page.generate.form"}}
+<form method="post" action="{{path $.BaseURL "/generate"}}"{{if .Error}} aria-describedby="page-error"{{end}}>
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <div class="form-group"><label class="form-group-label" for="word-count">{{t .Lang "generate.word_count"}}</label><input class="input" id="word-count" name="count" type="number" min="1" max="20" value="{{.WordCount}}" required></div>
+  <div class="form-group"><label class="form-group-label" for="separator">{{t .Lang "generate.separator"}}</label><input class="input" id="separator" name="separator" maxlength="8" value="{{.Separator}}"></div>
+  <div class="form-group"><label class="form-group-label"><input name="capitalize" type="checkbox" value="true"{{if .Capitalize}} checked{{end}}> {{t .Lang "generate.capitalize"}}</label></div>
+  <button class="btn btn-primary" type="submit">{{t .Lang "common.generate"}}</button>
+</form>
+{{end}}

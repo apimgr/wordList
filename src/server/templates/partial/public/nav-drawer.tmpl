@@ -1,0 +1,7 @@
+{{define "partial.public.nav-drawer"}}
+    <nav class="nav-panel" id="nav-panel" aria-label="{{t .Lang "common.navigation"}}">
+      <label for="nav-toggle" class="nav-close" aria-label="{{t .Lang "common.close_navigation"}}">×</label>
+      {{template "partial.public.nav" .}}
+    </nav>
+    <label for="nav-toggle" class="nav-overlay" aria-hidden="true"></label>
+{{end}}

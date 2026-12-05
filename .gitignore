@@ -1,5 +1,4 @@
 # gitignore created on 09/23/25 at 07:36
-# Disable reminder in prompt
 ignoredirmessage
 
 # OS generated files
@@ -95,6 +94,14 @@ $RECYCLE.BIN/
 
 # ignore .installed files
 **/.installed
+
+# Build and documentation output
+/wordList
+/binaries/
+/releases/
+/site/
+/docs/site/
+.cache/
 
 # ignore work in progress files
 **/*.rewrite.sh
@@ -206,4 +213,9 @@ dist
 # SvelteKit build / generate output
 .svelte-kit
 
-
+# Build and documentation output
+/binaries/
+/releases/
+/site/
+/docs/site/
+.cache/

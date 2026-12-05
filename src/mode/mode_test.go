@@ -2,21 +2,29 @@ package mode
 
 import (
 	"errors"
-	"os"
 	"strings"
 	"testing"
 )
 
+func setTestAppMode(t *testing.T, value string) {
+	t.Helper()
+	if err := SetAppMode(value); err != nil {
+		t.Fatalf("SetAppMode(%q) error = %v", value, err)
+	}
+}
+
 func TestParseMode(t *testing.T) {
 	tests := []struct {
 		in      string
-		want    Mode
+		want    AppMode
 		wantErr bool
 	}{
 		{"dev", Development, false},
+		{"devel", Development, false},
 		{"development", Development, false},
 		{"prod", Production, false},
 		{"production", Production, false},
+		{"debug", Debug, false},
 		{"bogus", "", true},
 	}
 
@@ -32,28 +40,28 @@ func TestParseMode(t *testing.T) {
 }
 
 func TestSetAndGet(t *testing.T) {
-	if err := Set("development"); err != nil {
-		t.Fatalf("Set() error = %v", err)
+	if err := SetAppMode("development"); err != nil {
+		t.Fatalf("SetAppMode() error = %v", err)
 	}
-	if Get() != Development {
-		t.Errorf("Get() = %v, want %v", Get(), Development)
+	if GetAppMode() != Development {
+		t.Errorf("GetAppMode() = %v, want %v", GetAppMode(), Development)
 	}
-	if !IsDevelopment() {
-		t.Error("IsDevelopment() = false, want true")
+	if !IsAppModeDev() {
+		t.Error("IsAppModeDev() = false, want true")
 	}
-	if IsProduction() {
-		t.Error("IsProduction() = true, want false")
-	}
-
-	if err := Set("production"); err != nil {
-		t.Fatalf("Set() error = %v", err)
-	}
-	if !IsProduction() {
-		t.Error("IsProduction() = false, want true")
+	if IsAppModeProd() {
+		t.Error("IsAppModeProd() = true, want false")
 	}
 
-	if err := Set("invalid"); err == nil {
-		t.Error("Set(\"invalid\") expected error, got nil")
+	if err := SetAppMode("production"); err != nil {
+		t.Fatalf("SetAppMode() error = %v", err)
+	}
+	if !IsAppModeProd() {
+		t.Error("IsAppModeProd() = false, want true")
+	}
+
+	if err := SetAppMode("invalid"); err == nil {
+		t.Error("SetAppMode(\"invalid\") expected error, got nil")
 	}
 }
 
@@ -62,31 +70,30 @@ func TestInitialize(t *testing.T) {
 	if err := Initialize("development"); err != nil {
 		t.Fatalf("Initialize() error = %v", err)
 	}
-	if Get() != Development {
-		t.Errorf("Get() = %v, want %v", Get(), Development)
+	if GetAppMode() != Development {
+		t.Errorf("GetAppMode() = %v, want %v", GetAppMode(), Development)
 	}
 
 	// Env var used when CLI flag empty
-	os.Setenv("MODE", "production")
-	defer os.Unsetenv("MODE")
+	t.Setenv("MODE", "production")
 	if err := Initialize(""); err != nil {
 		t.Fatalf("Initialize() error = %v", err)
 	}
-	if Get() != Production {
-		t.Errorf("Get() = %v, want %v", Get(), Production)
+	if GetAppMode() != Production {
+		t.Errorf("GetAppMode() = %v, want %v", GetAppMode(), Production)
 	}
 
 	// Default when nothing set
-	os.Unsetenv("MODE")
+	t.Setenv("MODE", "")
 	if err := Initialize(""); err != nil {
 		t.Fatalf("Initialize() error = %v", err)
 	}
-	if Get() != Production {
-		t.Errorf("Get() = %v, want %v", Get(), Production)
+	if GetAppMode() != Production {
+		t.Errorf("GetAppMode() = %v, want %v", GetAppMode(), Production)
 	}
 
 	// Invalid env var propagates error
-	os.Setenv("MODE", "nonsense")
+	t.Setenv("MODE", "nonsense")
 	if err := Initialize(""); err == nil {
 		t.Error("Initialize() expected error for invalid MODE env var")
 	}
@@ -97,14 +104,14 @@ func TestGetErrorDetail(t *testing.T) {
 		t.Errorf("GetErrorDetail(nil) = %q, want empty", got)
 	}
 
-	Set("production")
+	setTestAppMode(t, "production")
 	err := errors.New("boom")
 	got := GetErrorDetail(err)
 	if got != "An internal error occurred. Please try again later." {
 		t.Errorf("GetErrorDetail() in production = %q", got)
 	}
 
-	Set("development")
+	setTestAppMode(t, "development")
 	got = GetErrorDetail(err)
 	if !strings.Contains(got, "boom") || !strings.Contains(got, "Stack trace") {
 		t.Errorf("GetErrorDetail() in development missing detail: %q", got)
@@ -112,24 +119,44 @@ func TestGetErrorDetail(t *testing.T) {
 }
 
 func TestShouldShowDebugEndpoints(t *testing.T) {
-	Set("development")
-	if !ShouldShowDebugEndpoints() {
-		t.Error("expected true in development")
+	setTestAppMode(t, "development")
+	if ShouldShowDebugEndpoints() {
+		t.Error("debug endpoints must be disabled in development")
 	}
-	Set("production")
+	setTestAppMode(t, "production")
 	if ShouldShowDebugEndpoints() {
 		t.Error("expected false in production")
+	}
+	if err := InitializeWithConfig("debug", "", false, false); err != nil {
+		t.Fatal(err)
+	}
+	if !ShouldShowDebugEndpoints() {
+		t.Error("debug mode should enable debug endpoints by default")
+	}
+	t.Setenv("DEBUG", "false")
+	if err := InitializeWithConfig("debug", "", false, false); err != nil {
+		t.Fatal(err)
+	}
+	if ShouldShowDebugEndpoints() {
+		t.Error("DEBUG=false must disable debug endpoints in debug mode")
+	}
+	t.Setenv("DEBUG", "")
+	if err := InitializeWithConfig("production", "", false, true); err != nil {
+		t.Fatal(err)
+	}
+	if ShouldShowDebugEndpoints() {
+		t.Error("explicit --debug=false must take precedence")
 	}
 }
 
 func TestGetCacheHeaders(t *testing.T) {
-	Set("development")
+	setTestAppMode(t, "development")
 	h := GetCacheHeaders()
 	if h["Cache-Control"] != "no-cache, no-store, must-revalidate" {
 		t.Errorf("dev Cache-Control = %q", h["Cache-Control"])
 	}
 
-	Set("production")
+	setTestAppMode(t, "production")
 	h = GetCacheHeaders()
 	if h["Cache-Control"] != "public, max-age=31536000, immutable" {
 		t.Errorf("prod Cache-Control = %q", h["Cache-Control"])
@@ -137,53 +164,71 @@ func TestGetCacheHeaders(t *testing.T) {
 }
 
 func TestGetLogLevel(t *testing.T) {
-	Set("development")
+	setTestAppMode(t, "development")
 	if GetLogLevel() != "debug" {
 		t.Errorf("GetLogLevel() = %q, want debug", GetLogLevel())
 	}
-	Set("production")
+	setTestAppMode(t, "production")
 	if GetLogLevel() != "info" {
 		t.Errorf("GetLogLevel() = %q, want info", GetLogLevel())
 	}
 }
 
 func TestShouldCacheTemplatesAndStaticFiles(t *testing.T) {
-	Set("production")
+	setTestAppMode(t, "production")
 	if !ShouldCacheTemplates() || !ShouldCacheStaticFiles() {
 		t.Error("expected caching enabled in production")
 	}
-	Set("development")
+	setTestAppMode(t, "development")
 	if ShouldCacheTemplates() || ShouldCacheStaticFiles() {
 		t.Error("expected caching disabled in development")
 	}
 }
 
 func TestShouldEnableAutoReloadAndProfiling(t *testing.T) {
-	Set("development")
+	setTestAppMode(t, "development")
 	if !ShouldEnableAutoReload() || !ShouldEnableProfiling() {
 		t.Error("expected auto-reload and profiling enabled in development")
 	}
-	Set("production")
+	setTestAppMode(t, "production")
 	if ShouldEnableAutoReload() || ShouldEnableProfiling() {
 		t.Error("expected auto-reload and profiling disabled in production")
 	}
 }
 
 func TestGetPanicRecoveryDetail(t *testing.T) {
-	Set("production")
+	setTestAppMode(t, "production")
 	if got := GetPanicRecoveryDetail("boom"); got != "Internal Server Error" {
 		t.Errorf("GetPanicRecoveryDetail() production = %q", got)
 	}
 
-	Set("development")
+	setTestAppMode(t, "development")
 	got := GetPanicRecoveryDetail("boom")
 	if !strings.Contains(got, "boom") || !strings.Contains(got, "Stack trace") {
 		t.Errorf("GetPanicRecoveryDetail() development missing detail: %q", got)
 	}
 }
 
-func TestModeString(t *testing.T) {
+func TestAppModeString(t *testing.T) {
 	if Development.String() != "development" {
 		t.Errorf("String() = %q", Development.String())
 	}
+}
+
+func TestDebugLoggingSettingsRequireDebugAndHonorConfig(t *testing.T) {
+	t.Cleanup(func() { ConfigureDebugLogging(true, true) })
+	if err := InitializeWithConfig("production", "", true, true); err != nil {
+		t.Fatal(err)
+	}
+	ConfigureDebugLogging(false, true)
+	if DebugQueriesEnabled() || !DebugCacheEnabled() {
+		t.Fatal("debug logging settings did not honor the configured query/cache switches")
+	}
+	if err := InitializeWithConfig("production", "", false, true); err != nil {
+		t.Fatal(err)
+	}
+	if DebugQueriesEnabled() || DebugCacheEnabled() {
+		t.Fatal("debug logging remained enabled after the debug flag was disabled")
+	}
+	ConfigureDebugLogging(true, true)
 }

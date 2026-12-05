@@ -1,0 +1,5 @@
+{{define "partial.public.nav"}}
+        <a class="nav-link" href="{{path $.BaseURL "/"}}"{{if eq .Current "/"}} aria-current="page"{{end}}>{{t .Lang "common.home"}}</a>
+        <a class="nav-link" href="{{path $.BaseURL "/generate"}}"{{if eq .Current "/generate"}} aria-current="page"{{end}}>{{t .Lang "common.generate"}}</a>
+        <a class="nav-link" href="{{path $.BaseURL "/search"}}"{{if eq .Current "/search"}} aria-current="page"{{end}}>{{t .Lang "common.search"}}</a>
+{{end}}

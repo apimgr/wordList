@@ -1,0 +1,12 @@
+Subject: Maintenance Mode Entered - {app_name}
+---
+MAINTENANCE MODE ENTERED
+
+From: {app_name} ({fqdn})
+Time: {timestamp}
+
+The server entered read-only maintenance mode because {reason}. Self-healing retries are in progress.
+Health details: {health_url}
+
+{app_name}
+{app_url}

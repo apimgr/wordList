@@ -1,0 +1,54 @@
+{{define "page.content"}}
+<main id="main-content" tabindex="-1" class="site-main{{if eq .CurrentPath "/"}} page-home{{end}}">
+  <div class="container container-md{{if eq .CurrentPath "/"}} stack{{end}}">
+    {{if .HealthPage}}{{.HealthContent}}{{else}}
+      <header class="page-header{{if eq .CurrentPath "/"}} text-center{{end}}">
+        {{if .Breadcrumb}}<nav class="breadcrumb" aria-label="{{t .Lang "common.breadcrumb"}}"><a href="{{path $.BaseURL .BreadcrumbPath}}">{{.Breadcrumb}}</a></nav>{{end}}
+        <h1 class="page-title" tabindex="-1">{{.Title}}</h1>
+        <p class="page-lead">{{.Lead}}</p>
+        {{if and (eq .CurrentPath "/") .HomepageActions}}<div class="cluster">{{range .HomepageActions}}<a class="btn {{if .Primary}}btn-primary{{else}}btn-secondary{{end}} btn-lg" href="{{path $.BaseURL .URL}}">{{.Label}}</a>{{end}}</div>{{end}}
+      </header>
+      {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+      {{if .ConsentRequired}}<p class="alert alert-success" role="status">{{t .Lang "page.preferences_consent_required"}} <a href="{{path $.BaseURL "/server/preferences#cookie-preferences"}}">{{t .Lang "common.preferences"}}</a></p>{{end}}
+      {{if .Error}}<p id="page-error" class="alert alert-error" role="alert" aria-live="assertive">{{.Error}}</p>{{end}}
+      {{if eq .CurrentPath "/server/help"}}<section class="section-card install-card" id="install" aria-labelledby="install-heading">
+        <h2 id="install-heading">{{t .Lang "pwa.install_title"}}</h2>
+        <p>{{t .Lang "pwa.install_description"}}</p>
+        <ul><li>{{t .Lang "pwa.install_reason_window"}}</li><li>{{t .Lang "pwa.install_reason_icon"}}</li><li>{{t .Lang "pwa.install_reason_speed"}}</li><li>{{t .Lang "pwa.install_reason_offline"}}</li></ul>
+        <p>{{t .Lang "pwa.install_limits"}}</p>
+        <h3>{{t .Lang "pwa.install_how"}}</h3>
+        <ul class="install-steps">
+          <li>{{t .Lang "pwa.install_chrome_edge"}}</li>
+          <li>{{t .Lang "pwa.install_ios"}}</li>
+          <li>{{t .Lang "pwa.install_macos"}}</li>
+          <li>{{t .Lang "pwa.install_firefox_android"}}</li>
+          <li>{{t .Lang "pwa.install_firefox_desktop"}}</li>
+        </ul>
+        <button type="button" class="btn btn-primary" data-install-action hidden>{{t .Lang "pwa.install_button"}}</button>
+      </section>{{end}}
+      {{if eq .FormKind "contact"}}{{template "page.contact" .}}{{end}}
+      {{range .Cards}}
+      <section class="section-card{{if eq $.CurrentPath "/"}} stack{{end}}"{{if eq $.CurrentPath "/"}} id="{{.ID}}" aria-labelledby="{{.TitleID}}"{{else}} aria-labelledby="{{.ID}}"{{end}}>
+        <h2 id="{{if eq $.CurrentPath "/"}}{{.TitleID}}{{else}}{{.ID}}{{end}}">{{.Title}}</h2>
+        {{if or .Body (eq $.CurrentPath "/")}}<p{{if eq $.CurrentPath "/"}} class="text-muted"{{end}}>{{.Body}}</p>{{end}}
+        {{if .Content}}<div class="markdown-content">{{.Content}}</div>{{end}}
+        {{if .List}}<ul>{{range .List}}<li>{{.}}</li>{{end}}</ul>{{end}}
+        {{if .Links}}<ul class="hub-list{{if eq $.CurrentPath "/"}} grid{{end}}">{{range .Links}}<li class="hub-item"><a{{if .ID}} id="{{.ID}}"{{end}} class="hub-link" href="{{path $.BaseURL .URL}}"><span class="hub-title">{{.Title}}</span><span class="hub-desc">{{.Description}}</span></a></li>{{end}}</ul>{{end}}
+        {{if eq .Component "Passphrase generator"}}{{template "page.generate.form" $}}{{end}}
+      </section>
+      {{end}}
+      {{template "page.mcp" .}}
+      {{template "page.generate" .}}
+      {{template "page.search" .}}
+      {{template "page.privacy" .}}
+      {{if ne .FormKind "contact"}}{{template "page.contact" .}}{{end}}
+      {{template "page.preferences" .}}
+      {{template "page.tokens" .}}
+      {{template "page.sync" .}}
+      {{template "page.swagger" .}}
+      {{template "page.graphql" .}}
+      {{template "page.error" .}}
+    {{end}}
+  </div>
+</main>
+{{end}}

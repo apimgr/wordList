@@ -2,17 +2,15 @@ package words
 
 import (
 	"crypto/rand"
-	"embed"
 	"encoding/json"
 	"fmt"
 	"math"
 	"math/big"
 	"sort"
 	"strings"
-)
 
-//go:embed data/words.json
-var embeddedWords embed.FS
+	"github.com/apimgr/wordList/src/data"
+)
 
 type WordData struct {
 	Words []string `json:"words"`
@@ -24,13 +22,13 @@ var wordDice map[string]string
 
 // Load loads the word list from embedded data
 func Load() error {
-	data, err := embeddedWords.ReadFile("data/words.json")
+	wordData, err := data.ReadFile("words.json")
 	if err != nil {
 		return err
 	}
 
 	var wd WordData
-	if err := json.Unmarshal(data, &wd); err != nil {
+	if err := json.Unmarshal(wordData, &wd); err != nil {
 		return err
 	}
 
@@ -115,23 +113,32 @@ func Random(n int) []string {
 
 // RandomSecure returns n words using crypto/rand with replacement.
 func RandomSecure(n int) ([]string, error) {
+	return randomSecureFrom(n, wordList, true)
+}
+
+// RandomSecureFrom selects words with the operating-system CSPRNG from the supplied public word pool.
+func RandomSecureFrom(n int, pool []string) ([]string, error) {
+	return randomSecureFrom(n, pool, false)
+}
+
+func randomSecureFrom(n int, pool []string, capToPool bool) ([]string, error) {
 	if n <= 0 {
 		n = 1
 	}
-	if len(wordList) == 0 {
+	if len(pool) == 0 {
 		return nil, fmt.Errorf("word list is not loaded")
 	}
-	if n > len(wordList) {
-		n = len(wordList)
+	if capToPool && n > len(pool) {
+		n = len(pool)
 	}
 	result := make([]string, n)
-	max := big.NewInt(int64(len(wordList)))
+	max := big.NewInt(int64(len(pool)))
 	for i := range result {
 		index, err := rand.Int(rand.Reader, max)
 		if err != nil {
 			return nil, fmt.Errorf("read secure random word index: %w", err)
 		}
-		result[i] = wordList[index.Int64()]
+		result[i] = pool[index.Int64()]
 	}
 	return result, nil
 }
@@ -147,13 +154,18 @@ func Passphrase(n int, separator string, capitalize bool) string {
 
 // PassphraseSecure generates a passphrase and reports CSPRNG failures to its caller.
 func PassphraseSecure(n int, separator string, capitalize bool) (string, error) {
+	return PassphraseSecureFrom(n, separator, capitalize, wordList)
+}
+
+// PassphraseSecureFrom generates a passphrase using only the supplied public word pool.
+func PassphraseSecureFrom(n int, separator string, capitalize bool, pool []string) (string, error) {
 	if n <= 0 {
 		n = 6
 	}
 	if n > 20 {
 		return "", fmt.Errorf("passphrase word count %d exceeds maximum 20", n)
 	}
-	selected, err := RandomSecure(n)
+	selected, err := RandomSecureFrom(n, pool)
 	if err != nil {
 		return "", err
 	}
@@ -167,10 +179,15 @@ func PassphraseSecure(n int, separator string, capitalize bool) (string, error) 
 
 // EntropyBits reports the theoretical entropy of independent selections from the loaded list.
 func EntropyBits(n int) float64 {
-	if n <= 0 || len(wordList) == 0 {
+	return EntropyBitsFor(n, len(wordList))
+}
+
+// EntropyBitsFor reports theoretical entropy for a selection pool of population size.
+func EntropyBitsFor(n, population int) float64 {
+	if n <= 0 || population <= 0 {
 		return 0
 	}
-	return float64(n) * math.Log2(float64(len(wordList)))
+	return float64(n) * math.Log2(float64(population))
 }
 
 // Search returns words matching a prefix
@@ -233,13 +250,18 @@ func ByLength(length int) []string {
 
 // Stats returns statistics about the word list
 func Stats() map[string]interface{} {
+	return StatsFor(wordList)
+}
+
+// StatsFor returns statistics for a supplied public word pool.
+func StatsFor(values []string) map[string]interface{} {
 	letterCounts := make(map[string]int)
 	lengthCounts := make(map[int]int)
 	minLen := 999
 	maxLen := 0
 	totalLen := 0
 
-	for _, w := range wordList {
+	for _, w := range values {
 		if len(w) > 0 {
 			letter := strings.ToLower(w[:1])
 			letterCounts[letter]++
@@ -257,7 +279,12 @@ func Stats() map[string]interface{} {
 		totalLen += length
 	}
 
-	avgLen := float64(totalLen) / float64(len(wordList))
+	avgLen := 0.0
+	if len(values) > 0 {
+		avgLen = float64(totalLen) / float64(len(values))
+	} else {
+		minLen = 0
+	}
 
 	// Find most common letter
 	mostCommonLetter := ""
@@ -280,7 +307,7 @@ func Stats() map[string]interface{} {
 	}
 
 	return map[string]interface{}{
-		"total_words":        len(wordList),
+		"total_words":        len(values),
 		"min_length":         minLen,
 		"max_length":         maxLen,
 		"average_length":     avgLen,
@@ -293,10 +320,15 @@ func Stats() map[string]interface{} {
 
 // Letters returns all unique starting letters
 func Letters() []string {
+	return LettersFor(wordList)
+}
+
+// LettersFor returns starting letters present in a supplied public word pool.
+func LettersFor(values []string) []string {
 	seen := make(map[string]bool)
 	var letters []string
 
-	for _, w := range wordList {
+	for _, w := range values {
 		if len(w) > 0 {
 			letter := strings.ToLower(w[:1])
 			if !seen[letter] {

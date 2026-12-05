@@ -1,0 +1,4700 @@
+{
+  "info": {
+    "description": "Public API for secure EFF Large Wordlist passphrase generation and lookups.",
+    "title": "WordList API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "getApiRoot",
+        "responses": {
+          "301": {
+            "description": "Redirects to the canonical API root at /api/v1"
+          }
+        },
+        "summary": "Redirect the trailing-slash API root to the canonical root",
+        "x-mcpEligible": true
+      }
+    },
+    "/api/autodiscover": {
+      "get": {
+        "description": "Unversioned discovery endpoint for clients that do not yet know the API version.",
+        "operationId": "getAutodiscover",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "api": {
+                          "properties": {
+                            "current_version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "current_version"
+                          ],
+                          "type": "object"
+                        },
+                        "cli_min_version": {
+                          "type": "string"
+                        },
+                        "cli_versions": {
+                          "additionalProperties": {
+                            "properties": {
+                              "sha256": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "sha256"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "object"
+                        },
+                        "i2p": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "onion": {
+                          "type": "string"
+                        },
+                        "urls": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "version",
+                        "api",
+                        "urls",
+                        "cli_versions",
+                        "cli_min_version"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "API version, public origins, and CLI release metadata"
+          }
+        },
+        "summary": "Discover API and CLI releases"
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
+    },
+    "/api/graphql": {
+      "get": {
+        "description": "GET accepts query, optional variables as a JSON object, and optional operationName. Only query operations are supported. Without query, the endpoint returns usage guidance.",
+        "operationId": "getApiGraphqlQuery",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variables",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "operationName",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "GraphQL query result or usage guidance"
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          }
+        },
+        "summary": "Execute a read-only GraphQL query over GET"
+      },
+      "post": {
+        "operationId": "postApiGraphql",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "query": {
+                    "maxLength": 4096,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "GraphQL response"
+          },
+          "400": {
+            "description": "Invalid request or unsupported field"
+          }
+        },
+        "summary": "Execute a GraphQL query"
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
+    },
+    "/api/healthz": {
+      "get": {
+        "operationId": "getApiHealthz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "build": {
+                          "properties": {
+                            "commit": {
+                              "type": "string"
+                            },
+                            "date": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "commit",
+                            "date"
+                          ],
+                          "type": "object"
+                        },
+                        "checks": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "features": {
+                          "properties": {
+                            "cache": {
+                              "properties": {
+                                "fallback": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "geoip": {
+                              "type": "string"
+                            },
+                            "i2p": {
+                              "type": "object"
+                            },
+                            "passphrase_generation": {
+                              "type": "boolean"
+                            },
+                            "tor": {
+                              "type": "object"
+                            },
+                            "word_list": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "tor",
+                            "i2p",
+                            "cache",
+                            "geoip",
+                            "passphrase_generation",
+                            "word_list"
+                          ],
+                          "type": "object"
+                        },
+                        "go_version": {
+                          "type": "string"
+                        },
+                        "maintenance": {
+                          "nullable": true,
+                          "properties": {
+                            "guidance": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "self_healing": {
+                              "properties": {
+                                "attempts": {
+                                  "type": "integer"
+                                },
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "exhausted": {
+                                  "type": "boolean"
+                                },
+                                "last_attempt": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "next_attempt": {
+                                  "nullable": true,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "exhausted",
+                                "attempts",
+                                "last_attempt",
+                                "next_attempt"
+                              ],
+                              "type": "object"
+                            },
+                            "since": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "reason",
+                            "message",
+                            "guidance",
+                            "since",
+                            "self_healing"
+                          ],
+                          "type": "object"
+                        },
+                        "mode": {
+                          "type": "string"
+                        },
+                        "pending_restart": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "properties": {
+                            "description": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "tagline": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "tagline",
+                            "description"
+                          ],
+                          "type": "object"
+                        },
+                        "restart_reason": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "stats": {
+                          "additionalProperties": {
+                            "type": "integer"
+                          },
+                          "properties": {
+                            "active_connections": {
+                              "type": "integer"
+                            },
+                            "requests_24h": {
+                              "type": "integer"
+                            },
+                            "requests_total": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "requests_total",
+                            "requests_24h",
+                            "active_connections"
+                          ],
+                          "type": "object"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "timestamp": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "uptime": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "project",
+                        "status",
+                        "version",
+                        "go_version",
+                        "build",
+                        "uptime",
+                        "mode",
+                        "timestamp",
+                        "features",
+                        "checks",
+                        "stats"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Service health status"
+          },
+          "503": {
+            "description": "A required core health check failed; the response reports unhealthy status and public-safe check values"
+          }
+        },
+        "summary": "Service health",
+        "x-mcpEligible": true
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
+    },
+    "/api/mcp": {
+      "post": {
+        "description": "Stateless Streamable HTTP endpoint for Model Context Protocol revision 2026-07-28. Requires an Authorization bearer token and MCP-Protocol-Version, Mcp-Method, and JSON-RPC _meta protocol-version headers. Token management operations are not exposed as tools.",
+        "operationId": "postApiMcp",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "MCP-Protocol-Version",
+            "required": true,
+            "schema": {
+              "enum": [
+                "2026-07-28"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Mcp-Method",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required for tools/call, resources/read, and prompts/get; must equal params.name or params.uri.",
+            "in": "header",
+            "name": "Mcp-Name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_meta": {
+                    "properties": {
+                      "io.modelcontextprotocol/protocolVersion": {
+                        "enum": [
+                          "2026-07-28"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "io.modelcontextprotocol/protocolVersion"
+                    ],
+                    "type": "object"
+                  },
+                  "id": {
+                    "nullable": true,
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "jsonrpc": {
+                    "enum": [
+                      "2.0"
+                    ],
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "jsonrpc",
+                  "method",
+                  "_meta"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC result"
+          },
+          "400": {
+            "description": "Invalid JSON-RPC request, header mismatch, or unsupported protocol version"
+          },
+          "401": {
+            "description": "A valid bearer token is required"
+          },
+          "403": {
+            "description": "Origin is not allowed"
+          },
+          "404": {
+            "description": "Unknown MCP method"
+          },
+          "405": {
+            "description": "POST only"
+          }
+        },
+        "summary": "Connect an authenticated MCP client"
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
+    },
+    "/api/swagger": {
+      "get": {
+        "operationId": "getApiSwagger",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "info": {
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "openapi": {
+                      "type": "string"
+                    },
+                    "paths": {
+                      "additionalProperties": {
+                        "type": "object"
+                      },
+                      "type": "object"
+                    },
+                    "servers": {
+                      "items": {
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "openapi",
+                    "info",
+                    "paths"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OpenAPI JSON"
+          }
+        },
+        "summary": "OpenAPI document"
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
+    },
+    "/api/v1": {
+      "get": {
+        "operationId": "getVersionedApiRoot",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "endpoints": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "service": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "word_count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "service",
+                        "version",
+                        "word_count",
+                        "endpoints"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Service name, version, word count, and endpoint list"
+          }
+        },
+        "summary": "Describe the versioned API"
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
+    },
+    "/api/v1/cli/binaries/{binary}": {
+      "get": {
+        "description": "Streams a binary whose release SHA-256 matches sha256.txt. Public by default; requires a valid bearer token when cli.binary_download.require_auth is enabled.",
+        "operationId": "getCLIBinary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "binary",
+            "required": true,
+            "schema": {
+              "pattern": "^wordList-cli-[a-z0-9]+-[a-z0-9_]+(\\.exe)?$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "CLI executable"
+          },
+          "401": {
+            "description": "A valid bearer token is required when downloads are protected"
+          },
+          "404": {
+            "description": "No verified binary is available for this platform"
+          }
+        },
+        "summary": "Download an operator-provisioned CLI binary"
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
+    },
+    "/count": {
+      "get": {
+        "operationId": "getCount",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Word count"
+          }
+        },
+        "summary": "Return the word count",
+        "x-mcpEligible": true
+      }
+    },
+    "/count.txt": {
+      "get": {
+        "operationId": "getCountTxt",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Word count"
+          }
+        },
+        "summary": "Return the word count as plain text",
+        "x-mcpEligible": true
+      }
+    },
+    "/dice/{code}": {
+      "get": {
+        "operationId": "getDiceByCode",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[1-6]{5}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "dice": {
+                          "type": "string"
+                        },
+                        "word": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "dice",
+                        "word"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Word for dice code"
+          },
+          "404": {
+            "description": "Unknown dice code"
+          }
+        },
+        "summary": "Look up a dice code",
+        "x-mcpEligible": true
+      }
+    },
+    "/dice/{code}.txt": {
+      "get": {
+        "operationId": "getDiceByCodeTxt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[1-6]{5}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Word for dice code"
+          },
+          "404": {
+            "description": "Unknown dice code"
+          }
+        },
+        "summary": "Return the word for a dice code as plain text",
+        "x-mcpEligible": true
+      }
+    },
+    "/homepage": {
+      "get": {
+        "operationId": "getHomepage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "description": {
+                          "default": "Generate secure, memorable passphrases from 7,776 words.",
+                          "type": "string"
+                        },
+                        "sections": {
+                          "items": {
+                            "properties": {
+                              "description": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                "type": "string"
+                              },
+                              "items": {
+                                "items": {
+                                  "properties": {
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "url": {
+                                      "description": "Same-origin absolute path or HTTPS URL",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "url",
+                                    "description"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "description",
+                              "items"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "title": {
+                          "default": "wordList",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "description",
+                        "sections"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The localized homepage model rendered at /"
+          }
+        },
+        "summary": "Get validated, localized homepage content",
+        "x-mcpEligible": true
+      }
+    },
+    "/lengths/{length}": {
+      "get": {
+        "operationId": "getLengthsByLength",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "length",
+            "required": true,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "length": {
+                          "type": "integer"
+                        },
+                        "words": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "length",
+                        "count",
+                        "words"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Matching words"
+          },
+          "400": {
+            "description": "Invalid length"
+          }
+        },
+        "summary": "List words with a specified length",
+        "x-mcpEligible": true
+      }
+    },
+    "/lengths/{length}.txt": {
+      "get": {
+        "operationId": "getLengthsByLengthTxt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "length",
+            "required": true,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Newline-separated matching words"
+          },
+          "400": {
+            "description": "Invalid length"
+          }
+        },
+        "summary": "Return words with a specified length as plain text",
+        "x-mcpEligible": true
+      }
+    },
+    "/letters": {
+      "get": {
+        "operationId": "getLetters",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "letters": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "letters",
+                        "count"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Available letters"
+          }
+        },
+        "summary": "List available starting letters",
+        "x-mcpEligible": true
+      }
+    },
+    "/letters/{letter}": {
+      "get": {
+        "operationId": "getLettersByLetter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z]$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "letter": {
+                          "type": "string"
+                        },
+                        "words": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "letter",
+                        "count",
+                        "words"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Matching words"
+          },
+          "400": {
+            "description": "Invalid letter"
+          }
+        },
+        "summary": "List words beginning with a letter",
+        "x-mcpEligible": true
+      }
+    },
+    "/letters/{letter}.txt": {
+      "get": {
+        "operationId": "getLettersByLetterTxt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z]$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Newline-separated matching words"
+          },
+          "400": {
+            "description": "Invalid letter"
+          }
+        },
+        "summary": "Return words beginning with a letter as plain text",
+        "x-mcpEligible": true
+      }
+    },
+    "/mcp": {
+      "post": {
+        "description": "Stateless Streamable HTTP endpoint for Model Context Protocol revision 2026-07-28. Requires an Authorization bearer token and MCP-Protocol-Version, Mcp-Method, and JSON-RPC _meta protocol-version headers. Token management operations are not exposed as tools.",
+        "operationId": "postRootMcp",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "MCP-Protocol-Version",
+            "required": true,
+            "schema": {
+              "enum": [
+                "2026-07-28"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Mcp-Method",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required for tools/call, resources/read, and prompts/get; must equal params.name or params.uri.",
+            "in": "header",
+            "name": "Mcp-Name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_meta": {
+                    "properties": {
+                      "io.modelcontextprotocol/protocolVersion": {
+                        "enum": [
+                          "2026-07-28"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "io.modelcontextprotocol/protocolVersion"
+                    ],
+                    "type": "object"
+                  },
+                  "id": {
+                    "nullable": true,
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "jsonrpc": {
+                    "enum": [
+                      "2.0"
+                    ],
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "jsonrpc",
+                  "method",
+                  "_meta"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC result"
+          },
+          "400": {
+            "description": "Invalid JSON-RPC request, header mismatch, or unsupported protocol version"
+          },
+          "401": {
+            "description": "A valid bearer token is required"
+          },
+          "403": {
+            "description": "Origin is not allowed"
+          },
+          "404": {
+            "description": "Unknown MCP method"
+          },
+          "405": {
+            "description": "POST only"
+          }
+        },
+        "summary": "Connect an authenticated MCP client"
+      },
+      "servers": [
+        {
+          "url": "/"
+        }
+      ]
+    },
+    "/passphrase": {
+      "get": {
+        "operationId": "getPassphrase",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "count",
+            "schema": {
+              "default": 6,
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "separator",
+            "schema": {
+              "default": "-",
+              "maxLength": 8,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "capitalize",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "capitalized": {
+                          "type": "boolean"
+                        },
+                        "entropy_bits": {
+                          "type": "number"
+                        },
+                        "passphrase": {
+                          "type": "string"
+                        },
+                        "separator": {
+                          "type": "string"
+                        },
+                        "word_count": {
+                          "type": "integer"
+                        },
+                        "words": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "passphrase",
+                        "entropy_bits",
+                        "words",
+                        "word_count",
+                        "separator",
+                        "capitalized"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Generated passphrase, component words, and entropy"
+          },
+          "400": {
+            "description": "Invalid parameters"
+          }
+        },
+        "summary": "Generate a secure passphrase"
+      }
+    },
+    "/passphrase.txt": {
+      "get": {
+        "operationId": "getPassphraseTxt",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "separator",
+            "schema": {
+              "default": "-",
+              "maxLength": 8,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "capitalize",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Generated passphrase as plain text"
+          },
+          "400": {
+            "description": "Invalid parameters"
+          }
+        },
+        "summary": "Generate a six-word passphrase as plain text"
+      }
+    },
+    "/passphrase/{count}": {
+      "get": {
+        "operationId": "getPassphraseByCount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "count",
+            "required": true,
+            "schema": {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "separator",
+            "schema": {
+              "default": "-",
+              "maxLength": 8,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "capitalize",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "capitalized": {
+                          "type": "boolean"
+                        },
+                        "entropy_bits": {
+                          "type": "number"
+                        },
+                        "passphrase": {
+                          "type": "string"
+                        },
+                        "separator": {
+                          "type": "string"
+                        },
+                        "word_count": {
+                          "type": "integer"
+                        },
+                        "words": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "passphrase",
+                        "entropy_bits",
+                        "words",
+                        "word_count",
+                        "separator",
+                        "capitalized"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Generated passphrase, component words, and entropy"
+          },
+          "400": {
+            "description": "Invalid parameters"
+          }
+        },
+        "summary": "Generate a passphrase with a specified number of words"
+      }
+    },
+    "/passphrase/{count}.txt": {
+      "get": {
+        "operationId": "getPassphraseByCountTxt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "count",
+            "required": true,
+            "schema": {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "separator",
+            "schema": {
+              "default": "-",
+              "maxLength": 8,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "capitalize",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Generated passphrase as plain text"
+          },
+          "400": {
+            "description": "Invalid parameters"
+          }
+        },
+        "summary": "Generate a passphrase with a specified word count as plain text"
+      }
+    },
+    "/random": {
+      "get": {
+        "operationId": "getRandom",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "count",
+            "schema": {
+              "default": 6,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "words": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "words"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Random word list"
+          },
+          "400": {
+            "description": "Invalid count"
+          }
+        },
+        "summary": "Select random words",
+        "x-mcpEligible": true
+      }
+    },
+    "/random.txt": {
+      "get": {
+        "operationId": "getRandomTxt",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Newline-separated random words"
+          }
+        },
+        "summary": "Select six random words as plain text",
+        "x-mcpEligible": true
+      }
+    },
+    "/random/{count}": {
+      "get": {
+        "operationId": "getRandomByCount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "count",
+            "required": true,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "words": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "words"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Random word list"
+          },
+          "400": {
+            "description": "Invalid count"
+          }
+        },
+        "summary": "Select a specified number of random words",
+        "x-mcpEligible": true
+      }
+    },
+    "/random/{count}.txt": {
+      "get": {
+        "operationId": "getRandomByCountTxt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "count",
+            "required": true,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Newline-separated random words"
+          },
+          "400": {
+            "description": "Invalid count"
+          }
+        },
+        "summary": "Select random words as plain text",
+        "x-mcpEligible": true
+      }
+    },
+    "/search/{query}": {
+      "get": {
+        "operationId": "getSearchByQuery",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "default": "prefix",
+              "enum": [
+                "prefix",
+                "contains"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "limited": {
+                          "type": "boolean"
+                        },
+                        "mode": {
+                          "type": "string"
+                        },
+                        "query": {
+                          "type": "string"
+                        },
+                        "words": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "query",
+                        "mode",
+                        "count",
+                        "words",
+                        "limited"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Matching words and search metadata"
+          },
+          "400": {
+            "description": "Invalid search parameters"
+          }
+        },
+        "summary": "Search words by prefix or substring",
+        "x-mcpEligible": true
+      }
+    },
+    "/search/{query}.txt": {
+      "get": {
+        "operationId": "getSearchByQueryTxt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "default": "prefix",
+              "enum": [
+                "prefix",
+                "contains"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Newline-separated matching words"
+          },
+          "400": {
+            "description": "Invalid search parameters"
+          }
+        },
+        "summary": "Return matching words as plain text",
+        "x-mcpEligible": true
+      }
+    },
+    "/server/about": {
+      "get": {
+        "operationId": "getServerAbout",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "content": {
+                          "type": "string"
+                        },
+                        "format": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "content",
+                        "format"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "About page content"
+          }
+        },
+        "summary": "About WordList",
+        "x-mcpEligible": true
+      }
+    },
+    "/server/auth/check": {
+      "get": {
+        "description": "Machine-only endpoint. Validates operator and owner tokens without echoing the credential. Failed credentials share per-IP, existing-token-prefix, and server-wide sliding-window budgets; valid tokens are not blocked by the prefix or global budgets.",
+        "operationId": "checkServerAuth",
+        "parameters": [
+          {
+            "example": "Bearer token",
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "operator",
+                            "owner"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Valid token kind: operator or owner"
+          },
+          "401": {
+            "description": "Missing, invalid, revoked, or expired token"
+          },
+          "429": {
+            "description": "Authentication failure budget exceeded; Retry-After is set"
+          }
+        },
+        "summary": "Check a bearer token"
+      }
+    },
+    "/server/contact": {
+      "get": {
+        "description": "Returns type-specific field descriptors, a fresh single-use form token, and a fresh simple CAPTCHA challenge. Include a valid security_id query value to offer security-report mode.",
+        "operationId": "getServerContact",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "security_id",
+            "required": false,
+            "schema": {
+              "maxLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "abuse_email": {
+                          "type": "string"
+                        },
+                        "captcha": {
+                          "properties": {
+                            "captcha_id": {
+                              "type": "string"
+                            },
+                            "provider": {
+                              "enum": [
+                                "simple"
+                              ],
+                              "type": "string"
+                            },
+                            "question": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "captcha_id",
+                            "question"
+                          ],
+                          "type": "object"
+                        },
+                        "fields": {
+                          "items": {
+                            "properties": {
+                              "max_length": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "max_length_when": {
+                                "nullable": true,
+                                "type": "array"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "required_when": {
+                                "nullable": true,
+                                "type": "object"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "values": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "type",
+                              "required",
+                              "max_length"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "form_token": {
+                          "type": "string"
+                        },
+                        "security_url": {
+                          "type": "string"
+                        },
+                        "types": {
+                          "items": {
+                            "enum": [
+                              "abuse",
+                              "dmca",
+                              "privacy",
+                              "security"
+                            ],
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "types",
+                        "fields",
+                        "captcha",
+                        "form_token",
+                        "security_url",
+                        "abuse_email"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Contact form metadata and anti-spam challenge"
+          },
+          "503": {
+            "description": "Contact form storage is unavailable"
+          }
+        },
+        "summary": "Describe the contact form and issue anti-spam tokens"
+      },
+      "post": {
+        "description": "POST JSON with the fields described by GET. The first call uses step=submit (the default), a valid form_token, and exactly one CAPTCHA proof; it returns a review_token without delivery. After confirm_after_seconds, repeat the business fields with step=confirm, review_token, and confirmed=true. A confirmed security report is encrypted and stored and returns its tracking_id even when SMTP is unavailable. When SMTP is ready, the maintainer notification contains only encrypted report content and the researcher receives a content-free status link. Other report types return 503 until delivery is configured. The website honeypot field is omitted from the JSON API.",
+        "operationId": "postServerContact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "accuracy": {
+                    "type": "boolean"
+                  },
+                  "app_version": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "captcha_answer": {
+                    "type": "string"
+                  },
+                  "captcha_id": {
+                    "type": "string"
+                  },
+                  "commit_hash": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "component": {
+                    "maxLength": 255,
+                    "type": "string"
+                  },
+                  "confirmed": {
+                    "type": "boolean"
+                  },
+                  "coordinated_disclosure": {
+                    "type": "boolean"
+                  },
+                  "copyrighted_work": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "credit_handle": {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "credit_preference": {
+                    "enum": [
+                      "name",
+                      "handle",
+                      "no",
+                      "anon"
+                    ],
+                    "type": "string"
+                  },
+                  "cve_requested": {
+                    "type": "boolean"
+                  },
+                  "email": {
+                    "format": "email",
+                    "maxLength": 254,
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "maxLength": 2048,
+                    "type": "string"
+                  },
+                  "form_token": {
+                    "type": "string"
+                  },
+                  "good_faith": {
+                    "type": "boolean"
+                  },
+                  "impact": {
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "message": {
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "reported_url": {
+                    "maxLength": 2048,
+                    "type": "string"
+                  },
+                  "request_kind": {
+                    "type": "string"
+                  },
+                  "request_user_agent": {
+                    "maxLength": 512,
+                    "type": "string"
+                  },
+                  "researcher_gpg": {
+                    "maxLength": 16384,
+                    "type": "string"
+                  },
+                  "review_token": {
+                    "type": "string"
+                  },
+                  "security_id": {
+                    "maxLength": 16,
+                    "type": "string"
+                  },
+                  "severity": {
+                    "enum": [
+                      "critical",
+                      "high",
+                      "medium",
+                      "low",
+                      "informational"
+                    ],
+                    "type": "string"
+                  },
+                  "signature": {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "step": {
+                    "enum": [
+                      "submit",
+                      "confirm"
+                    ],
+                    "type": "string"
+                  },
+                  "steps": {
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "subject": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "suggested_fix": {
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "timeline_days": {
+                    "maximum": 365,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "type": "string"
+                  },
+                  "type": {
+                    "enum": [
+                      "abuse",
+                      "dmca",
+                      "privacy",
+                      "security"
+                    ],
+                    "type": "string"
+                  },
+                  "vulnerability_summary": {
+                    "maxLength": 200,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "email",
+                  "form_token"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "400": {
+              "description": "Invalid contact data, token, CAPTCHA, or confirmation"
+            },
+            "503": {
+              "description": "Report delivery or encrypted storage is unavailable"
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "confirm_after_seconds": {
+                          "type": "integer"
+                        },
+                        "form_token": {
+                          "type": "string"
+                        },
+                        "review": {
+                          "properties": {
+                            "email": {
+                              "type": "string"
+                            },
+                            "subject": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "review_token": {
+                          "type": "string"
+                        },
+                        "tracking_id": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Review step or accepted security report"
+          }
+        },
+        "summary": "Submit or confirm a contact report"
+      }
+    },
+    "/server/dpo": {
+      "get": {
+        "description": "The email is the configured DPO address, falling back to the general contact address. The administrator address is never exposed. The privacy URL is resolved for the current request.",
+        "operationId": "getServerDpo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "privacy_url": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "email",
+                        "privacy_url"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "DPO contact in the standard success envelope"
+          }
+        },
+        "summary": "Return configured data protection contact details",
+        "x-mcpEligible": true
+      }
+    },
+    "/server/graphql": {
+      "get": {
+        "description": "GET accepts query, optional variables as a JSON object, and optional operationName. Only query operations are supported. Without query, the endpoint returns usage guidance.",
+        "operationId": "getServerGraphqlQuery",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variables",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "operationName",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "GraphQL query result or usage guidance"
+          },
+          "400": {
+            "description": "Invalid query parameters"
+          }
+        },
+        "summary": "Execute a read-only GraphQL query over GET"
+      },
+      "post": {
+        "operationId": "postServerGraphql",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "query": {
+                    "maxLength": 4096,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "GraphQL response"
+          },
+          "400": {
+            "description": "Invalid request or unsupported field"
+          }
+        },
+        "summary": "Execute a GraphQL query"
+      }
+    },
+    "/server/healthz": {
+      "get": {
+        "operationId": "getServerHealthz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "build": {
+                          "properties": {
+                            "commit": {
+                              "type": "string"
+                            },
+                            "date": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "commit",
+                            "date"
+                          ],
+                          "type": "object"
+                        },
+                        "checks": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "features": {
+                          "properties": {
+                            "cache": {
+                              "properties": {
+                                "fallback": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "geoip": {
+                              "type": "string"
+                            },
+                            "i2p": {
+                              "type": "object"
+                            },
+                            "passphrase_generation": {
+                              "type": "boolean"
+                            },
+                            "tor": {
+                              "type": "object"
+                            },
+                            "word_list": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "tor",
+                            "i2p",
+                            "cache",
+                            "geoip",
+                            "passphrase_generation",
+                            "word_list"
+                          ],
+                          "type": "object"
+                        },
+                        "go_version": {
+                          "type": "string"
+                        },
+                        "maintenance": {
+                          "nullable": true,
+                          "properties": {
+                            "guidance": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "self_healing": {
+                              "properties": {
+                                "attempts": {
+                                  "type": "integer"
+                                },
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "exhausted": {
+                                  "type": "boolean"
+                                },
+                                "last_attempt": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "next_attempt": {
+                                  "nullable": true,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "exhausted",
+                                "attempts",
+                                "last_attempt",
+                                "next_attempt"
+                              ],
+                              "type": "object"
+                            },
+                            "since": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "reason",
+                            "message",
+                            "guidance",
+                            "since",
+                            "self_healing"
+                          ],
+                          "type": "object"
+                        },
+                        "mode": {
+                          "type": "string"
+                        },
+                        "pending_restart": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "properties": {
+                            "description": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "tagline": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "tagline",
+                            "description"
+                          ],
+                          "type": "object"
+                        },
+                        "restart_reason": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "stats": {
+                          "additionalProperties": {
+                            "type": "integer"
+                          },
+                          "properties": {
+                            "active_connections": {
+                              "type": "integer"
+                            },
+                            "requests_24h": {
+                              "type": "integer"
+                            },
+                            "requests_total": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "requests_total",
+                            "requests_24h",
+                            "active_connections"
+                          ],
+                          "type": "object"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "timestamp": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "uptime": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "project",
+                        "status",
+                        "version",
+                        "go_version",
+                        "build",
+                        "uptime",
+                        "mode",
+                        "timestamp",
+                        "features",
+                        "checks",
+                        "stats"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Service health status"
+          },
+          "503": {
+            "description": "A required core health check failed; the response reports unhealthy status and public-safe check values"
+          }
+        },
+        "summary": "Service health",
+        "x-mcpEligible": true
+      }
+    },
+    "/server/help": {
+      "get": {
+        "description": "Returns the configured Markdown content for the request language, falling back to default and then the first configured language, together with the translated title and registered help links.",
+        "operationId": "getServerHelp",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "content": {
+                          "description": "Markdown source resolved for the request language",
+                          "type": "string"
+                        },
+                        "format": {
+                          "enum": [
+                            "markdown"
+                          ],
+                          "type": "string"
+                        },
+                        "pages": {
+                          "items": {
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "path"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "content",
+                        "format",
+                        "pages"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "example": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Localized help content in the standard success envelope"
+          }
+        },
+        "summary": "WordList help",
+        "x-mcpEligible": true
+      }
+    },
+    "/server/help/mcp": {
+      "get": {
+        "description": "Returns the request-resolved MCP endpoint and aliases, Bearer authentication note, current OpenAPI-derived tool names and descriptions, and WordList-specific usage guidance.",
+        "operationId": "getServerHelpMcp",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "aliases": {
+                          "items": {
+                            "format": "uri",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "auth": {
+                          "properties": {
+                            "scheme": {
+                              "enum": [
+                                "Bearer"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "type": "string"
+                        },
+                        "tools": {
+                          "items": {
+                            "properties": {
+                              "description": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "url": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "url",
+                        "aliases",
+                        "auth",
+                        "tools",
+                        "project"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "MCP connection details in the standard success envelope"
+          }
+        },
+        "summary": "Get live MCP connection instructions"
+      }
+    },
+    "/server/mcp": {
+      "post": {
+        "description": "Stateless Streamable HTTP endpoint for Model Context Protocol revision 2026-07-28. Requires an Authorization bearer token and MCP-Protocol-Version, Mcp-Method, and JSON-RPC _meta protocol-version headers. Token management operations are not exposed as tools.",
+        "operationId": "postServerMcp",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "MCP-Protocol-Version",
+            "required": true,
+            "schema": {
+              "enum": [
+                "2026-07-28"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Mcp-Method",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required for tools/call, resources/read, and prompts/get; must equal params.name or params.uri.",
+            "in": "header",
+            "name": "Mcp-Name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_meta": {
+                    "properties": {
+                      "io.modelcontextprotocol/protocolVersion": {
+                        "enum": [
+                          "2026-07-28"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "io.modelcontextprotocol/protocolVersion"
+                    ],
+                    "type": "object"
+                  },
+                  "id": {
+                    "nullable": true,
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "jsonrpc": {
+                    "enum": [
+                      "2.0"
+                    ],
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "jsonrpc",
+                  "method",
+                  "_meta"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC result"
+          },
+          "400": {
+            "description": "Invalid JSON-RPC request, header mismatch, or unsupported protocol version"
+          },
+          "401": {
+            "description": "A valid bearer token is required"
+          },
+          "403": {
+            "description": "Origin is not allowed"
+          },
+          "404": {
+            "description": "Unknown MCP method"
+          },
+          "405": {
+            "description": "POST only"
+          }
+        },
+        "summary": "Connect an authenticated MCP client"
+      }
+    },
+    "/server/preferences": {
+      "get": {
+        "operationId": "getServerPreferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "lang": {
+                          "type": "string"
+                        },
+                        "prefs": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "theme": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "theme",
+                        "lang",
+                        "prefs"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Current theme and language preferences"
+          }
+        },
+        "summary": "Read browser preferences"
+      },
+      "post": {
+        "operationId": "postServerPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "description": "Partial update. In addition to theme and lang, project-specific string preferences use wordList_pref_{key}; unrecognized names are ignored. Preference cookies are written only when this browser has accepted the Preferences cookie category.",
+                "properties": {
+                  "lang": {
+                    "enum": [
+                      "en",
+                      "de",
+                      "es",
+                      "fr",
+                      "it",
+                      "ar"
+                    ],
+                    "type": "string"
+                  },
+                  "theme": {
+                    "enum": [
+                      "dark",
+                      "light",
+                      "auto"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Resulting theme, lang and prefs, with applied and ignored request field names; consent_required is true when missing consent blocked valid writes"
+          },
+          "400": {
+            "description": "No valid preference values supplied"
+          }
+        },
+        "summary": "Update browser preferences"
+      }
+    },
+    "/server/preferences/sync": {
+      "get": {
+        "operationId": "getServerPreferencesSync",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "lang": {
+                          "type": "string"
+                        },
+                        "prefs": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "theme": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "theme",
+                        "lang",
+                        "prefs",
+                        "url",
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Current preferences, a shareable URL, and a short import code"
+          }
+        },
+        "summary": "Export browser preferences"
+      }
+    },
+    "/server/preferences/sync/import": {
+      "get": {
+        "operationId": "getServerPreferencesSyncImport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "theme",
+            "required": false,
+            "schema": {
+              "enum": [
+                "dark",
+                "light",
+                "auto"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "enum": [
+                "en",
+                "de",
+                "es",
+                "fr",
+                "it",
+                "ar"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "applied": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "consent_required": {
+                          "type": "boolean"
+                        },
+                        "ignored": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "lang": {
+                          "type": "string"
+                        },
+                        "prefs": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "theme": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "theme",
+                        "lang",
+                        "prefs",
+                        "applied",
+                        "ignored"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Applied and ignored preference fields"
+          },
+          "400": {
+            "description": "Invalid import code"
+          }
+        },
+        "summary": "Import browser preferences"
+      }
+    },
+    "/server/preferences/tokens": {
+      "get": {
+        "description": "Requires the primary bearer token. Cookies are ignored. Raw token values are never included.",
+        "operationId": "getServerPreferencesTokens",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "linked": {
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "last_used_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "token_masked": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "kind",
+                              "scope",
+                              "token_masked",
+                              "created_at",
+                              "last_used_at",
+                              "expires_at",
+                              "status"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "max_linked": {
+                          "type": "integer"
+                        },
+                        "primary": {
+                          "additionalProperties": true,
+                          "nullable": true,
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "primary",
+                        "linked",
+                        "max_linked"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Masked primary and linked token metadata"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          }
+        },
+        "summary": "List primary and linked token metadata"
+      },
+      "post": {
+        "description": "Requires the primary bearer token. Returns the raw linked token once.",
+        "operationId": "postServerPreferencesTokens",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "expires": {
+                    "enum": [
+                      "never",
+                      "7d",
+                      "30d",
+                      "90d",
+                      "1y"
+                    ],
+                    "type": "string"
+                  },
+                  "expires_on": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "New linked token"
+          },
+          "400": {
+            "description": "Invalid name or expiry"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          },
+          "409": {
+            "description": "Duplicate name or linked-token limit reached"
+          }
+        },
+        "summary": "Create a linked token"
+      }
+    },
+    "/server/preferences/tokens/primary": {
+      "delete": {
+        "description": "Requires the primary token in the Authorization bearer header and confirmation with its last four characters. Cookies are ignored.",
+        "operationId": "deleteServerPreferencesTokensPrimary",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "confirm": {
+                    "maxLength": 4,
+                    "minLength": 4,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Counts of tokens and resources deleted"
+          },
+          "400": {
+            "description": "Confirmation failed"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          }
+        },
+        "summary": "Revoke the primary owner token and delete the owner"
+      },
+      "post": {
+        "description": "Creates a new owner and returns the raw primary token once. API authentication reads only the Authorization bearer header; cookies are ignored. A caller with a valid bearer token receives a conflict.",
+        "operationId": "postServerPreferencesTokensPrimary",
+        "parameters": [
+          {
+            "description": "Optional bearer token. A valid existing token prevents issuing a second owner token.",
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "New primary owner token in the standard success envelope"
+          },
+          "401": {
+            "description": "The supplied bearer token is invalid"
+          },
+          "409": {
+            "description": "A valid bearer token is already present"
+          },
+          "503": {
+            "description": "Token storage is unavailable"
+          }
+        },
+        "summary": "Issue an anonymous owner primary token"
+      }
+    },
+    "/server/preferences/tokens/primary/reveal": {
+      "post": {
+        "description": "Requires the primary token in the Authorization bearer header. Cookies are ignored.",
+        "operationId": "postServerPreferencesTokensPrimaryReveal",
+        "responses": {
+          "200": {
+            "description": "Primary token in the standard success envelope"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          },
+          "404": {
+            "description": "Token not found"
+          }
+        },
+        "summary": "Reveal the primary owner token"
+      }
+    },
+    "/server/preferences/tokens/primary/rotate": {
+      "post": {
+        "description": "Replaces the primary token in place. Requires the primary token in the Authorization bearer header; cookies are ignored.",
+        "operationId": "postServerPreferencesTokensPrimaryRotate",
+        "responses": {
+          "200": {
+            "description": "Replacement token in the standard success envelope"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          }
+        },
+        "summary": "Rotate the primary owner token"
+      }
+    },
+    "/server/preferences/tokens/{id}": {
+      "delete": {
+        "description": "Requires the primary bearer token. Revocation is permanent.",
+        "operationId": "deleteServerPreferencesTokensById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked token identifier and status"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          },
+          "404": {
+            "description": "Linked token not found"
+          }
+        },
+        "summary": "Revoke a linked token"
+      },
+      "patch": {
+        "description": "Requires the primary bearer token. Send name, expires, or expires_on.",
+        "operationId": "patchServerPreferencesTokensById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "expires": {
+                    "enum": [
+                      "never",
+                      "7d",
+                      "30d",
+                      "90d",
+                      "1y"
+                    ],
+                    "type": "string"
+                  },
+                  "expires_on": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated masked linked-token metadata"
+          },
+          "400": {
+            "description": "Invalid update"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          },
+          "404": {
+            "description": "Linked token not found"
+          },
+          "409": {
+            "description": "Duplicate name"
+          }
+        },
+        "summary": "Rename a linked token or change its expiry"
+      }
+    },
+    "/server/preferences/tokens/{id}/reveal": {
+      "post": {
+        "description": "Requires the primary bearer token. Cookies are ignored.",
+        "operationId": "postServerPreferencesTokensByIdReveal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Linked token in the standard success envelope"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          },
+          "404": {
+            "description": "Linked token not found"
+          }
+        },
+        "summary": "Reveal a linked token"
+      }
+    },
+    "/server/preferences/tokens/{id}/rotate": {
+      "post": {
+        "description": "Keeps the token ID, name, and expiry. Requires the primary bearer token.",
+        "operationId": "postServerPreferencesTokensByIdRotate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Replacement linked token"
+          },
+          "401": {
+            "description": "Missing or invalid primary token"
+          },
+          "403": {
+            "description": "A linked token cannot manage tokens"
+          },
+          "404": {
+            "description": "Linked token not found"
+          }
+        },
+        "summary": "Rotate a linked token in place"
+      }
+    },
+    "/server/privacy": {
+      "get": {
+        "operationId": "getServerPrivacy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "ccpa": {
+                          "properties": {
+                            "applicable": {
+                              "type": "boolean"
+                            },
+                            "opt_out_url": {
+                              "type": "string"
+                            },
+                            "user_opted_out": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "content": {
+                          "properties": {
+                            "consent_message": {
+                              "type": "string"
+                            },
+                            "data_collection": {
+                              "type": "string"
+                            },
+                            "data_security": {
+                              "type": "string"
+                            },
+                            "data_usage": {
+                              "type": "string"
+                            },
+                            "operator_extension": {
+                              "type": "string"
+                            },
+                            "operator_format": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "consent_message",
+                            "data_collection",
+                            "data_usage",
+                            "data_security",
+                            "operator_extension",
+                            "operator_format"
+                          ],
+                          "type": "object"
+                        },
+                        "cookies": {
+                          "properties": {
+                            "analytics": {
+                              "properties": {
+                                "description": {
+                                  "type": "string"
+                                },
+                                "enabled": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "description"
+                              ],
+                              "type": "object"
+                            },
+                            "essential": {
+                              "properties": {
+                                "description": {
+                                  "type": "string"
+                                },
+                                "enabled": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "description"
+                              ],
+                              "type": "object"
+                            },
+                            "preferences": {
+                              "properties": {
+                                "description": {
+                                  "type": "string"
+                                },
+                                "enabled": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "description"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "data": {
+                          "properties": {
+                            "sharing": {
+                              "items": {
+                                "properties": {
+                                  "condition": {
+                                    "type": "string"
+                                  },
+                                  "data": {
+                                    "type": "string"
+                                  },
+                                  "when": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "condition",
+                                  "when",
+                                  "data"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "sold": {
+                              "type": "boolean"
+                            },
+                            "stored_on_server": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "retention": {
+                          "properties": {
+                            "deletion_available": {
+                              "type": "boolean"
+                            },
+                            "export_available": {
+                              "type": "boolean"
+                            },
+                            "period": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "summary": {
+                          "properties": {
+                            "data_sold": {
+                              "type": "boolean"
+                            },
+                            "data_stored_on_server": {
+                              "type": "boolean"
+                            },
+                            "user_control": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "data_stored_on_server",
+                            "data_sold",
+                            "user_control"
+                          ],
+                          "type": "object"
+                        },
+                        "third_party": {
+                          "properties": {
+                            "services": {
+                              "items": {
+                                "properties": {
+                                  "data_sent": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "policy_url": {
+                                    "type": "string"
+                                  },
+                                  "purpose": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "purpose",
+                                  "data_sent",
+                                  "policy_url"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "tracking": {
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "type": {
+                              "type": "string"
+                            },
+                            "type_name": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "summary",
+                        "cookies",
+                        "data",
+                        "tracking",
+                        "retention",
+                        "third_party",
+                        "ccpa",
+                        "content"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Configured privacy facts, localized built-in policy sections, consent and CCPA state"
+          }
+        },
+        "summary": "Privacy information",
+        "x-mcpEligible": true
+      }
+    },
+    "/server/reports/{name}": {
+      "post": {
+        "description": "Public browser report intake. csp accepts legacy application/csp-report and modern application/reports+json; error accepts application/json; nel, default, deprecation, intervention, and crash accept application/reports+json. Valid and malformed supported payloads return an empty 204. The configured CSP reports_sample_rate samples CSP violation processing; unsampled reports are silently discarded. Per-IP minute and burst limits share counters across report routes and return an empty 429 with Retry-After.",
+        "operationId": "postServerBrowserReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csp",
+                "nel",
+                "default",
+                "deprecation",
+                "intervention",
+                "crash",
+                "error"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/csp-report": {
+              "schema": {
+                "type": "object"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            },
+            "application/reports+json": {
+              "schema": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Report accepted, sampled out, or malformed payload discarded; empty body"
+          },
+          "404": {
+            "description": "Unknown report route; canonical JSON error envelope"
+          },
+          "405": {
+            "description": "Method not allowed; canonical JSON error envelope"
+          },
+          "415": {
+            "description": "Unsupported media type; canonical JSON error envelope"
+          },
+          "429": {
+            "description": "Per-IP limit exceeded; Retry-After header and empty body"
+          }
+        },
+        "summary": "Receive a browser security report"
+      }
+    },
+    "/server/security": {
+      "get": {
+        "operationId": "getServerSecurity",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "contacts": {
+                          "items": {
+                            "properties": {
+                              "type": {
+                                "enum": [
+                                  "github",
+                                  "contact_form",
+                                  "email"
+                                ],
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "expires": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "pgp": {
+                          "properties": {
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "fingerprint": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "url": {
+                              "format": "uri",
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "available",
+                            "url",
+                            "fingerprint"
+                          ],
+                          "type": "object"
+                        },
+                        "policy_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "report_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "thanks": {
+                          "items": {
+                            "properties": {
+                              "credit": {
+                                "type": "string"
+                              },
+                              "disclosed_on": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "severity": {
+                                "enum": [
+                                  "critical",
+                                  "high",
+                                  "medium",
+                                  "low",
+                                  "informational"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "credit",
+                              "severity",
+                              "disclosed_on"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "thanks_url": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "contacts",
+                        "expires",
+                        "pgp",
+                        "policy_url",
+                        "thanks_url",
+                        "report_url",
+                        "thanks"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ordered contacts and request-resolved public security URLs"
+          }
+        },
+        "summary": "Return public security reporting information"
+      }
+    },
+    "/server/security/policy": {
+      "get": {
+        "operationId": "getServerSecurityPolicy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "policy": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "policy"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Markdown disclosure policy"
+          }
+        },
+        "summary": "Read the coordinated disclosure policy",
+        "x-mcpEligible": true
+      }
+    },
+    "/server/security/thanks": {
+      "get": {
+        "operationId": "getServerSecurityThanks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "entries": {
+                          "items": {
+                            "properties": {
+                              "credit": {
+                                "type": "string"
+                              },
+                              "disclosed_on": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "severity": {
+                                "enum": [
+                                  "critical",
+                                  "high",
+                                  "medium",
+                                  "low",
+                                  "informational"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "credit",
+                              "severity",
+                              "disclosed_on"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "entries"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Disclosure acknowledgments, newest first"
+          }
+        },
+        "summary": "List acknowledged security researchers",
+        "x-mcpEligible": true
+      }
+    },
+    "/server/swagger": {
+      "get": {
+        "operationId": "getServerSwagger",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "info": {
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "openapi": {
+                      "type": "string"
+                    },
+                    "paths": {
+                      "additionalProperties": {
+                        "type": "object"
+                      },
+                      "type": "object"
+                    },
+                    "servers": {
+                      "items": {
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "openapi",
+                    "info",
+                    "paths"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OpenAPI JSON"
+          }
+        },
+        "summary": "OpenAPI document"
+      }
+    },
+    "/server/terms": {
+      "get": {
+        "operationId": "getServerTerms",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "content": {
+                          "type": "string"
+                        },
+                        "format": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "content",
+                        "format"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Terms page content"
+          }
+        },
+        "summary": "Terms of use",
+        "x-mcpEligible": true
+      }
+    },
+    "/stats": {
+      "get": {
+        "operationId": "getStats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "average_length": {
+                          "type": "number"
+                        },
+                        "lengths_count": {
+                          "additionalProperties": {
+                            "type": "integer"
+                          },
+                          "type": "object"
+                        },
+                        "letters_count": {
+                          "additionalProperties": {
+                            "type": "integer"
+                          },
+                          "type": "object"
+                        },
+                        "max_length": {
+                          "type": "integer"
+                        },
+                        "min_length": {
+                          "type": "integer"
+                        },
+                        "most_common_length": {
+                          "type": "integer"
+                        },
+                        "most_common_letter": {
+                          "type": "string"
+                        },
+                        "total_words": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "total_words",
+                        "min_length",
+                        "max_length",
+                        "average_length",
+                        "most_common_letter",
+                        "most_common_length",
+                        "letters_count",
+                        "lengths_count"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Dataset statistics"
+          }
+        },
+        "summary": "Return word-list statistics",
+        "x-mcpEligible": true
+      }
+    },
+    "/words": {
+      "get": {
+        "operationId": "getWords",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "has_next": {
+                          "type": "boolean"
+                        },
+                        "has_prev": {
+                          "type": "boolean"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "per_page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "total_pages": {
+                          "type": "integer"
+                        },
+                        "words": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "words",
+                        "count",
+                        "total",
+                        "page",
+                        "per_page",
+                        "total_pages",
+                        "has_next",
+                        "has_prev"
+                      ],
+                      "type": "object"
+                    },
+                    "ok": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Paginated word list and page metadata"
+          },
+          "400": {
+            "description": "Invalid pagination parameters"
+          }
+        },
+        "summary": "List words with pagination",
+        "x-mcpEligible": true
+      }
+    },
+    "/words.txt": {
+      "get": {
+        "operationId": "getWordsTxt",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Newline-separated complete word list"
+          }
+        },
+        "summary": "Return the complete word list as plain text",
+        "x-mcpEligible": true
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ]
+}

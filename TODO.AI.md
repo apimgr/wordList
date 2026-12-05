@@ -5,7 +5,6 @@ This file tracks only unfinished project work required by AI.md.
 ## Server and Data Lifecycle
 
 - PART 12: finish token edge-case parity, failure-event coverage, and broader source-aware audit coverage.
-- PART 8: finish the release CLI URL inventory and parity audits for URL-bearing routes and client assets.
 - PART 11: complete broader security-log event and configuration coverage. The unreachable `config.smtp_updated` and `config.branding_updated` source requirements are recorded separately in `TODO.API.md` pending an AI.md template correction.
 - PART 5: broaden effective-value and restart-recovery coverage across every legacy-to-canonical mapping and byte-sorted drop-in precedence case.
 - Scheduler: complete dedicated subsystem notification producers and end-to-end delivery for update-install failures.

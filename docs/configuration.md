@@ -155,10 +155,8 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `server.database.driver` | string | `sqlite` | Yes | Database driver; accepts `sqlite`, `sqlite2`, `sqlite3`, `libsql`, or `turso`
 | `server.database.url` | string | empty | Yes | Optional SQLite file path or remote `libsql://` / `https://` connection URL; the URL scheme selects the driver
 | `server.database.token` | string | empty | Yes | Separate libSQL auth token, stored in `secrets.yml`
-| `server.database.cache.enabled` | boolean | `false` | Yes | Enable the local SQLite read replica for a remote libSQL database
 | `server.database.cache.path` | string | `{data_dir}/db/cache.db` | Yes | Owner-only SQLite cache file path
 | `server.database.cache.sync_interval` | duration | `30s` | Yes | Background full reconciliation interval for cached tables
-| `server.database.cache.offline_mode` | boolean | `true` | Yes | When enabled, permit eligible cached reads in read-only maintenance while remote libSQL is unavailable
 | `server.database.cache.max_age` | duration | `1h` | Yes | Maximum cache age while remote is reachable; older tables are read remotely
 | `server.cache.type` | string | `memory` | Yes | Optional shared cache type: `none`, `memory`, `valkey`, or `redis`; memory is the default and never stores rate-limit counters
 | `server.cache.url` | string | empty | Yes | Optional `valkey://`, `valkeys://`, `redis://`, `rediss://`, or absolute local `unix://` socket URL (`unix:///run/valkey/valkey.sock?db=0`); credentials are stored in `secrets.yml`, and the URL scheme selects the cache type. Unix sockets use the Valkey-compatible protocol without TLS
@@ -396,7 +394,7 @@ Rendered HTML is always `no-store` and carries the running build ETag. Static as
 | `server.csrf.exempt_paths` | list | `[]` | No | Frontend-only glob paths exempt from CSRF validation; `/api/**` paths are not allowed
 | CSRF validation failure | HTTP `403` | Returns `CSRF_FAILED` with a generic message and records the endpoint/reason without logging tokens |
 
-The About page can be extended, the built-in Privacy Policy can be extended, and the Terms of Service can be replaced through `server.branding.content` in `server.yml` or a `server.d/` drop-in. Extensions are sanitized before rendering. A language map uses the requested language, then `default`; when neither is available, the built-in content remains. Allowed formats are `md` (default), `html`, and `txt`; the About API returns the operator source when configured, while the Terms API returns the configured replacement.
+The About page can be extended, the built-in Privacy Policy can be extended, and the Terms of Service can be replaced through `server.branding.content` in `server.yml` or a `server.d/` drop-in. Extensions are sanitized before rendering. A language map uses the requested language, then `default`; when neither is available, the built-in content remains. Allowed formats are `md` (default), `html`, and `txt`; the About API returns the operator source when configured, while the Terms API returns the configured replacement. Header and footer content use sanitized HTML; header content follows the shared header controls, while non-empty footer content is the first child inside the single site footer. Empty or whitespace-only footer content adds no block and never replaces the built-in footer.
 
 SEO settings are also configured through `server.branding.seo` in `server.yml` or a `server.d/` drop-in. Canonical values must be absolute HTTPS URLs and are combined with each page path. Public pages receive `index,follow`; other routes receive `noindex,nofollow` in both the HTML and `X-Robots-Tag` header. Invalid custom tags and verification values are ignored with a configuration warning.
 

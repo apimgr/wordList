@@ -32,15 +32,11 @@ If the shared cache is unavailable, the application logs a warning and falls bac
 
 The built-in `database_check` task checks the active SQLite or remote libSQL database for structural integrity and foreign-key violations. A reported violation puts the database in maintenance mode and rejects writes until a later check confirms recovery. Health endpoints remain available with localized repair guidance. Logs and alerts include the check and a bounded violation count, never row values. Review the database and restore it from a verified backup before returning it to service.
 
-## Optional local cache
+## Local SQLite mirror
 
-For a remote primary, set `server.database.cache.enabled: true` to enable a separate SQLite read replica. The default is disabled. The cache path defaults to `{data_dir}/db/cache.db`; its file is mode `0600` and its directory is mode `0700`. It is opened with SQLite, never through the remote driver.
+Every remote libSQL/Turso primary uses a separate SQLite mirror at `{data_dir}/db/cache.db` unless `server.database.cache.path` overrides it. The file is mode `0600`, its directory is mode `0700`, and the mirror is opened with SQLite. There are no `enabled` or `offline_mode` settings; these legacy keys are discarded during config migration. A local SQLite primary does not use a mirror.
 
-The cache contains owner, token, scheduler, backup, security report, security thanks, and CAPTCHA tables. It excludes generated secrets, audit data, and per-request counters. A completed synchronization records a UTC `synced_at` and `watermark` for every cached table in `cache_meta`; the local snapshot and metadata commit together. Tables with an `updated_at` column pull rows at or after the previous watermark, upsert those rows, and reconcile deleted keys. Tables without that column are reread in full.
-
-Reads use a fresh cached table first. When its `max_age` expires, reads use the remote database while it is reachable. With `offline_mode: true` (the default), an existing snapshot can serve the eligible public read routes while remote access is down; those requests run against a read-only Store, and writes and features that require remote-only secrets remain unavailable. A cache without a complete successful sync is never served. With `offline_mode: false`, remote failure enters maintenance without cached read fallback.
-
-Writes are committed remotely first. A failed remote write leaves the cache untouched. After a successful remote write, the cache is reconciled; if that update fails, rows that differ from the remote source are deleted from the cache. If that invalidation also fails, the cache is marked dirty and bypassed until a complete synchronization commits.
+The mirror reconciles in the background using `sync_interval` and tracks per-table freshness in `cache_meta`. A table without `updated_at` is read in full. The mirror is not served until a complete sync has succeeded. When the remote becomes unreachable, the server routes reads and writes through the mirror. Writes update local rows and append to `mirror_journal` in the same transaction. Once connectivity returns, journal entries replay in order; remote rows that changed since the local write win and produce `database.sync_conflict` audit events. The server rejects writes with `503 MAINTENANCE` and `Retry-After: 5` while it performs the final full synchronization. Only after that sync completes does health report the database as recovered and send the `database_recovered` operator notification.
 
 ## Backup and restore
 

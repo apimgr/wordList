@@ -30,8 +30,10 @@ generated_api_dir=$run_dir/generated-api
 mkdir -m 700 "$generated_api_dir"
 
 cd "$project_root"
-go run ./src/swagger/cmd/openapi-gen -output "$generated_api_dir/openapi.json"
-go run ./src/graphql/cmd/schema-gen -input "$generated_api_dir/openapi.json" -output "$generated_api_dir/schema.graphql"
+host_goos=$(go env GOHOSTOS)
+host_goarch=$(go env GOHOSTARCH)
+env GOOS="$host_goos" GOARCH="$host_goarch" go run ./src/swagger/cmd/openapi-gen -output "$generated_api_dir/openapi.json"
+env GOOS="$host_goos" GOARCH="$host_goarch" go run ./src/graphql/cmd/schema-gen -input "$generated_api_dir/openapi.json" -output "$generated_api_dir/schema.graphql"
 cmp "$generated_api_dir/openapi.json" src/swagger/openapi.json
 cmp "$generated_api_dir/schema.graphql" src/graphql/schema.graphql
 printf 'Generated OpenAPI and GraphQL snapshots match.\n'

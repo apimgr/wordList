@@ -219,7 +219,7 @@ func TestFailureHandlerReceivesSanitizedTaskMetadata(t *testing.T) {
 }
 
 func TestSanitizeTaskErrorRedactsCredentialsAndBoundsLength(t *testing.T) {
-	got := sanitizeTaskError(errors.New("https://user:password@example.test password=secret api_key:abc123"))
+	got := sanitizeTaskError(errors.New("https://user:password@example.test password=secret api_key:abc123")) // trufflehog:ignore -- fake credentials test redaction behavior
 	if got == nil || strings.Contains(got.Error(), "user:password@") || strings.Contains(got.Error(), "secret") || strings.Contains(got.Error(), "abc123") {
 		t.Fatalf("task error was not redacted: %v", got)
 	}

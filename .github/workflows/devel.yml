@@ -75,7 +75,7 @@ jobs:
           OFFICIAL_SITE_VALUE: ${{ secrets.OFFICIAL_SITE }}
         run: |
           printf 'VERSION=%s\n' "$BUILD_VERSION" >> "$GITHUB_ENV"
-          printf 'COMMIT_ID=%s\n' "$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+          printf 'COMMIT_ID=%s\n' "$(git -C "$GITHUB_WORKSPACE" -c safe.directory="$GITHUB_WORKSPACE" rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
           BUILD_EPOCH=$(date -u +%s)
           {
             printf 'BUILD_EPOCH=%s\n' "$BUILD_EPOCH"

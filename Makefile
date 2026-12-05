@@ -17,8 +17,8 @@ endif
 PROJECT_URL := $(shell sed -n 's/^repo:[[:space:]]*//p' IDEA.md 2>/dev/null | head -n1)
 
 # Local builds use an explicit VERSION override, then non-empty release.txt, then the devel commit id.
-VERSION ?= $(shell version=; [ ! -r release.txt ] || version=$$(tr -d '[:space:]' < release.txt); if [ -n "$$version" ]; then echo "$$version"; else git rev-parse --short=7 HEAD 2>/dev/null || echo devel; fi)
-COMMIT_ID := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo N/A)
+VERSION ?= $(shell version=; [ ! -r release.txt ] || version=$$(tr -d '[:space:]' < release.txt); if [ -n "$$version" ]; then echo "$$version"; else git -C '$(CURDIR)' -c safe.directory='$(CURDIR)' rev-parse --short=7 HEAD 2>/dev/null || echo devel; fi)
+COMMIT_ID := $(shell git -C '$(CURDIR)' -c safe.directory='$(CURDIR)' rev-parse --short=7 HEAD 2>/dev/null || echo N/A)
 BUILD_EPOCH := $(shell date -u +%s)
 BUILD_DATE := $(shell date -u -d @$(BUILD_EPOCH) +"%Y-%m-%dT%H:%M:%SZ")
 

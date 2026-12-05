@@ -28,6 +28,9 @@ cleanup() {
   local status=$?
   # shellcheck disable=SC2154
   docker rm -f "$container_name" >/dev/null 2>&1 || true
+  # The image can write root-owned files into this task-specific temporary directory.
+  docker run --rm --user 0:0 -v "$task_dir:/cleanup" --entrypoint sh "$image" \
+    -c 'find /cleanup -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +' >/dev/null 2>&1 || true
   # shellcheck disable=SC2154
   rm -rf -- "$task_dir"
   return "$status"

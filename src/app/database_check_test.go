@@ -44,10 +44,10 @@ func TestDatabaseMonitorThresholdRepeatAndRecovery(t *testing.T) {
 
 func TestSanitizeDatabaseError(t *testing.T) {
 	for _, value := range []string{
-		"dial postgres://operator:private-value@db.example/app",
-		"connection failed password=private-value",
-		"connection failed username=private-value",
-		"dial operator:private-value@tcp(db.example:3306)",
+		"dial postgres://operator:private-value@db.example/app", // trufflehog:ignore -- fake DSN tests database error redaction
+		"connection failed password=private-value", // trufflehog:ignore -- fake secret tests database error redaction
+		"connection failed username=private-value", // trufflehog:ignore -- fake secret tests database error redaction
+		"dial operator:private-value@tcp(db.example:3306)", // trufflehog:ignore -- fake DSN tests database error redaction
 	} {
 		if got := sanitizeDatabaseError(value); strings.Contains(got, "private-value") {
 			t.Errorf("sanitizeDatabaseError(%q) leaked secret: %q", value, got)

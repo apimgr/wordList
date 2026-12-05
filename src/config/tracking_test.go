@@ -22,8 +22,8 @@ func TestValidateTrackingProviders(t *testing.T) {
 		{name: "invalid Google ID", cfg: TrackingConfig{Type: "google", ID: "G-"}, want: true},
 		{name: "missing Matomo URL", cfg: TrackingConfig{Type: "matomo", ID: "1"}, want: true},
 		{name: "invalid Umami URL", cfg: TrackingConfig{Type: "umami", ID: "123e4567-e89b-12d3-a456-426614174000", URL: "javascript:alert(1)"}, want: true},
-		{name: "URL credentials", cfg: TrackingConfig{Type: "fathom", ID: "site", URL: "https://user:password@analytics.example.test"}, want: true},
-		{name: "URL query", cfg: TrackingConfig{Type: "fathom", ID: "site", URL: "https://analytics.example.test/?token=private"}, want: true},
+		{name: "URL credentials", cfg: TrackingConfig{Type: "fathom", ID: "site", URL: "https://user:password@analytics.example.test"}, want: true}, // trufflehog:ignore -- fake credentialed URL for validation coverage
+		{name: "URL query", cfg: TrackingConfig{Type: "fathom", ID: "site", URL: "https://analytics.example.test/?token=private"}, want: true}, // trufflehog:ignore -- fake token query for validation coverage
 		{name: "URL fragment", cfg: TrackingConfig{Type: "plausible", ID: "example.test", URL: "https://analytics.example.test/#tracker"}, want: true},
 		{name: "URL without host", cfg: TrackingConfig{Type: "owa", ID: "site", URL: "https:///tracker"}, want: true},
 		{name: "relative URL", cfg: TrackingConfig{Type: "fathom", ID: "site", URL: "/tracker"}, want: true},

@@ -81,8 +81,8 @@ func TestLokiPushUsesJSONAndRedactsConfiguredSecrets(t *testing.T) {
 
 func TestLokiURLRejectsCredentialsAndQuery(t *testing.T) {
 	for _, endpoint := range []string{
-		"https://user:password@logs.example/loki/api/v1/push",
-		"https://logs.example/loki/api/v1/push?token=secret",
+		"https://user:password@logs.example/loki/api/v1/push", // trufflehog:ignore -- fake credentialed URL for validation coverage
+		"https://logs.example/loki/api/v1/push?token=secret", // trufflehog:ignore -- fake token query for validation coverage
 	} {
 		settings := config.RemoteLogsConfig{Loki: config.RemoteLokiConfig{Enabled: true, PushURL: endpoint, BatchSize: 1, FlushInterval: "1s", QueueCapacity: 1, Auth: config.RemoteLokiAuth{Type: "none"}}}
 		manager, err := New(settings, t.TempDir(), "wordList", nil, nil, nil)

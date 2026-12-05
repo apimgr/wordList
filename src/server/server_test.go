@@ -5761,7 +5761,7 @@ func TestPreferencesConsentControlsAreOptInAndCSRFProtected(t *testing.T) {
 		Cookies: config.PrivacyCookiesConfig{Preferences: config.PrivacyCookieConfig{Enabled: true}, Analytics: config.PrivacyCookieConfig{Enabled: true}},
 	}}, WebUI: config.WebUIConfig{Theme: "dark"}, WebSecurity: config.WebSecurityConfig{CORS: "*"}}
 	handler := testBrowserHandlerWithStore(t, cfg)
-	csrf := "01234567890123456789012345678901"
+	csrf := "01234567890123456789012345678901" // trufflehog:ignore -- deterministic CSRF test value, not a credential
 	form := url.Values{"csrf_token": {csrf}, "consent_form": {"1"}, "consent_preferences": {"on"}, "ccpa_opt_out": {"on"}, "theme": {"dark"}}
 	request := httptest.NewRequest(http.MethodPost, "/server/preferences", strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")

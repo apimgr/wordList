@@ -998,7 +998,7 @@ func TestDatabaseDefaultsAndDriverAliases(t *testing.T) {
 }
 
 func TestDatabaseURLCredentialDetection(t *testing.T) {
-	for _, endpoint := range []string{"libsql://db.example.test?authToken=secret", "libsql://db.example.test?jwt=secret", "https://user:pass@db.example.test", "sqlite://db?token=x", "Server=db;Password=secret"} {
+	for _, endpoint := range []string{"libsql://db.example.test?authToken=secret", "libsql://db.example.test?jwt=secret", "https://user:pass@db.example.test", "sqlite://db?token=x", "Server=db;Password=secret"} { // trufflehog:ignore -- fake credential strings exercise URL validation
 		if !databaseURLHasCredential(endpoint) {
 			t.Errorf("credential was not detected in %q", endpoint)
 		}

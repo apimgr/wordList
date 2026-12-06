@@ -48,12 +48,9 @@ func homepageContent(lang string) homepageData {
 	title := i18n.Translate(lang, "homepage.title")
 	description := i18n.Translate(lang, "homepage.description")
 	sectionID := "word-tools"
-	sectionKey := "homepage.sections." + sectionID
 	section := homepageSection{
-		ID:          sectionID,
-		Title:       i18n.Translate(lang, sectionKey+".title"),
-		Description: i18n.Translate(lang, sectionKey+".description"),
-		Component:   homepagePassphraseGeneratorComponent,
+		ID:        sectionID,
+		Component: homepagePassphraseGeneratorComponent,
 	}
 	return homepageData{Title: title, Description: description, Actions: []homepageAction{}, Sections: []homepageSection{section}}
 }
@@ -119,13 +116,17 @@ func validateHomepageContent(data homepageData) error {
 			return errors.New("homepage section IDs must be unique")
 		}
 		seen[section.ID] = struct{}{}
-		if strings.TrimSpace(section.Title) == "" {
-			return errors.New("homepage section title is required")
-		}
 		if (section.Items == nil) == (section.Component == "") {
 			return errors.New("homepage section must have either items or a functional component")
 		}
 		if section.Component != "" {
+			if strings.TrimSpace(section.Title) == "" {
+				if section.Title != "" || section.Description != "" {
+					return errors.New("untitled homepage components must have empty title and description")
+				}
+			} else if strings.TrimSpace(section.Title) != section.Title {
+				return errors.New("homepage component title is invalid")
+			}
 			if strings.TrimSpace(section.Component) != section.Component {
 				return errors.New("homepage component name is invalid")
 			}
@@ -133,6 +134,9 @@ func validateHomepageContent(data homepageData) error {
 				return errors.New("homepage component is not registered")
 			}
 			continue
+		}
+		if strings.TrimSpace(section.Title) == "" {
+			return errors.New("homepage sections with items require a title")
 		}
 		seenItems := make(map[string]struct{}, len(section.Items))
 		for _, item := range section.Items {

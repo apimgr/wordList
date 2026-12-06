@@ -9,6 +9,7 @@
   },
   "common": {
     "app_name": "WordList",
+    "working": "Traitement en cours...",
     "made_with": "Fait avec",
     "home": "Accueil",
     "generate": "Générer",
@@ -78,7 +79,8 @@
     "entropy_unit": "bits",
     "separator": "Séparateur",
     "capitalize": "Mettre les mots en majuscule",
-    "result": "Phrase secrète générée"
+    "result": "Phrase secrète générée",
+    "loading": "Génération..."
   },
   "search": {
     "title": "Rechercher dans la liste",
@@ -517,6 +519,10 @@
       "starting": "Démarrage",
       "enabled": "activé",
       "disabled": "désactivé"
+    },
+    "degraded_reason": {
+      "server_token_invalid": "Le jeton du serveur est invalide",
+      "secrets_unreadable": "Le fichier des secrets est illisible"
     }
   },
   "message": {
@@ -774,7 +780,7 @@
       "update_available_subject": "Mise à jour disponible - {app_name}",
       "update_available_body": "MISE À JOUR DISPONIBLE\n\nDe : {app_name} ({fqdn})\nHeure : {timestamp}\n\nVersion actuelle : {current_version}\nNouvelle version : {new_version}\nCanal : {channel}\nCommande de mise à jour manuelle : {manual_command}\n\n{app_name}\n{app_url}",
       "update_failed_subject": "Échec de la mise à jour - {app_name}",
-      "update_failed_body": "ÉCHEC DE LA MISE À JOUR\n\nDe : {app_name} ({fqdn})\nHeure : {timestamp}\n\nVersion : {new_version}\nErreur : {error}\nL'ancien fichier binaire reste utilisé.\n\n{app_name}\n{app_url}",
+      "update_failed_body": "ÉCHEC DE LA MISE À JOUR\n\nDe : {app_name} ({fqdn})\nHeure : {timestamp}\n\nVersion précédente : {previous_version}\nVersion tentée : {new_version}\nÉtape de l’échec : {failure_stage}\nMotif de l’échec : {error}\nL'ancien fichier binaire reste utilisé.\n\n{app_name}\n{app_url}",
       "update_installed_subject": "Mise à jour installée - {app_name}",
       "update_installed_body": "MISE À JOUR INSTALLÉE\n\nDe : {app_name} ({fqdn})\nHeure : {timestamp}\n\nVersion précédente : {previous_version}\nNouvelle version : {new_version}\n\n{app_name}\n{app_url}",
       "update_staged_subject": "Mise à jour préparée - {app_name}",

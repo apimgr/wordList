@@ -1703,14 +1703,6 @@ func runLegacy(ctx context.Context, commandConfig *config.ServerConfig) error {
 			server.RefreshHealthChecks(context.Background())
 		}()
 	}
-	if stagedUpdateFailure != nil {
-		errorText := sanitizeDatabaseError(stagedUpdateFailure.Error())
-		server.RecordAudit(audit.Event{Event: "update.failed", Category: "server", Severity: "error", Actor: audit.Actor{Type: "system"}, Result: "failure", Reason: "apply_failed", Details: map[string]any{"version": stagedUpdateFailureVersion, "error": errorText}})
-		cfg.ReadLock()
-		emailEnabled := cfg.Server.Notifications.Email.Events.UpdateFailed
-		cfg.ReadUnlock()
-		sendOperatorEmail(cfg, notificationEmail, emailEnabled, "update_failed", map[string]string{"version": stagedUpdateFailureVersion, "error": errorText})
-	}
 	if stagedRollback != nil {
 		pending := stagedRollback.Pending
 		details := map[string]any{"previous_version": pending.PreviousVersion, "attempted_version": pending.AttemptedVersion, "failure_stage": stagedRollback.FailureStage, "reason": stagedRollback.Reason}
@@ -1720,7 +1712,10 @@ func runLegacy(ctx context.Context, commandConfig *config.ServerConfig) error {
 		cfg.ReadLock()
 		enabled := cfg.Server.Notifications.Email.Events.UpdateFailed
 		cfg.ReadUnlock()
-		sendOperatorEmail(cfg, notificationEmail, enabled, "update_failed", map[string]string{"previous_version": pending.PreviousVersion, "attempted_version": pending.AttemptedVersion, "failure_stage": stagedRollback.FailureStage, "reason": stagedRollback.Reason, "version": pending.AttemptedVersion})
+		sendOperatorEmail(cfg, notificationEmail, enabled, "update_failed", map[string]string{
+			"previous_version": pending.PreviousVersion, "new_version": pending.AttemptedVersion,
+			"failure_stage": stagedRollback.FailureStage, "error": stagedRollback.Reason,
+		})
 		if err := update.RestartSelf(); err != nil {
 			log.Fatalf("Failed to restart after update rollback: %v", err)
 		}
@@ -1738,8 +1733,8 @@ func runLegacy(ctx context.Context, commandConfig *config.ServerConfig) error {
 		enabled := cfg.Server.Notifications.Email.Events.UpdateFailed
 		cfg.ReadUnlock()
 		sendOperatorEmail(cfg, notificationEmail, enabled, "update_failed", map[string]string{
-			"previous_version": pending.PreviousVersion, "attempted_version": pending.AttemptedVersion,
-			"failure_stage": rollbackNotice.FailureStage, "reason": rollbackNotice.Reason, "version": pending.AttemptedVersion,
+			"previous_version": pending.PreviousVersion, "new_version": pending.AttemptedVersion,
+			"failure_stage": rollbackNotice.FailureStage, "error": rollbackNotice.Reason,
 		})
 	}
 	if schedulerRunID == "" {
@@ -1747,7 +1742,7 @@ func runLegacy(ctx context.Context, commandConfig *config.ServerConfig) error {
 	}
 	srv := server.NewWithEmailManager(cfg, Version, store, notificationEmail)
 	if stagedUpdateFailure != nil {
-		enqueueAdminWebhook(context.Background(), "update.failed", "Update failed", "The application update could not be applied.", "critical")
+		notifyStagedUpdateFailure(cfg, notificationEmail, Version, stagedUpdateFailureVersion, "apply_failed", stagedUpdateFailure)
 	}
 	if auditLogger != nil {
 		integrityIssues := auditLogger.IntegrityIssues()

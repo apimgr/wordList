@@ -9,6 +9,7 @@
   },
   "common": {
     "app_name": "WordList",
+    "working": "Working...",
     "made_with": "Made with",
     "home": "Home",
     "generate": "Generate",
@@ -78,7 +79,8 @@
     "entropy_unit": "bits",
     "separator": "Separator",
     "capitalize": "Capitalize words",
-    "result": "Generated passphrase"
+    "result": "Generated passphrase",
+    "loading": "Generating..."
   },
   "search": {
     "title": "Search the word list",
@@ -517,6 +519,10 @@
       "starting": "Starting",
       "enabled": "enabled",
       "disabled": "disabled"
+    },
+    "degraded_reason": {
+      "server_token_invalid": "The server token is invalid",
+      "secrets_unreadable": "The secrets file cannot be read"
     }
   },
   "message": {
@@ -774,7 +780,7 @@
       "update_available_subject": "Update Available - {app_name}",
       "update_available_body": "UPDATE AVAILABLE\n\nFrom: {app_name} ({fqdn})\nTime: {timestamp}\n\nCurrent version: {current_version}\nNew version: {new_version}\nChannel: {channel}\nManual update command: {manual_command}\n\n{app_name}\n{app_url}",
       "update_failed_subject": "Update Failed - {app_name}",
-      "update_failed_body": "UPDATE FAILED\n\nFrom: {app_name} ({fqdn})\nTime: {timestamp}\n\nVersion: {new_version}\nFailure: {error}\nThe old binary remains in use.\n\n{app_name}\n{app_url}",
+      "update_failed_body": "UPDATE FAILED\n\nFrom: {app_name} ({fqdn})\nTime: {timestamp}\n\nPrevious version: {previous_version}\nAttempted version: {new_version}\nFailure stage: {failure_stage}\nFailure reason: {error}\nThe old binary remains in use.\n\n{app_name}\n{app_url}",
       "update_installed_subject": "Update Installed - {app_name}",
       "update_installed_body": "UPDATE INSTALLED\n\nFrom: {app_name} ({fqdn})\nTime: {timestamp}\n\nPrevious version: {previous_version}\nNew version: {new_version}\n\n{app_name}\n{app_url}",
       "update_staged_subject": "Update Staged - {app_name}",

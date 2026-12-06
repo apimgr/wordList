@@ -398,6 +398,22 @@ func TestTier2NoJavaScriptSearchAndGenerationForms(t *testing.T) {
 		t.Fatalf("expected a four-word hyphen-separated passphrase, got %q", generated)
 	}
 	if err := runActions(ctx,
+		chromedp.Navigate(browserBaseURL+"/"),
+		chromedp.SetValue("#word-count", "3"),
+		chromedp.Click(`main form[action="/"] button[type="submit"]`),
+		chromedp.WaitVisible(".result-card"),
+	); err != nil {
+		captureFailure(t, ctx)
+		t.Fatalf("homepage no-JavaScript generation form failed: %v", err)
+	}
+	var homepageHTML string
+	if err := chromedp.Run(ctx, chromedp.OuterHTML("main", &homepageHTML)); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(homepageHTML, `class="section-card stack" id="homepage-section-word-tools"`) || strings.Contains(homepageHTML, `homepage-section-title-word-tools`) {
+		t.Fatalf("homepage generator was wrapped in a section card or heading: %s", homepageHTML)
+	}
+	if err := runActions(ctx,
 		chromedp.Navigate(browserBaseURL+"/search"),
 		chromedp.SetValue("#query", "entail"),
 		chromedp.Click(`main form[action="/search"] button[type="submit"]`),
@@ -412,6 +428,61 @@ func TestTier2NoJavaScriptSearchAndGenerationForms(t *testing.T) {
 	}
 	if !strings.Contains(results, "entail") {
 		t.Fatalf("no-JavaScript search omitted the matching word: %q", results)
+	}
+}
+
+func TestSubmitButtonBusyStateBlocksDuplicatesAndResetsFromBFCache(t *testing.T) {
+	ctx, cancel := browserContext(t, false)
+	defer cancel()
+	if err := runActions(ctx, chromedp.Navigate(browserBaseURL+"/generate"), chromedp.WaitReady("body")); err != nil {
+		captureFailure(t, ctx)
+		t.Fatal(err)
+	}
+	var state struct {
+		LoadingText string `json:"loadingText"`
+		FirstBlocked bool   `json:"firstBlocked"`
+		Busy         string `json:"busy"`
+		AriaDisabled string `json:"ariaDisabled"`
+		Text         string `json:"text"`
+		Width        string `json:"width"`
+		SecondBlocked bool  `json:"secondBlocked"`
+		DuplicateText string `json:"duplicateText"`
+		ResetBusy    string `json:"resetBusy"`
+		ResetText    string `json:"resetText"`
+		Spinner      string `json:"spinner"`
+	}
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+	  const form = document.querySelector('main form[action="/generate"]');
+	  const button = form?.querySelector('button[type="submit"]');
+	  if (!form || !button) return {};
+	  form.addEventListener('submit', (event) => event.preventDefault());
+	  const submit = () => {
+	    const event = new SubmitEvent('submit', {bubbles: true, cancelable: true, submitter: button});
+	    form.dispatchEvent(event);
+	    return event.defaultPrevented;
+	  };
+	  const firstBlocked = submit();
+	  const snapshot = {
+	    loadingText: button.dataset.loadingText || '',
+	    firstBlocked,
+	    busy: button.getAttribute('aria-busy') || '',
+	    ariaDisabled: button.getAttribute('aria-disabled') || '',
+	    text: button.textContent.trim(),
+	    width: button.style.width,
+	    secondBlocked: submit(),
+	    duplicateText: button.textContent.trim(),
+	    spinner: getComputedStyle(button, '::before').content,
+	  };
+	  window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
+	  snapshot.resetBusy = button.getAttribute('aria-busy') || '';
+	  snapshot.resetText = button.textContent.trim();
+	  return snapshot;
+	})()`, &state)); err != nil {
+		captureFailure(t, ctx)
+		t.Fatal(err)
+	}
+	if state.LoadingText == "" || !state.FirstBlocked || state.Busy != "true" || state.AriaDisabled != "true" || state.Text != state.LoadingText || state.Width == "" || !state.SecondBlocked || state.DuplicateText != state.LoadingText || state.Spinner == "none" || state.Spinner == "normal" || state.ResetBusy != "" || state.ResetText != "Generate" {
+		t.Fatalf("submit button state does not follow AI.md Submit Button Behavior: %+v", state)
 	}
 }
 

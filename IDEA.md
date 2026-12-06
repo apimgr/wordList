@@ -175,6 +175,7 @@ The browser surface includes `/`, `/generate`, `/search`, `/server/about`, `/ser
 
 - **title:** WordList API
 - **description:** Generate secure, memorable passphrases from 7,776 words.
+- The passphrase generator is the homepage's main functional block; after submission, its result appears directly on the page.
 - **sections:**
   - **id:** word-tools
     **component:** Passphrase generator

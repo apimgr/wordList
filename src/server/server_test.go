@@ -57,12 +57,16 @@ func testServer(t *testing.T) http.Handler {
 		},
 	}
 	cfg.Server.Pages.Contact = testContactPageConfig()
+	cfg.Secrets.EncryptionKey = []byte("0123456789abcdef0123456789abcdef")
 	store, err := database.OpenSQLite(filepath.Join(t.TempDir(), "server.db"), 2)
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	return browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	if err := store.EnsureSecuritySecrets(context.Background(), false, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
+	return browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 }
 
 func TestSecurityReportStatusLabelsAreLocalized(t *testing.T) {
@@ -152,7 +156,14 @@ func TestSecurityReportNotificationUsesCiphertextAttachmentWithoutProjectPGP(t *
 	}
 }
 
-func browserTestHandler(handler http.Handler) http.Handler {
+func browserTestHandler(handler http.Handler, stores ...*database.Store) http.Handler {
+	if len(stores) != 0 && stores[0] != nil {
+		if err := stores[0].EnsureSecuritySecrets(context.Background(), false, time.Now().UTC()); err != nil {
+			return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				http.Error(w, "test security-store initialization failed", http.StatusServiceUnavailable)
+			})
+		}
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
 		if request.UserAgent() == "" || strings.Contains(strings.ToLower(request.UserAgent()), "go-http-client/") {
 			request = request.Clone(request.Context())
@@ -295,7 +306,7 @@ func testTokenServer(t *testing.T) (http.Handler, *database.Store) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	return browserTestHandler(NewWithStore(cfg, "test", store).Handler), store
+	return browserTestHandler(NewWithStore(cfg, "test", store).Handler, store), store
 }
 
 func csrfCookieForOwner(t *testing.T, handler http.Handler, owner *http.Cookie) *http.Cookie {
@@ -325,7 +336,10 @@ func testBrowserHandlerWithStore(t *testing.T, cfg *config.ServerConfig) http.Ha
 	if len(cfg.Secrets.EncryptionKey) != 32 {
 		cfg.Secrets.EncryptionKey = []byte("0123456789abcdef0123456789abcdef")
 	}
-	return browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	if err := store.EnsureSecuritySecrets(context.Background(), false, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
+	return browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 }
 
 func testContactPageConfig() config.ContactPageConfig {
@@ -1128,7 +1142,7 @@ func TestPrimaryTokenWebStrictLimiterUsesOwnerCookieAcrossClientIPs(t *testing.T
 	ownerCookie := &http.Cookie{Name: ownerTokenCookieName, Value: primary}
 	csrf := csrfCookieForOwner(t, handler, ownerCookie)
 	for attempt := 1; attempt <= strictTokenAttemptLimit+1; attempt++ {
-		form := url.Values{"csrf_token": {csrf.Value}}
+		form := url.Values{"csrf_token": {csrf.Value}, "attempt": {strconv.Itoa(attempt)}}
 		request := httptest.NewRequest(http.MethodPost, "/server/preferences/token/reveal", strings.NewReader(form.Encode()))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		request.AddCookie(csrf)
@@ -1174,7 +1188,7 @@ func TestPrimaryTokenRestoreStrictLimiterCountsInvalidAttempts(t *testing.T) {
 		t.Fatal("token page did not issue a CSRF cookie")
 	}
 	for attempt := 1; attempt <= strictTokenAttemptLimit+1; attempt++ {
-		form := url.Values{"csrf_token": {csrf.Value}, "token": {"own_invalid"}}
+		form := url.Values{"csrf_token": {csrf.Value}, "token": {"own_invalid"}, "attempt": {strconv.Itoa(attempt)}}
 		request := httptest.NewRequest(http.MethodPost, "/server/preferences/token/restore", strings.NewReader(form.Encode()))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		request.AddCookie(csrf)
@@ -1213,7 +1227,7 @@ func TestInvalidPrimaryTokenRestoreCountsFailedAuthentication(t *testing.T) {
 	if err := store.EnsureSecuritySecrets(context.Background(), false, time.Now().UTC()); err != nil {
 		t.Fatal(err)
 	}
-	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 	csrf := csrfCookieForOwner(t, handler, nil)
 	form := url.Values{"csrf_token": {csrf.Value}, "token": {"own_invalid_restore_value"}}
 	request := httptest.NewRequest(http.MethodPost, "/server/preferences/token/restore", strings.NewReader(form.Encode()))
@@ -1338,7 +1352,7 @@ func TestHelpPageAndAPIUseLocalizedSanitizedContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 
 	apiRequest := httptest.NewRequest(http.MethodGet, "/api/v1/server/help", nil)
 	apiRequest.Header.Set("Accept", "application/json")
@@ -1823,7 +1837,7 @@ func TestHealthReportsDatabaseFailureAcrossRepresentations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := browserTestHandler(NewWithStore(&config.ServerConfig{}, "test", store).Handler)
+	handler := browserTestHandler(NewWithStore(&config.ServerConfig{}, "test", store).Handler, store)
 	if err := store.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -1910,7 +1924,7 @@ func TestServerRenderedPageShellCoverage(t *testing.T) {
 		WebUI:  config.WebUIConfig{Theme: "dark"},
 	}
 	cfg.Server.Pages.Contact = testContactPageConfig()
-	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 	paths := make([]string, 0)
 	for _, route := range registeredPageRoutes(cfg) {
 		if route.method != http.MethodGet || !route.rendered {
@@ -1974,7 +1988,7 @@ func TestServerRenderedPageShellCoverage(t *testing.T) {
 	cfg.Server.Branding.Content = map[string]config.BrandingContent{
 		"header": {Format: "html", Body: `<span id="operator-header">Operator banner</span>`},
 	}
-	operatorHandler := browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	operatorHandler := browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 	operatorResponse := httptest.NewRecorder()
 	operatorHandler.ServeHTTP(operatorResponse, httptest.NewRequest(http.MethodGet, "/", nil))
 	operatorHeader := findHTMLTag(mustParseHTML(t, operatorResponse.Body.String()), "header")
@@ -2013,14 +2027,15 @@ func TestAnnouncementsRenderDismissAndVaryOfflineEligibility(t *testing.T) {
 			Port: "64851", Address: "0.0.0.0",
 			Privacy: config.PrivacyConfig{Cookies: config.PrivacyCookiesConfig{Preferences: config.PrivacyCookieConfig{Enabled: true}}},
 		},
-		WebUI: config.WebUIConfig{Theme: "dark"},
+		WebUI:   config.WebUIConfig{Theme: "dark"},
+		Secrets: config.SecretsConfig{EncryptionKey: []byte("0123456789abcdef0123456789abcdef")},
 		Web: config.WebConfig{Announcements: config.AnnouncementsConfig{Enabled: true, Messages: []config.AnnouncementItem{
 			{ID: "maintenance-info", Type: "info", Title: "Notice", Message: "Work begins soon.", Start: now.Add(-time.Hour).Format(time.RFC3339), End: now.Add(time.Hour).Format(time.RFC3339)},
 			{ID: "maintenance-warning", Type: "warning", Title: "Maintenance", Message: "Service may be unavailable.", Start: now.Add(-time.Hour).Format(time.RFC3339), End: now.Add(time.Hour).Format(time.RFC3339), Dismissible: true},
 			{ID: "maintenance-expired", Type: "error", Title: "Expired", Message: "This notice is over.", Start: now.Add(-2 * time.Hour).Format(time.RFC3339), End: now.Add(-time.Hour).Format(time.RFC3339), Dismissible: true},
 		}}},
 	}
-	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 	request := httptest.NewRequest(http.MethodGet, "/server/about", nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
@@ -2452,7 +2467,7 @@ func TestSecurityHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	h := browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	h := browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 	for _, path := range []string{"/.well-known/security.txt"} {
 		rec := doRequest(t, h, http.MethodGet, path)
 		if rec.Code != http.StatusOK {
@@ -4776,7 +4791,7 @@ func TestSSRCSRFAndPreferenceSave(t *testing.T) {
 	h := testServer(t)
 	withoutToken := doRequest(t, h, http.MethodPost, "/server/preferences")
 	if withoutToken.Code != http.StatusForbidden {
-		t.Fatalf("POST without CSRF status = %d, want 403", withoutToken.Code)
+		t.Fatalf("POST without CSRF token status = %d, want 403", withoutToken.Code)
 	}
 	page := doRequest(t, h, http.MethodGet, "/server/preferences")
 	var token string
@@ -4790,6 +4805,14 @@ func TestSSRCSRFAndPreferenceSave(t *testing.T) {
 	}
 	if token == "" || !strings.Contains(page.Body.String(), `name="csrf_token"`) {
 		t.Fatal("preferences page did not render a CSRF token")
+	}
+	csrfFailure := httptest.NewRequest(http.MethodPost, "/server/preferences", strings.NewReader("csrf_token=invalid"))
+	csrfFailure.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	csrfFailure.AddCookie(&http.Cookie{Name: "csrf_token", Value: token})
+	csrfFailureResponse := httptest.NewRecorder()
+	h.ServeHTTP(csrfFailureResponse, csrfFailure)
+	if csrfFailureResponse.Code != http.StatusForbidden {
+		t.Fatalf("POST with invalid CSRF status = %d, want 403", csrfFailureResponse.Code)
 	}
 	req := httptest.NewRequest(http.MethodPost, "/server/preferences", strings.NewReader("csrf_token="+token+"&theme=light&lang=fr"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -5409,7 +5432,7 @@ func TestContactChooserPublishesOnlyConfiguredAbuseAddress(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	handler := browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 	get := func() string {
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/server/contact", nil))
@@ -5538,8 +5561,8 @@ func TestConfirmedSecurityContactStoresEncryptedReportAndReturnsTrackingID(t *te
 	confirmation.AddCookie(csrf)
 	confirmed := httptest.NewRecorder()
 	handler.ServeHTTP(confirmed, confirmation)
-	if confirmed.Code != http.StatusOK || !strings.Contains(confirmed.Body.String(), "Tracking ID: sec_") {
-		t.Fatalf("confirmed report response status=%d body=%s", confirmed.Code, confirmed.Body.String())
+	if confirmed.Code != http.StatusSeeOther || !strings.Contains(confirmed.Header().Get("Location"), "tracking_id=sec_") {
+		t.Fatalf("confirmed report response status=%d location=%s", confirmed.Code, confirmed.Header().Get("Location"))
 	}
 	var reports int
 	if err := store.ReadDB().QueryRow(`SELECT COUNT(*) FROM security_reports`).Scan(&reports); err != nil {
@@ -6406,7 +6429,7 @@ func TestBaseURLPrefixRoutesPagesAndPWAAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	h := browserTestHandler(NewWithStore(cfg, "test", store).Handler)
+	h := browserTestHandler(NewWithStore(cfg, "test", store).Handler, store)
 	pageRequest := httptest.NewRequest(http.MethodGet, "http://example.com/wordlist/server/about", nil)
 	page := httptest.NewRecorder()
 	h.ServeHTTP(page, pageRequest)

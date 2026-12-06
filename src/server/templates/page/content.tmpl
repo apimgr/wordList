@@ -28,6 +28,12 @@
       </section>{{end}}
       {{if eq .FormKind "contact"}}{{template "page.contact" .}}{{end}}
       {{range .Cards}}
+      {{if and (eq $.CurrentPath "/") (eq .Title "") (eq .Component "Passphrase generator")}}
+      <div class="stack" id="{{.ID}}">
+        {{template "page.generate.form" $}}
+        {{if $.Passphrase}}{{template "page.generate.home-result" $}}{{end}}
+      </div>
+      {{else}}
       <section class="section-card{{if eq $.CurrentPath "/"}} stack{{end}}"{{if eq $.CurrentPath "/"}} id="{{.ID}}" aria-labelledby="{{.TitleID}}"{{else}} aria-labelledby="{{.ID}}"{{end}}>
         <h2 id="{{if eq $.CurrentPath "/"}}{{.TitleID}}{{else}}{{.ID}}{{end}}">{{.Title}}</h2>
         {{if or .Body (eq $.CurrentPath "/")}}<p{{if eq $.CurrentPath "/"}} class="text-muted"{{end}}>{{.Body}}</p>{{end}}
@@ -36,6 +42,7 @@
         {{if .Links}}<ul class="hub-list{{if eq $.CurrentPath "/"}} grid{{end}}">{{range .Links}}<li class="hub-item"><a{{if .ID}} id="{{.ID}}"{{end}} class="hub-link" href="{{path $.BaseURL .URL}}"><span class="hub-title">{{.Title}}</span><span class="hub-desc">{{.Description}}</span></a></li>{{end}}</ul>{{end}}
         {{if eq .Component "Passphrase generator"}}{{template "page.generate.form" $}}{{end}}
       </section>
+      {{end}}
       {{end}}
       {{template "page.mcp" .}}
       {{template "page.generate" .}}

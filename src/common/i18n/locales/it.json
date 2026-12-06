@@ -9,6 +9,7 @@
   },
   "common": {
     "app_name": "WordList",
+    "working": "Operazione in corso...",
     "made_with": "Realizzato con",
     "home": "Home",
     "generate": "Genera",
@@ -78,7 +79,8 @@
     "entropy_unit": "bit",
     "separator": "Separatore",
     "capitalize": "Iniziali maiuscole",
-    "result": "Passphrase generata"
+    "result": "Passphrase generata",
+    "loading": "Generazione..."
   },
   "search": {
     "title": "Cerca nell’elenco",
@@ -517,6 +519,10 @@
       "starting": "Avvio",
       "enabled": "abilitato",
       "disabled": "disabilitato"
+    },
+    "degraded_reason": {
+      "server_token_invalid": "Il token del server non è valido",
+      "secrets_unreadable": "Il file dei segreti non è leggibile"
     }
   },
   "message": {
@@ -774,7 +780,7 @@
       "update_available_subject": "Aggiornamento disponibile - {app_name}",
       "update_available_body": "AGGIORNAMENTO DISPONIBILE\n\nDa: {app_name} ({fqdn})\nOra: {timestamp}\n\nVersione attuale: {current_version}\nNuova versione: {new_version}\nCanale: {channel}\nComando di aggiornamento manuale: {manual_command}\n\n{app_name}\n{app_url}",
       "update_failed_subject": "Aggiornamento non riuscito - {app_name}",
-      "update_failed_body": "AGGIORNAMENTO NON RIUSCITO\n\nDa: {app_name} ({fqdn})\nOra: {timestamp}\n\nVersione: {new_version}\nErrore: {error}\nRimane in uso il vecchio file binario.\n\n{app_name}\n{app_url}",
+      "update_failed_body": "AGGIORNAMENTO NON RIUSCITO\n\nDa: {app_name} ({fqdn})\nOra: {timestamp}\n\nVersione precedente: {previous_version}\nVersione tentata: {new_version}\nFase dell’errore: {failure_stage}\nMotivo dell’errore: {error}\nRimane in uso il vecchio file binario.\n\n{app_name}\n{app_url}",
       "update_installed_subject": "Aggiornamento installato - {app_name}",
       "update_installed_body": "AGGIORNAMENTO INSTALLATO\n\nDa: {app_name} ({fqdn})\nOra: {timestamp}\n\nVersione precedente: {previous_version}\nNuova versione: {new_version}\n\n{app_name}\n{app_url}",
       "update_staged_subject": "Aggiornamento predisposto - {app_name}",

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -11,8 +12,10 @@ import (
 	"time"
 
 	"github.com/apimgr/wordList/src/config"
+	"github.com/apimgr/wordList/src/database"
 	"github.com/apimgr/wordList/src/email"
 	"github.com/apimgr/wordList/src/paths"
+	"github.com/apimgr/wordList/src/server"
 )
 
 func TestInstalledUpdateNoticeRoundTripAndDeduplication(t *testing.T) {
@@ -130,5 +133,83 @@ func TestInstalledUpdateNoticeSendsPreviousAndNewVersions(t *testing.T) {
 	events := readLifecycleAudit(t, auditDir)
 	if len(events) != 1 || events[0].Event != "server.updated" || events[0].Details["old_version"] != "v1.2.2" || events[0].Details["new_version"] != "v1.2.3" {
 		t.Fatalf("update audit event = %#v", events)
+	}
+}
+
+func TestStagedUpdateFailureNotificationDelivery(t *testing.T) {
+	logger, auditDir := openLifecycleAudit(t)
+	defer closeLifecycleAudit(t, logger)
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = listener.Close() }()
+	captured := make(chan string, 1)
+	go func() {
+		for {
+			conn, acceptErr := listener.Accept()
+			if acceptErr != nil {
+				return
+			}
+			go serveTestSMTP(conn, captured)
+		}
+	}()
+
+	previousConfig, previousData := paths.ConfigDir(), paths.DataDir()
+	configDir, dataDir := t.TempDir(), t.TempDir()
+	paths.Init(configDir, dataDir)
+	t.Cleanup(func() { paths.Init(previousConfig, previousData) })
+	cfg := &config.ServerConfig{}
+	cfg.Server.FQDN = "wordlist.example.test"
+	t.Setenv("DOMAIN", "wordlist.example.test")
+	cfg.Server.Contact.Admin.Email = "operator@example.test"
+	cfg.Server.Notifications.Email.Events.UpdateFailed = true
+	cfg.Server.Contact.Admin.Webhooks = map[string]string{"generic": "https://example.invalid/webhook"}
+	store, err := database.OpenSQLite(filepath.Join(t.TempDir(), "update-failure.db"), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server.NewWithStore(cfg, "test", store)
+	t.Cleanup(func() {
+		server.NewWithStore(&config.ServerConfig{}, "test", nil)
+		if err := store.Close(); err != nil {
+			t.Errorf("close update-failure database: %v", err)
+		}
+	})
+	address, portText, err := net.SplitHostPort(listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mailer := email.NewManager(email.Config{Host: address, Port: port, TLS: email.TLSNone, Timeout: time.Second})
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := mailer.Reconfigure(ctx, email.Config{Host: address, Port: port, TLS: email.TLSNone, Timeout: time.Second}); err != nil {
+		t.Fatalf("SMTP readiness check: %v", err)
+	}
+	notifyStagedUpdateFailure(cfg, mailer, "v1.2.2", "v1.2.3", "apply_failed", fmt.Errorf("checksum mismatch"))
+	select {
+	case message := <-captured:
+		for _, expected := range []string{"operator@example.test", "Previous version: v1.2.2", "Attempted version: v1.2.3", "Failure stage: apply_failed", "Failure reason: checksum mismatch"} {
+			if !strings.Contains(message, expected) {
+				t.Errorf("update-failed message lacks %q: %s", expected, message)
+			}
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("update-failed notification was not delivered")
+	}
+	due, err := store.DueWebhookDeliveries(context.Background(), time.Now().UTC().Add(time.Second), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(due) != 1 || due[0].Event != "update.failed" || due[0].Role != "admin" {
+		t.Fatalf("update-failed webhook delivery = %#v", due)
+	}
+	events := readLifecycleAudit(t, auditDir)
+	if len(events) != 1 || events[0].Event != "update.failed" || events[0].Reason != "apply_failed" || events[0].Details["version"] != "v1.2.3" || events[0].Details["error"] != "checksum mismatch" {
+		t.Fatalf("update-failed audit event = %#v", events)
 	}
 }

@@ -9,6 +9,7 @@
   },
   "common": {
     "app_name": "WordList",
+    "working": "Procesando...",
     "made_with": "Hecho con",
     "home": "Inicio",
     "generate": "Generar",
@@ -78,7 +79,8 @@
     "entropy_unit": "bits",
     "separator": "Separador",
     "capitalize": "Escribir palabras con mayúscula",
-    "result": "Frase de contraseña generada"
+    "result": "Frase de contraseña generada",
+    "loading": "Generando..."
   },
   "search": {
     "title": "Buscar en la lista",
@@ -517,6 +519,10 @@
       "starting": "Iniciando",
       "enabled": "activado",
       "disabled": "desactivado"
+    },
+    "degraded_reason": {
+      "server_token_invalid": "El token del servidor no es válido",
+      "secrets_unreadable": "No se puede leer el archivo de secretos"
     }
   },
   "message": {
@@ -774,7 +780,7 @@
       "update_available_subject": "Actualización disponible - {app_name}",
       "update_available_body": "ACTUALIZACIÓN DISPONIBLE\n\nDe: {app_name} ({fqdn})\nHora: {timestamp}\n\nVersión actual: {current_version}\nNueva versión: {new_version}\nCanal: {channel}\nComando de actualización manual: {manual_command}\n\n{app_name}\n{app_url}",
       "update_failed_subject": "Falló la actualización - {app_name}",
-      "update_failed_body": "FALLÓ LA ACTUALIZACIÓN\n\nDe: {app_name} ({fqdn})\nHora: {timestamp}\n\nVersión: {new_version}\nError: {error}\nSe sigue usando el archivo binario anterior.\n\n{app_name}\n{app_url}",
+      "update_failed_body": "FALLÓ LA ACTUALIZACIÓN\n\nDe: {app_name} ({fqdn})\nHora: {timestamp}\n\nVersión anterior: {previous_version}\nVersión intentada: {new_version}\nEtapa del fallo: {failure_stage}\nMotivo del fallo: {error}\nSe sigue usando el archivo binario anterior.\n\n{app_name}\n{app_url}",
       "update_installed_subject": "Actualización instalada - {app_name}",
       "update_installed_body": "ACTUALIZACIÓN INSTALADA\n\nDe: {app_name} ({fqdn})\nHora: {timestamp}\n\nVersión anterior: {previous_version}\nNueva versión: {new_version}\n\n{app_name}\n{app_url}",
       "update_staged_subject": "Actualización preparada - {app_name}",

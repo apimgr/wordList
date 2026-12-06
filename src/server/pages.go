@@ -114,6 +114,7 @@ type shellPage struct {
 	FormKind                    string
 	WordCount                   int
 	Separator                   string
+	GenerateAction              string
 	Capitalize                  bool
 	Passphrase                  string
 	Entropy                     float64
@@ -401,7 +402,9 @@ func registerSSRRoutes(r interface {
 	Get(string, http.HandlerFunc)
 	Post(string, http.HandlerFunc)
 }, cfg *config.ServerConfig, version string, store *database.Store, mail *email.Manager) {
+	r = submissionGuardRouter{routes: r}
 	r.Get("/", homePage(cfg))
+	r.Post("/", homePage(cfg))
 	r.Get("/generate", generatePage(cfg))
 	r.Post("/generate", generatePage(cfg))
 	r.Get("/search", searchPage(cfg))
@@ -612,6 +615,7 @@ func makeShellPage(w http.ResponseWriter, cfg *config.ServerConfig, r *http.Requ
 		CSRFToken:                   csrf,
 		WordCount:                   6,
 		Separator:                   "-",
+		GenerateAction:              "/generate",
 		Capitalize:                  true,
 		SearchMode:                  "prefix",
 		Limit:                       100,
@@ -1207,6 +1211,10 @@ func pageError(w http.ResponseWriter, cfg *config.ServerConfig, r *http.Request,
 
 func homePage(cfg *config.ServerConfig) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Referrer-Policy", "no-referrer")
+		}
 		page := makeShellPage(w, cfg, r, "/", "home.title", "home.lead")
 		content := homepageContent(page.Lang)
 		if err := validateHomepageContent(content); err != nil {
@@ -1216,6 +1224,7 @@ func homePage(cfg *config.ServerConfig) http.HandlerFunc {
 		page.Title = content.Title
 		page.Lead = content.Description
 		page.HomepageActions = content.Actions
+		page.GenerateAction = "/"
 		page.Cards = make([]pageCard, 0, len(content.Sections))
 		for _, section := range content.Sections {
 			card := pageCard{ID: "homepage-section-" + section.ID, TitleID: "homepage-section-title-" + section.ID, Title: section.Title, Body: section.Description, Component: section.Component, Links: make([]pageLink, 0, len(section.Items))}
@@ -1223,6 +1232,16 @@ func homePage(cfg *config.ServerConfig) http.HandlerFunc {
 				card.Links = append(card.Links, pageLink{ID: "homepage-item-" + section.ID + "-" + item.ID, Title: item.Label, URL: item.URL, Description: item.Description})
 			}
 			page.Cards = append(page.Cards, card)
+		}
+		if r.Method == http.MethodPost {
+			status := generatePassphraseFromRequest(w, r, &page)
+			if status == http.StatusForbidden {
+				pageError(w, cfg, r, status, "error.csrf")
+				return
+			}
+			if status != http.StatusOK {
+				w.WriteHeader(status)
+			}
 		}
 		page.render(w)
 	}
@@ -1235,46 +1254,51 @@ func generatePage(cfg *config.ServerConfig) http.HandlerFunc {
 		page := makeShellPage(w, cfg, r, "/generate", "generate.title", "generate.lead")
 		page.FormKind = "generate"
 		if r.Method == http.MethodPost {
-			r.Body = http.MaxBytesReader(w, r.Body, 256*1024)
-			if err := r.ParseForm(); err != nil {
-				page.Error = i18n.Translate(page.Lang, "error.validation")
-				w.WriteHeader(http.StatusBadRequest)
-				page.render(w)
-				return
-			}
-			if !csrfValid(r) {
+			status := generatePassphraseFromRequest(w, r, &page)
+			if status == http.StatusForbidden {
 				pageError(w, cfg, r, http.StatusForbidden, "error.csrf")
 				return
 			}
-			count, err := strconv.Atoi(r.FormValue("count"))
-			page.WordCount = count
-			page.Separator = r.FormValue("separator")
-			var capitalizeErr error
-			page.Capitalize, capitalizeErr = config.ParseBool(r.FormValue("capitalize"), false)
-			if err != nil || capitalizeErr != nil || count < 1 || count > 20 || len(page.Separator) > 8 {
-				page.Error = i18n.Translate(page.Lang, "error.validation")
-				w.WriteHeader(http.StatusBadRequest)
-			} else {
-				pool := requestWordPool(r)
-				if len(pool) == 0 {
-					page.Error = i18n.Translate(page.Lang, "error.content_unavailable")
-					w.WriteHeader(http.StatusServiceUnavailable)
-					page.render(w)
-					return
-				}
-				passphrase, genErr := words.PassphraseSecureFrom(count, page.Separator, page.Capitalize, pool)
-				if genErr != nil {
-					page.Error = i18n.Translate(page.Lang, "error.random")
-					w.WriteHeader(http.StatusInternalServerError)
-				} else {
-					page.Passphrase = passphrase
-					page.Entropy = words.EntropyBitsFor(count, len(pool))
-					recordPassphraseGeneratedMetric()
-				}
+			if status != http.StatusOK {
+				w.WriteHeader(status)
 			}
 		}
 		page.render(w)
 	}
+}
+
+func generatePassphraseFromRequest(w http.ResponseWriter, request *http.Request, page *shellPage) int {
+	request.Body = http.MaxBytesReader(w, request.Body, 256*1024)
+	if err := request.ParseForm(); err != nil {
+		page.Error = i18n.Translate(page.Lang, "error.validation")
+		return http.StatusBadRequest
+	}
+	if !csrfValid(request) {
+		return http.StatusForbidden
+	}
+	count, err := strconv.Atoi(request.FormValue("count"))
+	page.WordCount = count
+	page.Separator = request.FormValue("separator")
+	var capitalizeErr error
+	page.Capitalize, capitalizeErr = config.ParseBool(request.FormValue("capitalize"), false)
+	if err != nil || capitalizeErr != nil || count < 1 || count > 20 || len(page.Separator) > 8 {
+		page.Error = i18n.Translate(page.Lang, "error.validation")
+		return http.StatusBadRequest
+	}
+	pool := requestWordPool(request)
+	if len(pool) == 0 {
+		page.Error = i18n.Translate(page.Lang, "error.content_unavailable")
+		return http.StatusServiceUnavailable
+	}
+	passphrase, err := words.PassphraseSecureFrom(count, page.Separator, page.Capitalize, pool)
+	if err != nil {
+		page.Error = i18n.Translate(page.Lang, "error.random")
+		return http.StatusInternalServerError
+	}
+	page.Passphrase = passphrase
+	page.Entropy = words.EntropyBitsFor(count, len(pool))
+	recordPassphraseGeneratedMetric()
+	return http.StatusOK
 }
 
 func searchPage(cfg *config.ServerConfig) http.HandlerFunc {
@@ -1540,6 +1564,15 @@ func contactPage(cfg *config.ServerConfig, store *database.Store, version string
 		page.ContactAppVersion = version
 		page.ContactCommitHash = buildCommit
 		page.ContactTimestamp = time.Now().UTC().Format(time.RFC3339)
+		if r.Method == http.MethodGet && r.URL.Query().Get("submitted") == "1" {
+			page.Notice = i18n.Translate(page.Lang, "contact.submission_received")
+			if trackingID := strings.TrimSpace(r.URL.Query().Get("tracking_id")); trackingID != "" {
+				page.Notice = strings.ReplaceAll(i18n.Translate(page.Lang, "contact.report_received"), "{tracking_id}", trackingID)
+				if r.URL.Query().Get("acknowledged") == "1" {
+					page.Notice += " " + i18n.Translate(page.Lang, "contact.confirmation_email_sent")
+				}
+			}
+		}
 		page.ContactUserAgent = truncateContactText(r.UserAgent(), 512)
 		if page.ContactUserAgent == "" {
 			page.ContactUserAgent = "unknown"
@@ -1661,8 +1694,7 @@ func contactPage(cfg *config.ServerConfig, store *database.Store, version string
 				}
 				if discard {
 					recordContactBlock(cfg, r, "honeypot", true)
-					page.Notice = i18n.Translate(page.Lang, "contact.submission_received")
-					page.render(w)
+					http.Redirect(w, r, contactSubmissionURL(r, "", false), http.StatusSeeOther)
 					return
 				}
 				if page.ContactType == "security" {
@@ -1701,18 +1733,13 @@ func contactPage(cfg *config.ServerConfig, store *database.Store, version string
 						pageError(w, cfg, r, http.StatusServiceUnavailable, "error.contact_unavailable")
 						return
 					}
-					page.Notice = strings.ReplaceAll(i18n.Translate(page.Lang, "contact.report_received"), "{tracking_id}", trackingID)
-					if acknowledged {
-						page.Notice += " " + i18n.Translate(page.Lang, "contact.confirmation_email_sent")
-					}
-					page.render(w)
+					http.Redirect(w, r, contactSubmissionURL(r, trackingID, acknowledged), http.StatusSeeOther)
 					return
 				}
 				duplicate, finishDelivery, available := reserveContactSubmission(cfg, r.PostForm, time.Now())
 				if duplicate {
 					recordContactBlock(cfg, r, "duplicate", true)
-					page.Notice = i18n.Translate(page.Lang, "contact.submission_received")
-					page.render(w)
+					http.Redirect(w, r, contactSubmissionURL(r, "", false), http.StatusSeeOther)
 					return
 				}
 				if !available {
@@ -1733,8 +1760,7 @@ func contactPage(cfg *config.ServerConfig, store *database.Store, version string
 					return
 				}
 				finishDelivery(true)
-				page.Notice = i18n.Translate(page.Lang, "contact.submission_received")
-				page.render(w)
+				http.Redirect(w, r, contactSubmissionURL(r, "", false), http.StatusSeeOther)
 				return
 			}
 			if len(r.PostForm["review_token"]) != 0 || len(r.PostForm["confirmed"]) != 0 {
@@ -2787,6 +2813,28 @@ func contactReviewSubject(contactType string, values map[string]string) string {
 		return values["vulnerability_summary"]
 	}
 	return values["subject"]
+}
+
+func contactSubmissionURL(request *http.Request, trackingID string, acknowledged bool) string {
+	query := make(url.Values)
+	if contactType := request.URL.Query().Get("type"); contactType != "" {
+		query.Set("type", contactType)
+	}
+	if language := normalizePreferenceLanguage(strings.TrimSpace(request.URL.Query().Get("lang"))); language != "" {
+		query.Set("lang", language)
+	}
+	query.Set("submitted", "1")
+	if trackingID != "" {
+		query.Set("tracking_id", trackingID)
+	}
+	if acknowledged {
+		query.Set("acknowledged", "1")
+	}
+	target := request.URL.Path + "?" + query.Encode()
+	if cfg, _ := request.Context().Value(csrfConfigContextKey{}).(*config.ServerConfig); cfg != nil {
+		return relativePath(baseURLPrefix(cfg, request), target)
+	}
+	return target
 }
 
 func contactReviewHiddenFields(values url.Values) []contactReviewField {
@@ -4327,7 +4375,15 @@ func renderHealthMarkup(response healthResponse, lang string, request *http.Requ
 	markup.WriteString(escape(response.Project.Tagline))
 	markup.WriteString(`</p><p>`)
 	markup.WriteString(escape(response.Project.Description))
-	markup.WriteString(`</p></header><div class="status-banner ` + statusClass + `"><span class="status-icon">` + statusIcon + `</span><span class="status-text">` + escape(i18n.Translate(lang, "health.state."+response.Status)) + `</span></div>`)
+	markup.WriteString(`</p></header><div class="status-banner ` + statusClass + `"><span class="status-icon">` + statusIcon + `</span><span class="status-text">` + escape(i18n.Translate(lang, "health.state."+response.Status)) + `</span>`)
+	if response.Status == "degraded" && len(response.DegradedReasons) > 0 {
+		markup.WriteString(`<ul class="node-list">`)
+		for _, reason := range response.DegradedReasons {
+			markup.WriteString(`<li>` + escape(i18n.Translate(lang, "health.degraded_reason."+reason)) + `</li>`)
+		}
+		markup.WriteString(`</ul>`)
+	}
+	markup.WriteString(`</div>`)
 	markup.WriteString(`<section class="section-card" aria-labelledby="health-version-heading"><h2 id="health-version-heading">` + escape(i18n.Translate(lang, "health.section.version")) + `</h2><dl class="info-list">`)
 	healthInfoItem(&markup, lang, "version", `<code>`+escape(response.Version)+`</code>`)
 	healthInfoItem(&markup, lang, "go_version", `<code>`+escape(response.GoVersion)+`</code>`)

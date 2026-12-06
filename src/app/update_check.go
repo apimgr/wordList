@@ -102,7 +102,10 @@ func scheduledUpdateCheckContextUsing(ctx context.Context, cfg *config.ServerCon
 		cfg.ReadLock()
 		emailEnabled := cfg.Server.Notifications.Email.Events.UpdateFailed
 		cfg.ReadUnlock()
-		sendOperatorEmailContext(ctx, cfg, mailer, emailEnabled, "update_failed", map[string]string{"version": release.TagName, "error": sanitizeDatabaseError(err.Error())})
+		sendOperatorEmailContext(ctx, cfg, mailer, emailEnabled, "update_failed", map[string]string{
+			"previous_version": Version, "new_version": release.TagName, "failure_stage": "stage_failed",
+			"error": sanitizeDatabaseError(err.Error()),
+		})
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}

@@ -1,6 +1,6 @@
 {{define "text.html"}}
 <!doctype html>
-<html lang="{{.Lang}}" dir="{{.Dir}}" class="theme-{{.Theme}}" data-theme="{{.Theme}}">
+<html lang="{{.Lang}}" dir="{{.Dir}}" class="theme-{{.Theme}}" data-theme="{{.Theme}}" data-loading-text="{{t .Lang "common.working"}}">
   <head>{{template "partial.head" .}}</head>
   <body{{if .HealthPage}} class="page-healthz"{{end}}>
     <a class="skip-link" href="#main-content">{{t .Lang "common.skip_main"}}</a>

@@ -9,6 +9,7 @@
   },
   "common": {
     "app_name": "قائمة الكلمات",
+    "working": "جارٍ التنفيذ...",
     "made_with": "صُنع بـ",
     "home": "الرئيسية",
     "generate": "إنشاء",
@@ -78,7 +79,8 @@
     "entropy_unit": "بت",
     "separator": "الفاصل",
     "capitalize": "كتابة الكلمات بأحرف كبيرة",
-    "result": "عبارة المرور المنشأة"
+    "result": "عبارة المرور المنشأة",
+    "loading": "جارٍ الإنشاء..."
   },
   "search": {
     "title": "ابحث في قائمة الكلمات",
@@ -517,6 +519,10 @@
       "starting": "جارٍ البدء",
       "enabled": "مفعّل",
       "disabled": "معطّل"
+    },
+    "degraded_reason": {
+      "server_token_invalid": "رمز الخادم غير صالح",
+      "secrets_unreadable": "يتعذر قراءة ملف الأسرار"
     }
   },
   "message": {
@@ -774,7 +780,7 @@
       "update_available_subject": "يتوفر تحديث - {app_name}",
       "update_available_body": "يتوفر تحديث\n\nمن: {app_name} ({fqdn})\nالوقت: {timestamp}\n\nالإصدار الحالي: {current_version}\nالإصدار الجديد: {new_version}\nالقناة: {channel}\nأمر التحديث اليدوي: {manual_command}\n\n{app_name}\n{app_url}",
       "update_failed_subject": "فشل التحديث - {app_name}",
-      "update_failed_body": "فشل التحديث\n\nمن: {app_name} ({fqdn})\nالوقت: {timestamp}\n\nالإصدار: {new_version}\nالخطأ: {error}\nسيستمر استخدام الملف التنفيذي القديم.\n\n{app_name}\n{app_url}",
+      "update_failed_body": "فشل التحديث\n\nمن: {app_name} ({fqdn})\nالوقت: {timestamp}\n\nالإصدار السابق: {previous_version}\nالإصدار الذي جرت محاولته: {new_version}\nمرحلة الفشل: {failure_stage}\nسبب الفشل: {error}\nسيستمر استخدام الملف التنفيذي القديم.\n\n{app_name}\n{app_url}",
       "update_installed_subject": "تم تثبيت التحديث - {app_name}",
       "update_installed_body": "تم تثبيت التحديث\n\nمن: {app_name} ({fqdn})\nالوقت: {timestamp}\n\nالإصدار السابق: {previous_version}\nالإصدار الجديد: {new_version}\n\n{app_name}\n{app_url}",
       "update_staged_subject": "تم تجهيز التحديث - {app_name}",

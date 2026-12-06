@@ -23,6 +23,9 @@ func contactTokenTestStore(t *testing.T) *database.Store {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
+	if err := store.EnsureSecuritySecrets(context.Background(), false, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
 	return store
 }
 
@@ -114,6 +117,21 @@ func TestContactReviewTokenBindsFieldsAndIsSingleUse(t *testing.T) {
 	}
 	if valid, _ := consumeContactReviewToken(context.Background(), store, token, fields, now.Add(4*time.Second)); valid {
 		t.Fatal("accepted a review token replay")
+	}
+}
+
+func TestContactReviewProofIgnoresCSRFField(t *testing.T) {
+	store := contactTokenTestStore(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	fields := url.Values{"type": {"abuse"}, "email": {"person@example.test"}, "message": {"Report"}}
+	token, err := issueContactReviewToken(context.Background(), store, fields, false, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields.Set("csrf_token", "csrf")
+	valid, _ := consumeContactReviewToken(context.Background(), store, token, fields, now.Add(3*time.Second))
+	if !valid {
+		t.Fatal("CSRF field changed the contact review payload")
 	}
 }
 

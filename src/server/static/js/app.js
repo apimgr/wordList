@@ -252,6 +252,82 @@ if (navigationInput && navigationLinks && navigationPanel) {
   }
 }
 
+const idleSubmitButtons = new WeakMap();
+const submittingForms = new WeakMap();
+
+function submitControls(form) {
+  return Array.from(form.elements).filter((element) => element.type === "submit");
+}
+
+function setSubmitBusy(form, busy, submitter) {
+  if (busy && form.dataset.submitting) return;
+  if (busy) {
+    const submitterName = submitter?.name || "";
+    const hiddenSubmitterValue = submitterName ? document.createElement("input") : null;
+    if (hiddenSubmitterValue) {
+      hiddenSubmitterValue.type = "hidden";
+      hiddenSubmitterValue.name = submitterName;
+      hiddenSubmitterValue.value = submitter.value;
+      form.append(hiddenSubmitterValue);
+      submitter.removeAttribute("name");
+    }
+    submittingForms.set(form, { submitter, hiddenSubmitterValue, submitterName });
+    submitControls(form).forEach((button) => {
+      if (!button.dataset.loadingText) button.dataset.loadingText = pageRoot.dataset.loadingText || "";
+      idleSubmitButtons.set(button, {
+        children: Array.from(button.childNodes, (node) => node.cloneNode(true)),
+        value: button instanceof HTMLInputElement ? button.value : "",
+        width: button.style.width,
+        ariaBusy: button.getAttribute("aria-busy"),
+        ariaDisabled: button.getAttribute("aria-disabled"),
+      });
+      button.style.width = `${button.offsetWidth}px`;
+      button.setAttribute("aria-busy", "true");
+      button.setAttribute("aria-disabled", "true");
+      if (button.dataset.loadingText) {
+        if (button instanceof HTMLInputElement) button.value = button.dataset.loadingText;
+        else button.textContent = button.dataset.loadingText;
+      }
+    });
+    form.dataset.submitting = "true";
+    return;
+  }
+
+  const previous = submittingForms.get(form);
+  if (previous?.submitter && previous.submitterName) previous.submitter.name = previous.submitterName;
+  previous?.hiddenSubmitterValue?.remove();
+  submitControls(form).forEach((button) => {
+    const idle = idleSubmitButtons.get(button);
+    if (!idle) return;
+    button.replaceChildren(...idle.children.map((node) => node.cloneNode(true)));
+    if (button instanceof HTMLInputElement) button.value = idle.value;
+    button.style.width = idle.width;
+    if (idle.ariaBusy === null) button.removeAttribute("aria-busy");
+    else button.setAttribute("aria-busy", idle.ariaBusy);
+    if (idle.ariaDisabled === null) button.removeAttribute("aria-disabled");
+    else button.setAttribute("aria-disabled", idle.ariaDisabled);
+    idleSubmitButtons.delete(button);
+  });
+  form.removeAttribute("data-submitting");
+  submittingForms.delete(form);
+}
+
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  if (form.method === "dialog") return;
+  if (form.dataset.submitting) {
+    event.preventDefault();
+    return;
+  }
+  setSubmitBusy(form, true, event.submitter);
+}, true);
+
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  document.querySelectorAll("form[data-submitting]").forEach((form) => setSubmitBusy(form, false));
+});
+
 document.querySelectorAll("#cookie-consent form").forEach((form) => {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -267,6 +343,8 @@ document.querySelectorAll("#cookie-consent form").forEach((form) => {
       banner?.remove();
     } catch {
       HTMLFormElement.prototype.submit.call(form);
+    } finally {
+      setSubmitBusy(form, false);
     }
   });
 });
@@ -300,6 +378,8 @@ cookiePreferencesDialog?.querySelector("form")?.addEventListener("submit", async
     document.getElementById("cookie-consent")?.remove();
   } catch {
     HTMLFormElement.prototype.submit.call(form);
+  } finally {
+    setSubmitBusy(form, false);
   }
 });
 
@@ -318,6 +398,8 @@ document.querySelectorAll(".site-banner-dismiss").forEach((form) => {
       banner?.remove();
     } catch {
       HTMLFormElement.prototype.submit.call(form);
+    } finally {
+      setSubmitBusy(form, false);
     }
   });
 });

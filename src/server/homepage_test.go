@@ -57,7 +57,7 @@ func TestHomepageContentUsesLocalizedDefaults(t *testing.T) {
 func TestHomepageContentLocalizesDefaultDescription(t *testing.T) {
 	english := homepageContent("en")
 	arabic := homepageContent("ar")
-	if english.Title == "" || arabic.Title == "" || english.Description == arabic.Description || english.Sections[0].Title == arabic.Sections[0].Title {
+	if english.Title == "" || arabic.Title == "" || english.Description == arabic.Description || english.Sections[0].Title != "" || arabic.Sections[0].Title != "" || english.Sections[0].Description != "" || arabic.Sections[0].Description != "" {
 		t.Fatalf("homepage content did not preserve title and localize description: en=%#v ar=%#v", english, arabic)
 	}
 }
@@ -102,8 +102,22 @@ func TestHomepageHTMLAndAPIUseTheSameModel(t *testing.T) {
 			t.Errorf("homepage HTML does not render API content %q", expected)
 		}
 	}
-	if !strings.Contains(pageResponse.Body.String(), `id="word-count"`) || !strings.Contains(pageResponse.Body.String(), `action="/generate"`) {
+	if !strings.Contains(pageResponse.Body.String(), `id="word-count"`) || !strings.Contains(pageResponse.Body.String(), `action="/"`) || strings.Contains(pageResponse.Body.String(), `class="section-card stack" id="homepage-section-word-tools"`) || strings.Contains(pageResponse.Body.String(), `homepage-section-title-word-tools`) {
 		t.Fatal("homepage HTML does not render the functional passphrase generator component")
+	}
+}
+
+func TestHomepagePostGeneratesWithoutCardOrHeading(t *testing.T) {
+	handler := testBrowserHandlerWithStore(t, &config.ServerConfig{})
+	csrf := csrfCookieForOwner(t, handler, nil)
+	form := "csrf_token=" + csrf.Value + "&count=2&separator=-"
+	post := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(form))
+	post.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	post.AddCookie(csrf)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, post)
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `class="result-card"`) || strings.Contains(response.Body.String(), `class="section-card stack" id="homepage-section-word-tools"`) || strings.Contains(response.Body.String(), `<h2 id="homepage-section-title-word-tools">`) {
+		t.Fatalf("homepage POST = %d, expected direct tool result without a card or heading", response.Code)
 	}
 }
 
@@ -133,14 +147,15 @@ func TestHomepageAPIUsesFunctionalComponentWithoutItems(t *testing.T) {
 
 func TestHomepageHTMLPreservesSectionAndItemIDs(t *testing.T) {
 	page := shellPage{
-		Request:     httptest.NewRequest(http.MethodGet, "/", nil),
-		CurrentPath: "/",
-		Lang:        "en",
+		Request:        httptest.NewRequest(http.MethodGet, "/", nil),
+		CurrentPath:    "/",
+		Lang:           "en",
+		GenerateAction: "/generate",
 		HomepageActions: []homepageAction{{
 			ID: "generate", Label: "Generate", URL: "/generate", Primary: true,
 		}},
 		Cards: []pageCard{{
-			ID: "features",
+			ID: "features", TitleID: "features-title", Title: "Features",
 			Links: []pageLink{{
 				ID:    "generate",
 				URL:   "/generate",
@@ -213,6 +228,20 @@ func TestValidateHomepageContent(t *testing.T) {
 			content: homepageData{Title: "WordList", Actions: []homepageAction{}, Sections: []homepageSection{
 				{ID: "features", Items: []homepageItem{}}, {ID: "features", Items: []homepageItem{}},
 			}},
+			wantErr: true,
+		},
+		{
+			name: "whitespace-only component title is invalid",
+			content: homepageData{Title: "WordList", Actions: []homepageAction{}, Sections: []homepageSection{{
+				ID: "tool", Title: " ", Component: homepagePassphraseGeneratorComponent,
+			}}},
+			wantErr: true,
+		},
+		{
+			name: "untitled component requires empty description",
+			content: homepageData{Title: "WordList", Actions: []homepageAction{}, Sections: []homepageSection{{
+				ID: "tool", Description: " ", Component: homepagePassphraseGeneratorComponent,
+			}}},
 			wantErr: true,
 		},
 		{

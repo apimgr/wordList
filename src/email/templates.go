@@ -21,7 +21,7 @@ var templateVariables = map[string]bool{
 	"onion_address": true, "i2p_url": true, "i2p_address": true,
 	"notification_reply_to": true, "timestamp": true, "year": true,
 	"event": true, "ip": true, "details": true, "filename": true,
-	"size": true, "error": true, "expires_in": true, "expiry_date": true,
+	"size": true, "error": true, "failure_stage": true, "expires_in": true, "expiry_date": true,
 	"certificate_domain": true, "next_retry": true,
 	"valid_until": true, "hostname": true, "version": true, "mode": true,
 	"reason": true, "path": true, "used_percent": true, "free": true,

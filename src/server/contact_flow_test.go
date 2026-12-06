@@ -29,6 +29,17 @@ type contactSMTPFixture struct {
 	test     *testing.T
 }
 
+func TestContactSubmissionURLPreservesValidLanguage(t *testing.T) {
+	request := httptest.NewRequest(http.MethodPost, "/server/contact?lang=es&type=general", nil)
+	target, err := url.Parse(contactSubmissionURL(request, "", false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target.Query().Get("lang") != "es" || target.Query().Get("type") != "general" || target.Query().Get("submitted") != "1" {
+		t.Fatalf("contact receipt query lost request state: %s", target.RawQuery)
+	}
+}
+
 func startContactSMTPFixture(t *testing.T) *contactSMTPFixture {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -127,8 +138,8 @@ func TestContactHoneypotGetsReviewAndSilentConfirm(t *testing.T) {
 	form.Set("review_token", reviewToken)
 	form.Set("confirmed", "true")
 	confirmed := postContactValues(t, handler, form, csrf, "198.51.100.91:1234")
-	if confirmed.Code != http.StatusOK || !strings.Contains(confirmed.Body.String(), "Your submission was received.") {
-		t.Fatalf("honeypot confirm response = %d, %s", confirmed.Code, confirmed.Body.String())
+	if confirmed.Code != http.StatusSeeOther || !strings.Contains(confirmed.Header().Get("Location"), "submitted=1") {
+		t.Fatalf("honeypot confirm response = %d, location=%q", confirmed.Code, confirmed.Header().Get("Location"))
 	}
 	var reports int
 	if err := store.ReadDB().QueryRow(`SELECT COUNT(*) FROM security_reports`).Scan(&reports); err != nil {
@@ -161,12 +172,16 @@ func TestContactDuplicateSendsOneConfiguredFromEmail(t *testing.T) {
 	cfg.Server.Contact.General.Email = "privacy-team@example.test"
 	cfg.Server.Notifications.Email.From.Name = "Configured Contact Sender"
 	cfg.Server.Notifications.Email.From.Email = "contact@example.test"
+	cfg.Secrets.EncryptionKey = []byte("0123456789abcdef0123456789abcdef")
 	store, err := database.OpenSQLite(t.TempDir()+"/contact.db", 2)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	handler := browserTestHandler(NewWithEmailManager(cfg, "test", store, mailer).Handler)
+	if err := store.EnsureSecuritySecrets(context.Background(), false, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
+	handler := browserTestHandler(NewWithEmailManager(cfg, "test", store, mailer).Handler, store)
 	for index := 0; index < 2; index++ {
 		form, csrf := newContactPrivacyForm(t, handler, store, "duplicate@example.test", "198.51.100.92:1234", false)
 		review := postContactPrivacyForm(t, handler, form, csrf, "198.51.100.92:1234")
@@ -181,8 +196,8 @@ func TestContactDuplicateSendsOneConfiguredFromEmail(t *testing.T) {
 		form.Set("review_token", token)
 		form.Set("confirmed", "true")
 		confirmed := postContactValues(t, handler, form, csrf, "198.51.100.92:1234")
-		if confirmed.Code != http.StatusOK {
-			t.Fatalf("contact submit %d confirm = %d, %s", index+1, confirmed.Code, confirmed.Body.String())
+		if confirmed.Code != http.StatusSeeOther || !strings.Contains(confirmed.Header().Get("Location"), "submitted=1") {
+			t.Fatalf("contact submit %d confirm = %d, location=%q", index+1, confirmed.Code, confirmed.Header().Get("Location"))
 		}
 	}
 	select {

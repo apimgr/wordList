@@ -174,21 +174,22 @@ func (stats statsInfo) MarshalJSON() ([]byte, error) {
 }
 
 type healthResponse struct {
-	Project        projectInfo      `json:"project"`
-	Status         string           `json:"status"`
-	PendingRestart bool             `json:"pending_restart,omitempty"`
-	RestartReason  []string         `json:"restart_reason,omitempty"`
-	Maintenance    *maintenanceInfo `json:"maintenance,omitempty"`
-	Version        string           `json:"version"`
-	GoVersion      string           `json:"go_version"`
-	Build          buildInfo        `json:"build"`
-	Uptime         string           `json:"uptime"`
-	uptimeDuration time.Duration
-	Mode           string      `json:"mode"`
-	Timestamp      time.Time   `json:"timestamp"`
-	Features       featureInfo `json:"features"`
-	Checks         checksInfo  `json:"checks"`
-	Stats          statsInfo   `json:"stats"`
+	Project         projectInfo      `json:"project"`
+	Status          string           `json:"status"`
+	PendingRestart  bool             `json:"pending_restart,omitempty"`
+	RestartReason   []string         `json:"restart_reason,omitempty"`
+	DegradedReasons []string         `json:"degraded_reasons,omitempty"`
+	Maintenance     *maintenanceInfo `json:"maintenance,omitempty"`
+	Version         string           `json:"version"`
+	GoVersion       string           `json:"go_version"`
+	Build           buildInfo        `json:"build"`
+	Uptime          string           `json:"uptime"`
+	uptimeDuration  time.Duration
+	Mode            string      `json:"mode"`
+	Timestamp       time.Time   `json:"timestamp"`
+	Features        featureInfo `json:"features"`
+	Checks          checksInfo  `json:"checks"`
+	Stats           statsInfo   `json:"stats"`
 }
 
 // MaintenanceHealthState contains only fields safe to expose publicly.
@@ -464,11 +465,8 @@ func buildHealthResponse(ctx context.Context, cfg *config.ServerConfig, version 
 	if cfg.Secrets.DNSCredentialMigrationDegraded {
 		checks.Extras = append(checks.Extras, extraCheck{Key: "configuration", Status: "degraded"})
 	}
-	if cfg.Secrets.SecretsUnreadable {
-		checks.Extras = append(checks.Extras, extraCheck{Key: "secrets_unreadable", Status: "degraded"})
-	}
-	if cfg.Secrets.OperatorTokenInvalid {
-		checks.Extras = append(checks.Extras, extraCheck{Key: "server_token_invalid", Status: "degraded"})
+	if cfg.Secrets.SecretsUnreadable || cfg.Secrets.OperatorTokenInvalid {
+		checks.Extras = append(checks.Extras, extraCheck{Key: "secrets", Status: "degraded"})
 	}
 	stats := statsInfo{}
 	healthStatsMu.RLock()
@@ -515,6 +513,14 @@ func buildHealthResponse(ctx context.Context, cfg *config.ServerConfig, version 
 	}
 	if pending && status == "healthy" {
 		response.Status = "restart_required"
+	}
+	if response.Status == "degraded" {
+		if cfg.Secrets.OperatorTokenInvalid {
+			response.DegradedReasons = append(response.DegradedReasons, "server_token_invalid")
+		}
+		if cfg.Secrets.SecretsUnreadable {
+			response.DegradedReasons = append(response.DegradedReasons, "secrets_unreadable")
+		}
 	}
 	if state := activeMaintenance.Load(); state != nil {
 		response.Maintenance = &maintenanceInfo{Reason: state.Reason, Message: state.Message, Guidance: append([]string(nil), state.Guidance...), Since: state.Since.UTC().Format(time.RFC3339), SelfHealing: state.SelfHealing}
@@ -667,6 +673,9 @@ func configRestartSettings(cfg *config.ServerConfig) []string {
 
 func writeAPIHealthText(writer io.Writer, response healthResponse) {
 	_, _ = fmt.Fprintf(writer, "project.name: %s\nproject.tagline: %s\nproject.description: %s\nstatus: %s\n", response.Project.Name, response.Project.Tagline, response.Project.Description, response.Status)
+	if len(response.DegradedReasons) > 0 {
+		_, _ = fmt.Fprintf(writer, "degraded_reasons: %s\n", strings.Join(response.DegradedReasons, ", "))
+	}
 	if response.PendingRestart {
 		_, _ = fmt.Fprintf(writer, "pending_restart: true\nrestart_reason: %s\n", strings.Join(response.RestartReason, ","))
 	}
@@ -698,6 +707,9 @@ func writeAPIHealthText(writer io.Writer, response healthResponse) {
 func writeFrontendHealthText(writer io.Writer, response healthResponse, lang string, request *http.Request) {
 	label := func(key string) string { return i18n.Translate(lang, "health.frontend."+key) }
 	_, _ = fmt.Fprintf(writer, "%s - %s\n\n%s: %s\n%s: %s\n%s: %s (%s)\n%s: %s\n%s: %s\n%s: %s\n%s: %s\n\n", response.Project.Name, response.Project.Tagline, label("status"), healthStateLabel(lang, response.Status), label("version"), response.Version, label("build"), response.Build.Commit, humanHealthTimestamp(response.Build.Date, lang, request), label("go"), response.GoVersion, label("uptime"), commonformat.Duration(time.Since(serverStartedAt), lang), label("mode"), response.Mode, label("checked"), formatTimeForRequest(request, response.Timestamp, lang))
+	for _, reason := range response.DegradedReasons {
+		_, _ = fmt.Fprintf(writer, "  %s\n", i18n.Translate(lang, "health.degraded_reason."+reason))
+	}
 	_, _ = fmt.Fprintf(writer, "%s\n", label("features"))
 	writeFrontendFeatures(writer, response.Features, lang)
 	_, _ = fmt.Fprintf(writer, "\n%s\n", label("checks"))

@@ -14,6 +14,7 @@ WordList serves the EFF Large Wordlist for Diceware passphrase generation. The G
 - Generate cryptographically secure passphrases with `crypto/rand` (six words by default, one to 20 words).
 - Look up dice codes, retrieve random words, search and browse the list, and read word-list statistics.
 - Use the responsive web interface without an account, install it on supported devices, and open public pages offline.
+- Generate passphrases from the homepage and view the result directly on the page.
 - Call JSON or plain-text REST endpoints, or the GraphQL endpoint.
 - Explore REST endpoints in the locally hosted Swagger UI and run GraphQL queries in GraphiQL; both follow the site theme.
 - Connect MCP clients to the stateless Streamable HTTP endpoint using an owner bearer token.

@@ -9,6 +9,7 @@
   },
   "common": {
     "app_name": "WordList",
+    "working": "Wird ausgeführt...",
     "made_with": "Erstellt mit",
     "home": "Startseite",
     "generate": "Generieren",
@@ -78,7 +79,8 @@
     "entropy_unit": "Bit",
     "separator": "Trennzeichen",
     "capitalize": "Wörter großschreiben",
-    "result": "Erzeugte Passphrase"
+    "result": "Erzeugte Passphrase",
+    "loading": "Wird generiert..."
   },
   "search": {
     "title": "Wortliste durchsuchen",
@@ -517,6 +519,10 @@
       "starting": "Wird gestartet",
       "enabled": "aktiviert",
       "disabled": "deaktiviert"
+    },
+    "degraded_reason": {
+      "server_token_invalid": "Das Server-Token ist ungültig",
+      "secrets_unreadable": "Die Geheimnisdatei kann nicht gelesen werden"
     }
   },
   "message": {
@@ -774,7 +780,7 @@
       "update_available_subject": "Update verfügbar - {app_name}",
       "update_available_body": "UPDATE VERFÜGBAR\n\nVon: {app_name} ({fqdn})\nZeit: {timestamp}\n\nAktuelle Version: {current_version}\nNeue Version: {new_version}\nKanal: {channel}\nManueller Update-Befehl: {manual_command}\n\n{app_name}\n{app_url}",
       "update_failed_subject": "Update fehlgeschlagen - {app_name}",
-      "update_failed_body": "UPDATE FEHLGESCHLAGEN\n\nVon: {app_name} ({fqdn})\nZeit: {timestamp}\n\nVersion: {new_version}\nFehler: {error}\nDie bisherige Programmdatei wird weiterhin verwendet.\n\n{app_name}\n{app_url}",
+      "update_failed_body": "UPDATE FEHLGESCHLAGEN\n\nVon: {app_name} ({fqdn})\nZeit: {timestamp}\n\nVorherige Version: {previous_version}\nVersuchte Version: {new_version}\nFehlerphase: {failure_stage}\nFehlerursache: {error}\nDie bisherige Programmdatei wird weiterhin verwendet.\n\n{app_name}\n{app_url}",
       "update_installed_subject": "Update installiert - {app_name}",
       "update_installed_body": "UPDATE INSTALLIERT\n\nVon: {app_name} ({fqdn})\nZeit: {timestamp}\n\nVorherige Version: {previous_version}\nNeue Version: {new_version}\n\n{app_name}\n{app_url}",
       "update_staged_subject": "Update bereitgestellt - {app_name}",

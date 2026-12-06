@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -100,12 +101,15 @@ func TestHealthReportsUnreadableSecrets(t *testing.T) {
 	if response.Status != "degraded" {
 		t.Fatalf("health status = %q, want degraded", response.Status)
 	}
+	if !reflect.DeepEqual(response.DegradedReasons, []string{"secrets_unreadable"}) {
+		t.Fatalf("degraded reasons=%v, want secrets_unreadable", response.DegradedReasons)
+	}
 	for _, check := range response.Checks.Extras {
-		if check.Key == "secrets_unreadable" && check.Status == "degraded" {
+		if check.Key == "secrets" && check.Status == "degraded" {
 			return
 		}
 	}
-	t.Fatal("health response omitted secrets_unreadable")
+	t.Fatal("health response omitted generic secrets check")
 }
 
 func TestHealthReportsInvalidOperatorToken(t *testing.T) {
@@ -115,12 +119,9 @@ func TestHealthReportsInvalidOperatorToken(t *testing.T) {
 	if response.Status != "degraded" {
 		t.Fatalf("health status = %q, want degraded", response.Status)
 	}
-	for _, check := range response.Checks.Extras {
-		if check.Key == "server_token_invalid" && check.Status == "degraded" {
-			return
-		}
+	if !reflect.DeepEqual(response.DegradedReasons, []string{"server_token_invalid"}) {
+		t.Fatalf("degraded reasons=%v, want server_token_invalid", response.DegradedReasons)
 	}
-	t.Fatal("health response omitted server_token_invalid")
 }
 
 func TestHealthResponseUsesSharedRefreshSnapshot(t *testing.T) {
@@ -197,5 +198,50 @@ func TestHealthResponseUsesSharedRefreshSnapshot(t *testing.T) {
 	stats["active_connections"] = float64(0)
 	if !reflect.DeepEqual(frontend, decoded) {
 		t.Fatalf("frontend and API health snapshots differ: frontend=%+v api=%+v", frontend, decoded)
+	}
+}
+
+func TestHealthHTMLListsDegradedCredentialReasons(t *testing.T) {
+	response := healthResponse{
+		Status:          "degraded",
+		DegradedReasons: []string{"server_token_invalid", "secrets_unreadable"},
+	}
+	markup := string(renderHealthMarkup(response, "en", httptest.NewRequest(http.MethodGet, "/server/healthz", nil)))
+	statusEnd := strings.Index(markup, "</div>")
+	for _, label := range []string{"The server token is invalid", "The secrets file cannot be read"} {
+		position := strings.Index(markup, label)
+		if position < 0 || position > statusEnd {
+			t.Errorf("degraded health status does not list %q under the status: %s", label, markup)
+		}
+	}
+}
+
+func TestHealthDegradedReasonsAppearInJSONAndText(t *testing.T) {
+	response := healthResponse{Status: "degraded", DegradedReasons: []string{"server_token_invalid", "secrets_unreadable"}}
+	jsonResponse := httptest.NewRecorder()
+	writeHealthResponse(jsonResponse, httptest.NewRequest(http.MethodGet, "/api/v1/server/healthz", nil), response)
+	var body struct {
+		DegradedReasons []string `json:"degraded_reasons"`
+	}
+	if err := json.Unmarshal(jsonResponse.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode health JSON: %v", err)
+	}
+	if !reflect.DeepEqual(body.DegradedReasons, response.DegradedReasons) {
+		t.Fatalf("JSON omitted degraded reasons: %s", jsonResponse.Body.String())
+	}
+	apiText := httptest.NewRecorder()
+	apiRequest := httptest.NewRequest(http.MethodGet, "/api/v1/server/healthz.txt", nil)
+	writeHealthResponse(apiText, apiRequest, response)
+	if !strings.Contains(apiText.Body.String(), "status: degraded\ndegraded_reasons: server_token_invalid, secrets_unreadable\n") {
+		t.Fatalf("API text omitted or misplaced degraded reasons: %s", apiText.Body.String())
+	}
+	frontendText := httptest.NewRecorder()
+	frontendRequest := httptest.NewRequest(http.MethodGet, "/server/healthz", nil)
+	frontendRequest.Header.Set("Accept", "text/plain")
+	writeHealthResponse(frontendText, frontendRequest, response)
+	for _, label := range []string{"The server token is invalid", "The secrets file cannot be read"} {
+		if !strings.Contains(frontendText.Body.String(), label) {
+			t.Errorf("frontend text omitted %q: %s", label, frontendText.Body.String())
+		}
 	}
 }

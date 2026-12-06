@@ -227,7 +227,7 @@ func TestOperatorNotificationTemplatesAreTranslatedInEveryLocale(t *testing.T) {
 		"app_name": "wordList", "app_url": "https://example.test", "fqdn": "example.test", "hostname": "host",
 		"timestamp": "2026-11-29T12:00:00Z", "version": "1.0.0",
 		"mode": "user", "reason": "signal", "filename": "backup.tar", "size": "12 bytes",
-		"error": "failed", "since": "2026-11-29T11:00:00Z", "path": "/data",
+		"error": "failed", "failure_stage": "readiness", "since": "2026-11-29T11:00:00Z", "path": "/data",
 		"used_percent": "90", "free": "1 GiB", "threshold_percent": "85", "task_name": "backup_daily",
 		"next_run": "2026-11-30T03:00:00Z", "event": "security.alert", "ip": "192.0.2.1",
 		"replayed": "3", "conflicts": "1",

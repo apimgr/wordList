@@ -252,7 +252,7 @@ Project components use the shared CSS catalog's token, naming, layer, direction,
 | Markdown content | `.markdown-content` | none | long and wrapped content |
 | Operator note | `.operator-note` | none | present when operator-provided content exists |
 | Passphrase result | `.result-card`, `.copy-value` | generated result | empty before generation and populated after generation; generated passphrases are not logged or retained |
-| Passphrase generator | `.form-group`, `.form-group-label`, `.input`, `.btn`, `.btn-primary` | default word count and separator | validates 1–20 words and posts to `/generate` |
+| Passphrase generator | `.form-group`, `.form-group-label`, `.input`, `.btn`, `.btn-primary` | default word count and separator | validates 1–20 words; the homepage submits to `POST /`, and the separate `/generate` page submits to `POST /generate` |
 | Search results | `.words-results-grid` | populated | matching words; empty state uses the shared `.empty-state` component |
 | Update notice | `.update-notice` | available | hidden until an update is available; status announced to assistive technology |
 | Theme preference | `.theme-toggle-form` | light, dark, auto | current theme and next-theme action |

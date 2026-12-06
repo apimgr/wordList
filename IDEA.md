@@ -177,8 +177,6 @@ The browser surface includes `/`, `/generate`, `/search`, `/server/about`, `/ser
 - **description:** Generate secure, memorable passphrases from 7,776 words.
 - **sections:**
   - **id:** word-tools
-    **title:** Word tools
-    **description:** Generate a secure passphrase from the EFF Large Wordlist.
     **component:** Passphrase generator
 
 ### Page routes
@@ -204,6 +202,7 @@ The public browser pages, form actions, and supporting browser resources are inv
 | `/static/css/graphql-theme.css` | GET | Serve the GraphiQL theme stylesheet |
 | `/static/graphql-themes.json` | GET | Serve the GraphiQL theme definitions |
 | `/` | GET | Render the home page |
+| `/` | POST | Generate a passphrase from the homepage tool |
 | `/generate` | GET | Render the passphrase generation form |
 | `/generate` | POST | Generate a passphrase using the server-rendered form |
 | `/search` | GET | Render the word search form and results |

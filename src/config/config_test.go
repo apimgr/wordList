@@ -1280,10 +1280,49 @@ func TestLoadPreservesLiteralServiceValues(t *testing.T) {
 }
 
 func TestLoadRejectsInvalidRuntimeArguments(t *testing.T) {
-	for _, args := range [][]string{{"--unknown"}, {"--color=purple"}, {"--i2p=maybe"}, {"-d"}} {
+	for _, args := range [][]string{{"--unknown"}, {"--color=purple"}, {"-d"}} {
 		if _, err := Load(args); err == nil {
 			t.Fatalf("Load(%v) succeeded, want error", args)
 		}
+	}
+}
+
+func TestLoadIgnoresInvalidBooleanFlags(t *testing.T) {
+	cfg, err := Load([]string{"--debug=maybe", "--i2p=perhaps", "--daemon=unknown"})
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	options := cfg.CLI.Runtime
+	if options.Debug || options.I2P || options.Daemon {
+		t.Fatalf("invalid boolean flags changed runtime options: %#v", options)
+	}
+	for _, name := range []string{"debug", "i2p", "daemon"} {
+		if options.Set[name] {
+			t.Errorf("invalid --%s flag was marked explicit", name)
+		}
+	}
+	if len(options.Args) != 0 {
+		t.Fatalf("invalid boolean values leaked into positional arguments: %#v", options.Args)
+	}
+}
+
+func TestLoadPreservesPositionalArgumentAfterBareBooleanFlag(t *testing.T) {
+	cfg, err := Load([]string{"--maintenance", "backup", "verify", "--debug", "archive.zip"})
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if got := strings.Join(cfg.CLI.Runtime.Args, " "); got != "verify --debug archive.zip" {
+		t.Fatalf("positional arguments = %q, want %q", got, "verify --debug archive.zip")
+	}
+}
+
+func TestLoadValidBooleanFlagOverridesEarlierInvalidOccurrence(t *testing.T) {
+	cfg, err := Load([]string{"--debug=invalid", "--debug=false"})
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.CLI.Runtime.Debug || !cfg.CLI.Runtime.Set["debug"] {
+		t.Fatalf("later valid debug flag was not applied: %#v", cfg.CLI.Runtime)
 	}
 }
 

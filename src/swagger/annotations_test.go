@@ -112,6 +112,27 @@ func TestMarkdownRouteParsingHelpers(t *testing.T) {
 	}
 }
 
+func TestDebugFlagHeadingConditionsNestedRouteTables(t *testing.T) {
+	ai := strings.Join([]string{
+		"## Debug Endpoints (Debug Flag On Only)",
+		"",
+		"### pprof Endpoints",
+		"",
+		"| Endpoint | Method | Purpose |",
+		"|---|---|---|",
+		"| `/debug/pprof` | GET | Index |",
+	}, "\n")
+	for _, enabled := range []bool{false, true} {
+		routes, err := parseMarkdownRouteTables(ai, RouteOptions{Conditions: map[string]bool{"DEBUG": enabled}})
+		if err != nil {
+			t.Fatalf("parse debug endpoint inventory with enabled=%t: %v", enabled, err)
+		}
+		if len(routes) != 1 || routes[0].Condition != "DEBUG" || routes[0].Enabled != enabled {
+			t.Fatalf("debug endpoint route with enabled=%t = %#v", enabled, routes)
+		}
+	}
+}
+
 func TestRouteMethodsOptionalPathsAndClassification(t *testing.T) {
 	if methods, prefix, err := parseRouteMethods("GET,POST", "/api/items"); err != nil || prefix || strings.Join(methods, ",") != "GET,POST" {
 		t.Fatalf("explicit methods = %v, %t, %v", methods, prefix, err)
@@ -137,6 +158,24 @@ func TestRouteMethodsOptionalPathsAndClassification(t *testing.T) {
 	}
 	if got := RouteKey(Route{Method: "get", Path: "/api/items/{id}.json"}); got != "GET /api/items/{}.json" {
 		t.Fatalf("route key = %q", got)
+	}
+}
+
+func TestStrictUniqueRoutesMergesRootMetricsAliasConditions(t *testing.T) {
+	for _, path := range []string{"/metrics", "/metrics/{service}"} {
+		for _, condition := range []string{"metrics.root.enabled", "server.metrics.root.enabled"} {
+			plain := Route{Method: "GET", Path: path, Class: RouteInternal, Enabled: true}
+			conditional := Route{Method: "GET", Path: path, Class: RouteInternal, Condition: condition, Enabled: false}
+			for _, routes := range [][]Route{{plain, conditional}, {conditional, plain}} {
+				got, err := strictUniqueRoutes(routes)
+				if err != nil {
+					t.Fatalf("strictUniqueRoutes(%q, %q): %v", path, condition, err)
+				}
+				if len(got) != 1 || got[0].Condition != condition || got[0].Enabled {
+					t.Fatalf("strictUniqueRoutes(%q, %q) = %#v; want one disabled conditional route", path, condition, got)
+				}
+			}
+		}
 	}
 }
 

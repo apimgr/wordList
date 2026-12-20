@@ -2,10 +2,13 @@ package mode
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 	"runtime/debug"
 	"strings"
 	"sync"
+
+	"github.com/apimgr/wordList/src/config"
 )
 
 // AppMode represents the application mode.
@@ -69,6 +72,7 @@ func SetAppMode(appModeValue string) error {
 // ParseMode parses a mode string and returns the corresponding AppMode.
 // Accepts: "dev", "development", "prod", "production"
 func ParseMode(modeValue string) (AppMode, error) {
+	modeValue = strings.ToLower(strings.TrimSpace(modeValue))
 	switch modeValue {
 	case "dev", "devel", "development":
 		return Development, nil
@@ -125,28 +129,25 @@ func Initialize(cliMode string) error {
 
 // InitializeWithConfig resolves mode and debug state by their independent priorities.
 func InitializeWithConfig(cliMode, configuredMode string, cliDebug, debugProvided bool) error {
-	var modeStr string
-
-	// Priority 1: CLI flag (if provided)
+	modeStr := "production"
 	if cliMode != "" {
 		modeStr = cliMode
 	} else if envMode := os.Getenv("MODE"); envMode != "" {
-		modeStr = envMode
+		if _, err := ParseMode(envMode); err == nil {
+			modeStr = envMode
+		} else {
+			slog.Warn("invalid mode, ignoring this layer", "setting", "MODE", "value", envMode)
+			modeStr = configuredModeOrDefault(configuredMode)
+		}
 	} else if configuredMode != "" {
-		modeStr = configuredMode
-	} else {
-		modeStr = "production"
+		modeStr = configuredModeOrDefault(configuredMode)
 	}
 	parsed, err := ParseMode(modeStr)
 	if err != nil {
 		return err
 	}
 	envDebug := os.Getenv("DEBUG")
-	envProvided := envDebug != ""
-	debugEnabledValue := parsed == Debug
-	if envProvided {
-		debugEnabledValue = strings.EqualFold(envDebug, "1") || strings.EqualFold(envDebug, "true") || strings.EqualFold(envDebug, "yes") || strings.EqualFold(envDebug, "on")
-	}
+	debugEnabledValue := config.ParseBoolOrDefault("DEBUG", envDebug, parsed == Debug)
 	if debugProvided {
 		debugEnabledValue = cliDebug
 	}
@@ -154,6 +155,17 @@ func InitializeWithConfig(cliMode, configuredMode string, cliDebug, debugProvide
 	currentMode, debugEnabled = parsed, debugEnabledValue
 	mu.Unlock()
 	return nil
+}
+
+func configuredModeOrDefault(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return "production"
+	}
+	if _, err := ParseMode(value); err != nil {
+		slog.Warn("invalid mode, ignoring this layer", "setting", "server.mode", "value", value)
+		return "production"
+	}
+	return value
 }
 
 // GetErrorDetail returns error details based on the current mode

@@ -200,8 +200,11 @@ func TestApplyClientEmojiEnvironment(t *testing.T) {
 		t.Fatal("WORDLIST_OUTPUT_EMOJI did not enable emoji")
 	}
 	t.Setenv("WORDLIST_OUTPUT_EMOJI", "invalid")
-	if err := applyClientEmojiEnvironment(settings); err == nil {
-		t.Fatal("invalid WORDLIST_OUTPUT_EMOJI was accepted")
+	if err := applyClientEmojiEnvironment(settings); err != nil {
+		t.Fatal(err)
+	}
+	if settings.Output.Emoji == nil || !*settings.Output.Emoji {
+		t.Fatal("invalid WORDLIST_OUTPUT_EMOJI did not preserve the lower-layer value")
 	}
 }
 

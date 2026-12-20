@@ -27,8 +27,11 @@ func TestBooleanHelpers(t *testing.T) {
 	if !IsTruthy(" YES ") || IsTruthy("false") || !IsFalsy("No") || IsFalsy("yes") {
 		t.Fatal("truthiness helpers did not classify values correctly")
 	}
-	if !MustParseBool("enable", false) {
-		t.Fatal("MustParseBool did not parse a valid value")
+	if !ParseBoolOrDefault("feature.enabled", "enable", false) {
+		t.Fatal("ParseBoolOrDefault did not parse a valid value")
+	}
+	if !ParseBoolOrDefault("feature.enabled", "invalid", true) {
+		t.Fatal("ParseBoolOrDefault did not preserve its fallback for an invalid value")
 	}
 }
 

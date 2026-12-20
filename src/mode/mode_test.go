@@ -92,10 +92,23 @@ func TestInitialize(t *testing.T) {
 		t.Errorf("GetAppMode() = %v, want %v", GetAppMode(), Production)
 	}
 
-	// Invalid env var propagates error
+	// Invalid environment mode is ignored in favor of the default.
 	t.Setenv("MODE", "nonsense")
-	if err := Initialize(""); err == nil {
-		t.Error("Initialize() expected error for invalid MODE env var")
+	if err := Initialize(""); err != nil || GetAppMode() != Production {
+		t.Errorf("Initialize() with invalid MODE = %v, %v; want production, nil", GetAppMode(), err)
+	}
+	if err := InitializeWithConfig("", "development", false, false); err != nil || GetAppMode() != Development {
+		t.Errorf("InitializeWithConfig() with invalid MODE = %v, %v; want configured development, nil", GetAppMode(), err)
+	}
+	t.Setenv("MODE", "")
+	if err := InitializeWithConfig("", "invalid", false, false); err != nil || GetAppMode() != Production {
+		t.Errorf("InitializeWithConfig() with invalid configured mode = %v, %v; want production, nil", GetAppMode(), err)
+	}
+	if err := InitializeWithConfig("invalid", "development", false, false); err == nil {
+		t.Error("invalid CLI mode should return an error")
+	}
+	if got, err := ParseMode(" DEVELOPMENT "); err != nil || got != Development {
+		t.Errorf("ParseMode() with normalized input = %v, %v; want development, nil", got, err)
 	}
 }
 
@@ -139,6 +152,13 @@ func TestShouldShowDebugEndpoints(t *testing.T) {
 	}
 	if ShouldShowDebugEndpoints() {
 		t.Error("DEBUG=false must disable debug endpoints in debug mode")
+	}
+	t.Setenv("DEBUG", "affirmative")
+	if err := InitializeWithConfig("production", "", false, false); err != nil {
+		t.Fatal(err)
+	}
+	if !ShouldShowDebugEndpoints() {
+		t.Error("documented truthy DEBUG values must enable debug endpoints")
 	}
 	t.Setenv("DEBUG", "")
 	if err := InitializeWithConfig("production", "", false, true); err != nil {

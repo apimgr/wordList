@@ -319,6 +319,9 @@ func routeCondition(row string) string {
 
 func optionalTableCondition(intro string) string {
 	lower := strings.ToLower(intro)
+	if strings.Contains(lower, "debug endpoints") && strings.Contains(lower, "debug flag on only") {
+		return "DEBUG"
+	}
 	index := strings.LastIndex(lower, "optional:")
 	if index < 0 {
 		return ""
@@ -643,11 +646,11 @@ func strictUniqueRoutes(routes []Route) ([]Route, error) {
 		key := strings.ToUpper(route.Method) + " " + route.Path
 		if previous, exists := seen[key]; exists {
 			if previous.Class != route.Class || previous.Prefix != route.Prefix || previous.Condition != route.Condition || previous.Enabled != route.Enabled {
-				if (key == "GET /metrics" || key == "GET /metrics/{service}") && previous.Class == RouteInternal && route.Class == RouteInternal && previous.Condition == "" && strings.HasPrefix(route.Condition, "server.metrics.root.enabled") {
+				if isRootMetricsAlias(key) && previous.Class == RouteInternal && route.Class == RouteInternal && previous.Condition == "" && isMetricsRootCondition(route.Condition) {
 					seen[key] = route
 					continue
 				}
-				if (key == "GET /metrics" || key == "GET /metrics/{service}") && previous.Class == RouteInternal && route.Class == RouteInternal && strings.HasPrefix(previous.Condition, "server.metrics.root.enabled") && route.Condition == "" {
+				if isRootMetricsAlias(key) && previous.Class == RouteInternal && route.Class == RouteInternal && isMetricsRootCondition(previous.Condition) && route.Condition == "" {
 					continue
 				}
 				return nil, fmt.Errorf("route %s has conflicting metadata: (%s, prefix=%t, condition=%q, enabled=%t) and (%s, prefix=%t, condition=%q, enabled=%t)", key, previous.Class, previous.Prefix, previous.Condition, previous.Enabled, route.Class, route.Prefix, route.Condition, route.Enabled)
@@ -667,6 +670,15 @@ func strictUniqueRoutes(routes []Route) ([]Route, error) {
 		return result[i].Path < result[j].Path
 	})
 	return result, nil
+}
+
+func isRootMetricsAlias(key string) bool {
+	return key == "GET /metrics" || key == "GET /metrics/{service}"
+}
+
+func isMetricsRootCondition(condition string) bool {
+	condition = strings.TrimPrefix(strings.ToLower(condition), "server.")
+	return condition == "metrics.root.enabled"
 }
 
 // RouteKey provides a stable key for route-set comparisons.

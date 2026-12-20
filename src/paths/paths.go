@@ -22,7 +22,7 @@ var (
 	logOverride     string
 	backupOverride  string
 	pidOverride     string
-	startedElevated = os.Geteuid() == 0
+	startedElevated = initialElevation()
 	containerOnce   sync.Once
 	appContainer    bool
 )

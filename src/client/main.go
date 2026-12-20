@@ -265,11 +265,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		if parsedFlags.debugSet {
 			settings.Debug = parsedFlags.debug
 		} else if value := os.Getenv("WORDLIST_DEBUG"); value != "" {
-			parsed, parseErr := config.ParseBool(value, settings.Debug)
-			if parseErr != nil {
-				return withExitCode(78, fmt.Errorf("WORDLIST_DEBUG: %w", parseErr))
-			}
-			settings.Debug = parsed
+			settings.Debug = config.ParseBoolOrDefault("WORDLIST_DEBUG", value, settings.Debug)
 		}
 		if parsedFlags.output != "" {
 			settings.Output.Format = parsedFlags.output
@@ -425,9 +421,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	if debugSet {
 		settings.Debug = debugFlag
 	} else if environmentDebug := os.Getenv("WORDLIST_DEBUG"); environmentDebug != "" {
-		if parsed, parseErr := config.ParseBool(environmentDebug, settings.Debug); parseErr == nil {
-			settings.Debug = parsed
-		}
+		settings.Debug = config.ParseBoolOrDefault("WORDLIST_DEBUG", environmentDebug, settings.Debug)
 	}
 	if outputFlag != "" {
 		settings.Output.Format = outputFlag
@@ -1131,10 +1125,7 @@ func applyClientEmojiEnvironment(settings *clientConfig) error {
 		return nil
 	}
 	current := settings.Output.Emoji != nil && *settings.Output.Emoji
-	parsed, err := config.ParseBool(value, current)
-	if err != nil {
-		return fmt.Errorf("WORDLIST_OUTPUT_EMOJI: %w", err)
-	}
+	parsed := config.ParseBoolOrDefault("WORDLIST_OUTPUT_EMOJI", value, current)
 	settings.Output.Emoji = &parsed
 	return nil
 }

@@ -468,17 +468,23 @@ type RuntimeCLIConfig struct {
 }
 
 type runtimeBoolFlagValue struct {
-	value *bool
+	value   *bool
+	name    string
+	invalid *map[string]bool
 }
 
 func (value runtimeBoolFlagValue) String() string { return strconv.FormatBool(*value.value) }
 
 func (value runtimeBoolFlagValue) Set(raw string) error {
 	parsed, err := ParseBool(raw, *value.value)
-	if err == nil {
-		*value.value = parsed
+	if err != nil {
+		ParseBoolOrDefault(value.name, raw, *value.value)
+		(*value.invalid)[value.name] = true
+		return nil
 	}
-	return err
+	delete(*value.invalid, value.name)
+	*value.value = parsed
+	return nil
 }
 
 func (runtimeBoolFlagValue) IsBoolFlag() bool { return true }
@@ -1695,14 +1701,15 @@ func migrateYamlToYml(path string) {
 // configuration remains the responsibility of app startup after privilege setup.
 func Load(args []string) (ServerConfig, error) {
 	options := RuntimeCLIConfig{Color: "auto"}
+	invalidBoolFlags := make(map[string]bool)
 	flags := flag.NewFlagSet("wordList", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.Var(runtimeBoolFlagValue{value: &options.Help}, "help", "Show help")
-	flags.Var(runtimeBoolFlagValue{value: &options.Help}, "h", "Show help")
-	flags.Var(runtimeBoolFlagValue{value: &options.Version}, "version", "Show version")
-	flags.Var(runtimeBoolFlagValue{value: &options.Version}, "v", "Show version")
-	flags.Var(runtimeBoolFlagValue{value: &options.Status}, "status", "Show service status")
-	flags.Var(runtimeBoolFlagValue{value: &options.I2P}, "i2p", "Enable the I2P eepsite")
+	flags.Var(runtimeBoolFlagValue{value: &options.Help, name: "help", invalid: &invalidBoolFlags}, "help", "Show help")
+	flags.Var(runtimeBoolFlagValue{value: &options.Help, name: "h", invalid: &invalidBoolFlags}, "h", "Show help")
+	flags.Var(runtimeBoolFlagValue{value: &options.Version, name: "version", invalid: &invalidBoolFlags}, "version", "Show version")
+	flags.Var(runtimeBoolFlagValue{value: &options.Version, name: "v", invalid: &invalidBoolFlags}, "v", "Show version")
+	flags.Var(runtimeBoolFlagValue{value: &options.Status, name: "status", invalid: &invalidBoolFlags}, "status", "Show service status")
+	flags.Var(runtimeBoolFlagValue{value: &options.I2P, name: "i2p", invalid: &invalidBoolFlags}, "i2p", "Enable the I2P eepsite")
 	flags.StringVar(&options.ConfigDir, "config", "", "Configuration directory")
 	flags.StringVar(&options.DataDir, "data", "", "Data directory")
 	flags.StringVar(&options.CacheDir, "cache", "", "Cache directory")
@@ -1716,8 +1723,8 @@ func Load(args []string) (ServerConfig, error) {
 	flags.StringVar(&options.Update, "update", "", "Update command")
 	flags.StringVar(&options.Service, "service", "", "Service command")
 	flags.StringVar(&options.Maintenance, "maintenance", "", "Maintenance command")
-	flags.Var(runtimeBoolFlagValue{value: &options.Daemon}, "daemon", "Run as a detached background process")
-	flags.Var(runtimeBoolFlagValue{value: &options.Debug}, "debug", "Enable debug output")
+	flags.Var(runtimeBoolFlagValue{value: &options.Daemon, name: "daemon", invalid: &invalidBoolFlags}, "daemon", "Run as a detached background process")
+	flags.Var(runtimeBoolFlagValue{value: &options.Debug, name: "debug", invalid: &invalidBoolFlags}, "debug", "Enable debug output")
 	flags.StringVar(&options.Color, "color", "auto", "Color output")
 	flags.StringVar(&options.Shell, "shell", "", "Shell integration")
 	flags.StringVar(&options.Lang, "lang", "", "Language for output")
@@ -1726,7 +1733,11 @@ func Load(args []string) (ServerConfig, error) {
 	}
 	options.Args = append([]string(nil), flags.Args()...)
 	options.Set = make(map[string]bool)
-	flags.Visit(func(f *flag.Flag) { options.Set[f.Name] = true })
+	flags.Visit(func(f *flag.Flag) {
+		if !invalidBoolFlags[f.Name] {
+			options.Set[f.Name] = true
+		}
+	})
 	if !options.Set["color"] {
 		if value := os.Getenv("WORDLIST_OUTPUT_COLOR"); value != "" {
 			options.Color = strings.ToLower(strings.TrimSpace(value))
@@ -1738,10 +1749,7 @@ func Load(args []string) (ServerConfig, error) {
 		options.Color = normalized
 	}
 	if value, ok := os.LookupEnv("WORDLIST_OUTPUT_EMOJI"); ok {
-		parsed, parseErr := ParseBool(value, false)
-		if parseErr != nil {
-			return ServerConfig{}, fmt.Errorf("WORDLIST_OUTPUT_EMOJI: %w", parseErr)
-		}
+		parsed := ParseBoolOrDefault("WORDLIST_OUTPUT_EMOJI", value, false)
 		options.Emoji = &parsed
 	}
 	paths.InitAll(paths.Overrides{
@@ -3283,11 +3291,8 @@ func seedSMTPEnvironment(document map[string]any) {
 
 func seedI2PEnvironment(document map[string]any) {
 	if value, ok := os.LookupEnv("I2P_ENABLED"); ok {
-		enabled, err := ParseBool(value, false)
-		if err != nil {
-			log.Printf("WARN: invalid I2P_ENABLED value; using configured default")
-			return
-		}
+		current, _ := configMapValue(document, "server", "i2p", "enabled").(bool)
+		enabled := ParseBoolOrDefault("I2P_ENABLED", value, current)
 		ensureConfigMapPath(document, "server", "i2p")["enabled"] = enabled
 	}
 }

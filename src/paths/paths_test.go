@@ -68,7 +68,7 @@ func TestConfigDirDefault(t *testing.T) {
 		if dir != "/config/wordList" {
 			t.Errorf("ConfigDir() in application container = %q", dir)
 		}
-	} else if os.Geteuid() == 0 {
+	} else if initialElevation() {
 		if dir != "/etc/apimgr/wordList" {
 			t.Errorf("ConfigDir() as root = %q", dir)
 		}
@@ -100,7 +100,7 @@ func TestDataDirDefault(t *testing.T) {
 		if dir != "/data/wordList" {
 			t.Errorf("DataDir() in application container = %q", dir)
 		}
-	} else if os.Geteuid() == 0 {
+	} else if initialElevation() {
 		if dir != "/var/lib/apimgr/wordList" {
 			t.Errorf("DataDir() as root = %q", dir)
 		}
@@ -142,7 +142,7 @@ func TestLogDir(t *testing.T) {
 		if dir != "/data/log/wordList" {
 			t.Errorf("LogDir() in application container = %q", dir)
 		}
-	} else if os.Geteuid() == 0 {
+	} else if initialElevation() {
 		if dir != "/var/log/apimgr/wordList" {
 			t.Errorf("LogDir() as root = %q", dir)
 		}

@@ -2,7 +2,9 @@ package config
 
 import (
 	"fmt"
+	"log/slog"
 	"strings"
+	"sync"
 )
 
 var truthyValues = map[string]bool{
@@ -24,6 +26,8 @@ var falsyValues = map[string]bool{
 	"negative": true, "reject": true, "block": true, "revoke": true,
 	"deny": true, "never": true, "noway": true,
 }
+
+var invalidBoolWarnings sync.Map
 
 // ParseBool accepts the project's documented truthy and falsy values.
 func ParseBool(value string, defaultValue bool) (bool, error) {
@@ -56,11 +60,14 @@ func NormalizeColorMode(value string) (string, error) {
 	return "off", nil
 }
 
-// MustParseBool panics for an invalid initialization value.
-func MustParseBool(value string, defaultValue bool) bool {
+// ParseBoolOrDefault ignores invalid configuration values after warning.
+func ParseBoolOrDefault(name, value string, defaultValue bool) bool {
 	parsed, err := ParseBool(value, defaultValue)
 	if err != nil {
-		panic(err)
+		if _, loaded := invalidBoolWarnings.LoadOrStore(name, struct{}{}); !loaded {
+			slog.Warn("invalid boolean, ignoring this layer", "setting", name, "value", value, "default", defaultValue)
+		}
+		return defaultValue
 	}
 	return parsed
 }

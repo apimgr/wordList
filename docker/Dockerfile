@@ -15,7 +15,7 @@ RUN bash ./scripts/verify-generated-api.sh
 RUN mkdir -p /out && CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} GOFLAGS=-buildvcs=false go build -trimpath -ldflags "-s -w -X main.Version=${VERSION} -X main.CommitID=${COMMIT_ID} -X main.BuildEpoch=${BUILD_EPOCH} -X main.OfficialSite=${OFFICIAL_SITE}" -o /out/wordList ./src
 
 FROM alpine:latest
-RUN apk add --no-cache bash ca-certificates curl git i2pd tini tor tzdata
+RUN apk upgrade --no-cache && apk add --no-cache bash ca-certificates curl git i2pd tini tor tzdata
 COPY --from=builder /out/wordList /usr/local/bin/wordList
 COPY docker/rootfs/ /
 RUN chmod 755 /usr/local/bin/wordList /usr/local/bin/entrypoint.sh

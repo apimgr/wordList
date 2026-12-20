@@ -3,10 +3,13 @@
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
 ## CRITICAL - NEVER DO
-- Never omit attribution for a shipped dependency; never place build or runtime output in the checkout; never alter AI.md.
+- Never omit required attribution for shipped dependencies or data; never place build, test, or runtime output in the checkout.
+- Never edit AI.md, weaken its requirements through IDEA.md, or add files outside the required project layout without a spec basis.
 
 ## CRITICAL - ALWAYS DO
-- Keep required root files and directory layout; use MIT licensing; attribute third-party software and data; use OS-specific paths from PART 4.
+- Use the MIT license unless the authoritative project specification requires another license, and preserve required third-party notices.
+- Keep implementation under `src/`, follow the required root files and directory layout, and synchronize README, docs, API descriptions, and rendered pages with behavior.
+- Use the platform-specific paths and privilege behavior in PART 4; keep generated and runtime data outside the repository in project-scoped temporary storage.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |
@@ -20,6 +23,6 @@
 | Product behavior | Project-specific behavior from IDEA.md | PART 0 |
 
 ## QUICK REFERENCE
-Generated binaries and documentation output belong in project-scoped temp locations.
+Go builds, tests, and linters run only through the documented Makefile workflow in `casjaysdev/go:latest`; generated binaries and runtime output belong in project-scoped temporary locations.
 
 For complete details, see AI.md PART 2, 3, 4

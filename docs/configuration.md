@@ -16,6 +16,22 @@ A fresh installation creates `server.yml` and `secrets.yml`; it does not create 
 
 The effective order, lowest to highest, is built-in defaults → `server.yml` → `server.d/` files in byte-wise filename order → `secrets.yml` → every-start environment variables → command-line flags. A higher layer replaces a lower value for the same key. For example, if `server.yml` sets `server.port: 8080`, `server.d/20-network.yml` sets `server.port: 8081`, and `PORT=8082`, the effective port is `8082`; a `--port 8083` flag wins over all three.
 
+## Application mode and debug
+
+Mode precedence is `--mode` → `MODE` → `server.mode` → `production`. The supported modes are `production`, `development`, and `debug` (`prod`, `dev`, and `devel` are accepted shortcuts). An invalid environment or file value is ignored with a warning, and the next lower source applies.
+
+Debug is independent of mode. Its precedence is `--debug` → non-empty `DEBUG` → the mode default → `false`. Selecting `debug` mode defaults the debug flag to enabled; `DEBUG=false` or `--debug=false` disables it. An empty `DEBUG` is treated as unset. Debug endpoints require the operator bearer token, and errors never include stack traces in HTTP responses.
+
+## Boolean values
+
+Configuration booleans accept these case-insensitive values:
+
+| True | False |
+|---|---|
+| `1`, `y`, `t`, `yes`, `true`, `on`, `ok`, `enable`, `enabled`, `yep`, `yup`, `yeah`, `aye`, `si`, `oui`, `da`, `hai`, `affirmative`, `accept`, `allow`, `grant`, `sure`, `totally` | `0`, `n`, `f`, `no`, `false`, `off`, `disable`, `disabled`, `nope`, `nah`, `nay`, `nein`, `non`, `niet`, `iie`, `lie`, `negative`, `reject`, `block`, `revoke`, `deny`, `never`, `noway` |
+
+An empty value uses the next lower configuration layer. An invalid configuration value produces one warning and is ignored. Invalid boolean values in API or form requests are validation errors.
+
 ## Missing, empty and invalid values
 
 A missing or `null` value does not set a key. An empty or invalid value falls through to the next lower layer unless the key's definition below explicitly assigns meaning to empty. Invalid values produce one warning naming the file, line, and key. Malformed files contribute no values at startup; on reload, their last good values remain active.

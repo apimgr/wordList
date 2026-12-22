@@ -117,18 +117,18 @@ Public word-list and passphrase routes are unauthenticated; mandatory AI.md syst
 | GET | `/api/v1/random/{count}` | None | randomByCount | Return the requested 1–100 random words |
 | GET | `/api/v1/random.txt` | None | randomTxt | Return 6 random words as plain text by default |
 | GET | `/api/v1/random/{count}.txt` | None | randomByCountTxt | Return the requested 1–100 random words as plain text |
-| GET | `/api/v1/search/{query}` | None | searchByQuery | Search by prefix or `mode=contains`; optional `limit` from 1 to 1000; returns matching words and metadata |
-| GET | `/api/v1/search/{query}.txt` | None | searchByQueryTxt | Return matching words as plain text |
-| GET | `/api/v1/words` | None | words | Return a page of words; `page` defaults to 1, `per_page` defaults to 100 and is capped at 1000 |
-| GET | `/api/v1/words.txt` | None | wordsTxt | Return the complete word list as plain text |
+| GET | `/api/v1/search/{query}` | None | searchByQuery | Search by prefix or `mode=contains`; `page` defaults to 1 and `limit` to 250; returns matching words and top-level pagination metadata |
+| GET | `/api/v1/search/{query}.txt` | None | searchByQueryTxt | Return the requested page of matching words as plain text |
+| GET | `/api/v1/words` | None | words | Return a page of words; `page` defaults to 1, `limit` defaults to 250; pagination metadata is returned in the top-level `pagination` object |
+| GET | `/api/v1/words.txt` | None | wordsTxt | Return the requested page of the word list as plain text |
 | GET | `/api/v1/dice/{code}` | None | diceByCode | Resolve a five-digit dice code to its word |
 | GET | `/api/v1/dice/{code}.txt` | None | diceByCodeTxt | Return the matching word as plain text |
-| GET | `/api/v1/letters/{letter}` | None | lettersByLetter | Return words beginning with one ASCII letter |
-| GET | `/api/v1/letters/{letter}.txt` | None | lettersByLetterTxt | Return those words as plain text |
-| GET | `/api/v1/lengths/{length}` | None | lengthsByLength | Return words with the requested length |
-| GET | `/api/v1/lengths/{length}.txt` | None | lengthsByLengthTxt | Return those words as plain text |
+| GET | `/api/v1/letters/{letter}` | None | lettersByLetter | Return a paginated list of words beginning with one ASCII letter and top-level pagination metadata |
+| GET | `/api/v1/letters/{letter}.txt` | None | lettersByLetterTxt | Return the requested page of those words as plain text |
+| GET | `/api/v1/lengths/{length}` | None | lengthsByLength | Return a paginated list of words with the requested length and top-level pagination metadata |
+| GET | `/api/v1/lengths/{length}.txt` | None | lengthsByLengthTxt | Return the requested page of those words as plain text |
 | GET | `/api/v1/stats` | None | stats | Return word-list statistics |
-| GET | `/api/v1/letters` | None | letters | Return distinct starting letters |
+| GET | `/api/v1/letters` | None | letters | Return a paginated list of distinct starting letters and top-level pagination metadata |
 | GET | `/api/v1/count` | None | count | Return the word count as JSON |
 | GET | `/api/v1/count.txt` | None | countTxt | Return the word count as plain text |
 | GET | `/api/v1/server/healthz` | Per AI.md | health | Return the public-safe service health response |
@@ -196,6 +196,7 @@ The public browser pages, form actions, and supporting browser resources are inv
 | `/static/css/runtime.css` | GET | Serve request-specific CSS generated from the active theme palette |
 | `/robots.txt` | GET | Return the robots policy document |
 | `/sitemap.xml` | GET | Return the sitemap document |
+| `/sitemap-{n}.xml` | GET | Return a split sitemap file when the sitemap index is active; otherwise return 404 |
 | `/feed.xml` | GET | Return the Atom feed |
 | `/rss.xml` | GET | Return the RSS feed |
 | `/server/tracking.js` | GET | Serve the request-resolved tracking bootstrap script |

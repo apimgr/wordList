@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Implement each feature to its PART-specific contract, with safe defaults, failure handling, tests, docs, and translated user-facing text.
+- Use the built-in scheduler rather than external cron; keep GeoIP fail-open, passphrase data ephemeral, and feature configuration in the required files.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

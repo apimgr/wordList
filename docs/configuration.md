@@ -73,7 +73,7 @@ The server has no generic `{PROJECT_NAME}_SECTION_KEY` setting mapping. The envi
 | Variable | Seeds |
 |---|---|
 | `APPLICATION_NAME`, `APPLICATION_TAGLINE` | `server.branding.title` and `server.branding.tagline`. |
-| `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_TOKEN`, `DATABASE_DRIVER`, `DATABASE_URL` | First-run database connection settings. `DATABASE_URL` takes precedence; `DATABASE_DRIVER` is a deprecated alias of `DB_TYPE`. Only SQLite and libSQL are supported, so `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` are ignored with a warning. `DB_TOKEN` seeds the libSQL token in `secrets.yml`. |
+| `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_TOKEN`, `DATABASE_DRIVER`, `DATABASE_URL` | First-run database connection settings. `DATABASE_URL` takes precedence; `DATABASE_DRIVER` is a deprecated alias of `DB_TYPE`. Separate settings seed SQLite/libSQL or PostgreSQL, MySQL/MariaDB, and MSSQL connection URLs. `DB_TOKEN` seeds the libSQL token in `secrets.yml`. |
 | `CACHE_TYPE`, `CACHE_HOST`, `CACHE_PORT`, `CACHE_DB`, `CACHE_USER`, `CACHE_PASSWORD`, `CACHE_URL` | First-run cache settings. `CACHE_URL` takes precedence; passwords are stored in `secrets.yml`. |
 | `I2P_ENABLED` | `server.i2p.enabled`; the `--i2p` flag remains a per-invocation override. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS`, `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | SMTP settings in the effective configuration file. |
@@ -168,8 +168,8 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `server.scheduler.tasks.keyserver_retry.schedule` | string | `@every 15m` | No | Required certificate, security-data, token, and keyserver maintenance tasks; these tasks cannot be disabled
 | `server.scheduler.tasks.tor_health.schedule` | string | `@every 10m` | No | Check and recover enabled Tor and I2P services; each task is registered only when its service is active and cannot then be disabled
 | `server.scheduler.tasks.i2p_health.schedule` | string | `@every 10m` | No | Check and recover enabled Tor and I2P services; each task is registered only when its service is active and cannot then be disabled
-| `server.database.driver` | string | `sqlite` | Yes | Database driver; accepts `sqlite`, `sqlite2`, `sqlite3`, `libsql`, or `turso`
-| `server.database.url` | string | empty | Yes | Optional SQLite file path or remote `libsql://` / `https://` connection URL; the URL scheme selects the driver
+| `server.database.driver` | string | `sqlite` | Yes | Database driver; accepts SQLite, libSQL/Turso, PostgreSQL, MySQL/MariaDB, and MSSQL aliases
+| `server.database.url` | string | empty | Yes | Optional SQLite path or supported remote database connection URL; the URL scheme selects the driver
 | `server.database.token` | string | empty | Yes | Separate libSQL auth token, stored in `secrets.yml`
 | `server.database.cache.path` | string | `{data_dir}/db/cache.db` | Yes | Owner-only SQLite cache file path
 | `server.database.cache.sync_interval` | duration | `30s` | Yes | Background full reconciliation interval for cached tables

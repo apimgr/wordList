@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Keep local developer targets, required container workflow, temp output, bounded commands, and cleanup aligned with PART 25.
+- Keep Makefile targets local-development only; tests, builds, and direct linters use the documented Go container and project-scoped temporary output.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

@@ -6,7 +6,7 @@ Owner-token rows store a SHA-256 lookup hash, an AES-256-GCM encrypted recoverab
 
 ## Driver and URL
 
-`server.database.driver` accepts `sqlite`, `sqlite2`, `sqlite3`, `libsql`, and `turso`. SQLite aliases resolve to the pure Go `modernc.org/sqlite` driver. `libsql` and `turso` use the pure Go, remote-only `libsql-client-go` driver. A configured URL takes precedence over the default SQLite path, and its scheme selects the driver. A URL/driver mismatch logs a warning and follows the URL.
+`server.database.driver` accepts SQLite (`sqlite`, `sqlite2`, `sqlite3`), libSQL (`libsql`, `turso`), PostgreSQL (`postgres`, `pgsql`, `postgresql`), MySQL/MariaDB (`mysql`, `mariadb`), and MSSQL (`mssql`). The drivers are pure Go. Remote database tables and indexes use the `srv_` prefix. A configured URL takes precedence over the default SQLite path, and its scheme selects the driver. A URL/driver mismatch logs a warning and follows the URL.
 
 ```yaml
 server:
@@ -18,7 +18,9 @@ server:
 
 SQLite URLs are file paths or `file:` URLs. Remote libSQL URLs use `libsql://` or `https://`. Keep credentials out of the URL: the driver rejects `authToken`, `auth_token`, `jwt`, and `tls` query parameters. On load, a legacy URL token is moved to `server.database.token` in `secrets.yml` when that key is empty, and the saved URL is cleaned; an existing secrets token wins and the URL token is discarded with a key-only warning. `tls_ca` does not configure libSQL trust; install a private CA in the host's system trust store.
 
-Credential-bearing URLs and `server.database.token` are kept in `secrets.yml`. On first run, `DATABASE_URL` seeds the connection and takes precedence over every separate `DB_*` value. Otherwise `DB_TYPE` and `DB_HOST` seed the supported driver and endpoint; `DATABASE_DRIVER` is a deprecated `DB_TYPE` alias. For libSQL, `DB_TOKEN` seeds `server.database.token` in `secrets.yml`. `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` are ignored with a warning because only SQLite and libSQL drivers are supported. First-run environment settings do not replace saved connections later. The server removes migrated credentials from `server.yml` and configuration drop-ins. Connection values are never included in database startup errors or maintenance health details.
+PostgreSQL URLs use `postgres://` or `postgresql://`; MySQL/MariaDB use `mysql://` or `mariadb://`; MSSQL uses `sqlserver://` or `mssql://`. PostgreSQL libpq and SQL Server ADO.NET connection strings are also accepted. Driver-specific query options are passed to the driver.
+
+Credential-bearing URLs and `server.database.token` are kept in `secrets.yml`. On first run, `DATABASE_URL` seeds the connection and takes precedence over every separate `DB_*` value. Otherwise `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` seed remote SQL connection URLs; `DATABASE_DRIVER` is a deprecated `DB_TYPE` alias. For libSQL, `DB_TOKEN` seeds `server.database.token` in `secrets.yml`. First-run environment settings do not replace saved connections later. The server removes migrated credentials from `server.yml` and configuration drop-ins. Connection values are never included in database startup errors or maintenance health details.
 
 ## Optional shared cache
 
@@ -30,7 +32,7 @@ If the shared cache is unavailable, the application logs a warning and falls bac
 
 ## Integrity and foreign-key checks
 
-The built-in `database_check` task checks the active SQLite or remote libSQL database for structural integrity and foreign-key violations. A reported violation puts the database in maintenance mode and rejects writes until a later check confirms recovery. Health endpoints remain available with localized repair guidance. Logs and alerts include the check and a bounded violation count, never row values. Review the database and restore it from a verified backup before returning it to service.
+The built-in `database_check` task runs SQLite structural-integrity and foreign-key checks. Remote SQL engines enforce their own storage integrity and foreign-key constraints. A reported SQLite violation puts the database in maintenance mode and rejects writes until a later check confirms recovery. Health endpoints remain available with localized repair guidance. Logs and alerts include the check and a bounded violation count, never row values. Review the database and restore it from a verified backup before returning it to service.
 
 ## Local SQLite mirror
 
@@ -40,4 +42,4 @@ The mirror reconciles in the background using `sync_interval` and tracks per-tab
 
 ## Backup and restore
 
-SQLite backups include `server.db`. A libSQL backup exports `app_secrets.json` from the configured remote database but never includes the remote database or the derived SQLite cache. Restore into libSQL applies those secrets only when the remote `app_secrets` table is empty. If the archive contains a SQLite database and the remote data tables are empty, the server seeds them from that file in one transaction. A remote database with existing application data is left intact. The restored SQLite source is staged in a private project temporary directory and removed after restore.
+SQLite backups include `server.db`. Remote database backups export the application tables to a temporary SQLite database and include `app_secrets.json`; the derived libSQL cache is not included. Restore into a remote database applies the export only when its application tables are empty. A remote database with existing application data is left intact. The restored SQLite source and backup export are staged in private project temporary directories and removed after use.

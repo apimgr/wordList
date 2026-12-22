@@ -1,4 +1,4 @@
-# AI Rules Rules (PART 0, 1)
+# AI Behavior Rules (PART 0, 1)
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
@@ -10,6 +10,7 @@
 - Read each applicable complete AI.md PART before editing; read large specs in bounded chunks and finish one section before following references.
 - Before changing a topic, inventory its names, synonyms, files, values, limits, and rule words across code, tests, docs, config, translations, templates, examples, CI, Makefiles, instruction files, IDEA.md, and TODO files. Read each hit, classify it, update all statements of the rule, then search again.
 - Verify claims against their owning definitions; preserve user work, implement requirements completely, and keep TODO.AI.md limited to unfinished work.
+- Check AI.md, IDEA.md, SPEC.md, TODO.AI.md, TODO.md, and PLAN.AI.md freshness at required boundaries; the newest on-disk spec wins.
 - Report checks from their actual results. Follow the project's required isolated toolchain and commit workflow.
 
 ## KEY DECISIONS (pre-answered)

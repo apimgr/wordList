@@ -96,14 +96,14 @@ On first start, the server creates `server.yml` and a restricted `secrets.yml` i
 | `server.security.blocklists.enabled` | `true` | Master switch for FireHOL and configured HTTPS IP/domain sources; when enabled, missing sources load at startup and refresh daily |
 | `server.metrics.enabled` | `true` | Enable internal authenticated Prometheus, Grafana, and Loki monitoring endpoints |
 | `server.healthz.root.enabled` | `false` | Optional direct `/healthz` alias for `/server/healthz` |
-| `server.rate_limit.read.requests` / `write.requests` / `health.requests` | `120` / `10` / `120` per minute | Always-on per-client request limits; counters persist in SQLite |
+| `server.rate_limit.read.requests` / `write.requests` / `health.requests` | `120` / `10` / `120` per minute | Always-on per-client request limits; counters persist in the configured database |
 | `server.rate_limit.auth_failures` | `5` per IP, `20` per existing token prefix, `1000` global per 15 minutes | Failed credentials only spend prefix/global budgets; a valid token remains accepted |
 | `server.tokens.max_linked` | `25` | Active linked-token limit per owner |
 | `server.tokens.cookie_max_age` | `1y` | Sliding owner-cookie lifetime |
 | `server.tokens.idle_purge_days` | `0` | Idle owner purge delay; zero disables it |
 | `server.i18n.default_language` | `en` | Default locale for pages and operator notices; security-report emails use the request locale stored with the report |
 
-The server reads `server.yml` and optional overrides from byte-wise sorted `server.d/*.yml` and `server.d/*.yaml` drop-ins. Any setting may be placed in either location from its configuration directory. In containers, `CONFIG_DIR` and `DATA_DIR` select configuration and data locations. See the [configuration guide](docs/configuration.md) for current settings and the [database guide](docs/database.md) for SQLite, remote libSQL, and optional read-cache behavior.
+The server reads `server.yml` and optional overrides from byte-wise sorted `server.d/*.yml` and `server.d/*.yaml` drop-ins. Any setting may be placed in either location from its configuration directory. In containers, `CONFIG_DIR` and `DATA_DIR` select configuration and data locations. See the [configuration guide](docs/configuration.md) for current settings and the [database guide](docs/database.md) for SQLite, libSQL, PostgreSQL, MySQL/MariaDB, MSSQL, and the libSQL read cache.
 
 When Tor is installed, the server can host a v3 onion service. Tor status and key maintenance are available through local CLI commands; see the [Tor guide](docs/tor.md).
 
@@ -142,7 +142,7 @@ Append `.txt` to the supported word-list and passphrase routes for plain-text re
 export SERVER_URL='https://your-public-host.example'
 curl -q -LSsf "$SERVER_URL/api/v1/passphrase/8"
 curl -q -LSsf "$SERVER_URL/api/v1/dice/11111"
-curl -q -LSsf "$SERVER_URL/api/v1/words?page=1&per_page=100"
+curl -q -LSsf "$SERVER_URL/api/v1/words?page=1&limit=100"
 ```
 
 The GraphQL endpoint is `/api/v1/server/graphql`; its generated schema maps each eligible public OpenAPI GET operation to a read-only query field. Authenticated, internal, binary, document, transport, stateful, personalized, cookie-writing, and redirect-only reads are excluded. The schema supports introspection and applies query-size, field-count, and nesting-depth limits. Consult the [API guide](docs/api.md) for details and examples.

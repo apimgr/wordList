@@ -16,3 +16,8 @@ This file tracks only unfinished project work required by AI.md.
 ## CI and Release Infrastructure
 
 - Run Gitea, Forgejo, GitLab, and Jenkins workflows and release/security artifacts on their hosted runners; local workflow validation does not establish hosted-runner behavior.
+
+## Database Drivers
+
+- Complete native integration coverage for PostgreSQL, MySQL/MariaDB, and MSSQL. Verify server-version-specific DDL/default behavior, migration idempotence, transaction retries, and backup/restore against disposable instances; no live driver integration was run in this audit.
+- Add the AI.md-defined PostgreSQL and MySQL Unix-socket `DB_HOST` forms and confirm MSSQL ADO.NET / PostgreSQL libpq option and TLS handling end to end. Remote structural integrity scans currently rely on the server engine rather than a portable application query.

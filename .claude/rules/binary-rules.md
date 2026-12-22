@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Keep server and client responsibilities and CLI contracts aligned with PARTs 7, 8, and 32; use crypto/rand for passphrases.
+- Build static binaries with `CGO_ENABLED=0` for linux, darwin, windows, and freebsd on amd64 and arm64; route all Go tooling through the declared container workflow.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

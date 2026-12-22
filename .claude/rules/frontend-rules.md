@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Use semantic accessible HTML, responsive layouts, shared design tokens, CSRF protection, PWA rules, and synchronized page docs.
+- Render pages with Go templates; all core flows work without JavaScript, every script has a documented necessity, and long strings wrap on mobile.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

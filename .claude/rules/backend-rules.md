@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Use parameterized SQL, required error/cache behavior, security controls, safe logging, audit records, and documented Tor/I2P lifecycle.
+- Keep database work transactional and bounded, hash API tokens with SHA-256, and never log secrets or generated passphrases.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

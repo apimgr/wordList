@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Keep provider workflows synchronized, least-privileged, reproducible, and aligned with required build/test/security/release contracts.
+- Pin third-party actions to full commit SHAs, avoid `make` in CI, and include the required 8-platform build, security, release integrity, and governance steps.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

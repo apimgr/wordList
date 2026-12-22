@@ -1,4 +1,4 @@
-# Services Rules (PART 23, 24)
+# Service Rules (PART 23, 24)
 
 ⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Implement privilege escalation and each supported service manager according to the exact lifecycle and platform requirements.
+- Verify service state and privilege-boundary results before reporting success; preserve safe staged-update and uninstall recovery behavior.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

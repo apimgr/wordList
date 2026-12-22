@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Add regression tests for behavior changes; use required isolated/container workflows; keep ReadTheDocs docs, locale catalogs, plural rules, and accessibility contracts current.
+- `make test` is the container toolchain gate; binary validation scripts are a separate explicit tier, and all changed user-facing strings are updated in every locale.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

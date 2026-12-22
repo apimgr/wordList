@@ -6,6 +6,8 @@
 - Never diverge API behavior from route contracts or publish sensitive health data; never weaken TLS validation.
 
 ## CRITICAL - ALWAYS DO
+- Paginate every JSON list route with query parameters `page` and `limit`; put `page`, `limit`, `total`, and `pages` in a top-level `pagination` object. The default limit is 250, with lower route-specific defaults or maximums allowed.
+- Do not use `per_page` or `total_pages`; synchronize route annotations, OpenAPI JSON, GraphQL, MCP, docs, and route behavior.
 - Keep health/version output, API routes/envelopes, and ACME/TLS behavior synchronized with docs and schemas.
 
 ## KEY DECISIONS (pre-answered)

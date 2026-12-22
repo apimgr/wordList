@@ -22,18 +22,18 @@ Every GET route also accepts HEAD through the same route and authentication chec
 | GET | `/api/v1/random.txt` or `/api/v1/random/{count}.txt` | Same as above in plain text |
 | GET | `/api/v1/passphrase` or `/api/v1/passphrase/{count}` | Secure passphrase; count 1–20, default 6; words use `-` by default, with optional `separator` and `capitalize=false` |
 | GET | `/api/v1/passphrase.txt` or `/api/v1/passphrase/{count}.txt` | Same passphrase as one plain-text line, with words joined by `-` by default; `separator` can override it |
-| GET | `/api/v1/search/{query}` | Prefix search; `mode=contains` enables substring search; `limit` is 1–1000 |
-| GET | `/api/v1/search/{query}.txt` | Search result words as plain text |
-| GET | `/api/v1/words` | Paginated list; `page` defaults to 1 and `per_page` to 100 (maximum 1000) |
-| GET | `/api/v1/words.txt` | Complete word list as plain text |
+| GET | `/api/v1/search/{query}` | Prefix or substring search; `page` defaults to 1 and `limit` to 250; JSON responses include top-level `pagination` metadata |
+| GET | `/api/v1/search/{query}.txt` | The requested search-result page as plain text; `page` and `limit` use the same bounds as the JSON route |
+| GET | `/api/v1/words` | Paginated list; `page` defaults to 1 and `limit` to 250. The response includes a top-level `pagination` object with `page`, `limit`, `total`, and `pages`. |
+| GET | `/api/v1/words.txt` | The requested word-list page as plain text; `page` and `limit` use the same bounds as the JSON route |
 | GET | `/api/v1/dice/{code}` | Look up a five-die code |
 | GET | `/api/v1/dice/{code}.txt` | Word for a dice code as plain text |
-| GET | `/api/v1/letters/{letter}` | Words beginning with one ASCII letter |
-| GET | `/api/v1/letters/{letter}.txt` | Matching words as plain text |
-| GET | `/api/v1/lengths/{length}` | Words of the requested length (1–100) |
-| GET | `/api/v1/lengths/{length}.txt` | Matching words as plain text |
+| GET | `/api/v1/letters/{letter}` | Paginated words beginning with one ASCII letter; JSON includes top-level `pagination` metadata |
+| GET | `/api/v1/letters/{letter}.txt` | The requested page of matching words as plain text |
+| GET | `/api/v1/lengths/{length}` | Paginated words of the requested length (1–100); JSON includes top-level `pagination` metadata |
+| GET | `/api/v1/lengths/{length}.txt` | The requested page of matching words as plain text |
 | GET | `/api/v1/stats` | Dataset statistics |
-| GET | `/api/v1/letters` | Available starting letters |
+| GET | `/api/v1/letters` | Paginated available starting letters; JSON includes top-level `pagination` metadata |
 | GET | `/api/v1/count` | Word count as JSON |
 | GET | `/api/v1/count.txt` | Word count as plain text |
 | GET | `/api/v1/cli/binaries/{filename}` | Download an operator-provisioned CLI binary after checksum verification |
@@ -132,7 +132,7 @@ The root alias is `/mcp`; `/api/mcp` is the unversioned API alias. Browser `Orig
 curl -q -LSsf "$SERVER_URL/api/v1/passphrase/8"
 curl -q -LSsf "$SERVER_URL/api/v1/dice/11111"
 curl -q -LSsf "$SERVER_URL/api/v1/search/pass?mode=prefix&limit=20"
-curl -q -LSsf "$SERVER_URL/api/v1/words?page=2&per_page=100"
+curl -q -LSsf "$SERVER_URL/api/v1/words?page=2&limit=100"
 ```
 
 ## GraphQL
@@ -142,7 +142,7 @@ The versioned endpoint and `/api/graphql` alias accept read-only queries over GE
 The generated schema maps each eligible public OpenAPI GET operation to one query field. Field names, arguments, and result types follow the OpenAPI operation IDs and response schemas. Public dynamic maps use sorted `{ key, value }` entry lists, and health checks and stats use the same entry-list pattern. Binary, authenticated, internal, transport, cookie-writing, personalized, redirect-only, document, and stateful reads are excluded as specified by the API contract. Queries are limited to 4,096 characters, 250 fields, and 12 nested field levels. The endpoint is read-only; GraphQL mutations are not configured. For example:
 
 ```sh
-curl -q -LSsf --get --data-urlencode 'query={ count { count } stats { totalWords averageLength lettersCount { key value } } words(page: 1, perPage: 5) { words total } }' \
+curl -q -LSsf --get --data-urlencode 'query={ count { count } stats { totalWords averageLength lettersCount { key value } } words(page: 1, limit: 5) { words total pagination { page limit total pages } } }' \
   "$SERVER_URL/api/v1/server/graphql"
 ```
 

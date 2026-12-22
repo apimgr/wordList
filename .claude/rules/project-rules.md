@@ -8,6 +8,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Use the MIT license unless the authoritative project specification requires another license, and preserve required third-party notices.
+- Keep source package directories singular, use the exhaustive allowed root-file and directory lists, and keep build/runtime artifacts under the project temp root.
 - Keep implementation under `src/`, follow the required root files and directory layout, and synchronize README, docs, API descriptions, and rendered pages with behavior.
 - Use the platform-specific paths and privilege behavior in PART 4; keep generated and runtime data outside the repository in project-scoped temporary storage.
 

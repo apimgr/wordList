@@ -100,7 +100,7 @@ wordList-cli --update yes
 
 For the WordList search API, bare arguments are joined into a query. Search
 options may appear before or after the terms: `--limit` accepts values from 1
-to 1000, and `--mode` accepts `prefix` or `contains`.
+to 250, and `--mode` accepts `prefix` or `contains`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -135,7 +135,7 @@ The CLI creates its user-scoped config, data, cache, and log directories on star
 
 The `server` config supports `api_version` (default `v1`), `timeout` (default `30s`), `retry` (default `3` retries), and `retry_delay` (default `1s`). `update.auto` defaults to false, with `check_interval: per_invocation`; the client follows the update channel served by the selected server and has no client-side channel setting. The client reads `/api/autodiscover` on startup when connected to a server and on `--update check`; it enforces `cli_min_version` before making further requests and verifies a downloaded binary against the published SHA-256 before staging an atomic replacement. The server must publish the current platform in `cli_versions` and serve `/api/{api_version}/cli/binaries/wordList-cli-{os}-{arch}` for updates to be available. The client retries transport failures, HTTP 408/429, and server errors; it uses the configured API version for versioned requests.
 
-`defaults.lang` sets the language fallback (`auto` uses the system locale); `defaults.words`, `defaults.separator`, and `defaults.capitalize` set the defaults for `passphrase`; `defaults.count` sets the `random` result count; and `defaults.limit` and `defaults.mode` set search defaults for both `search` and bare-query search. No environment variables are mapped to command defaults; explicit command-line values have highest priority. Supported ranges are 1–20 words, up to 8 separator characters, 1–100 random results, and 1–1000 search results; search mode is `prefix` or `contains`. Language resolution follows `--lang`, `defaults.lang`, `LC_ALL`, `LANG`, then English.
+`defaults.lang` sets the language fallback (`auto` uses the system locale); `defaults.words`, `defaults.separator`, and `defaults.capitalize` set the defaults for `passphrase`; `defaults.count` sets the `random` result count; and `defaults.limit` and `defaults.mode` set search defaults for both `search` and bare-query search. No environment variables are mapped to command defaults; explicit command-line values have highest priority. Supported ranges are 1–20 words, up to 8 separator characters, 1–100 random results, and 1–250 search results; search mode is `prefix` or `contains`. Language resolution follows `--lang`, `defaults.lang`, `LC_ALL`, `LANG`, then English.
 
 The client accepts the project's stable SemVer, timestamped beta, and seven-character devel commit version formats. If the server's published client binary is below `cli_min_version`, the client refuses the update and reports that the server must publish a sufficiently new binary. Before downloading an update, the client verifies that its executable is a regular non-symlink file and that its installation directory is writable; it reports the executable path when replacement is not permitted. Windows process-restart failures are reported instead of being silently ignored.
 

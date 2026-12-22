@@ -7,6 +7,7 @@
 
 ## CRITICAL - ALWAYS DO
 - Keep Dockerfiles, compose, health checks, user, ports, and ignore rules aligned with PART 26; preserve root README in context.
+- Keep runtime data in declared volumes, use the specified rootfs entrypoint and two-stage image pattern, and never put Dockerfiles or Compose files at repository root.
 
 ## KEY DECISIONS (pre-answered)
 | Question | Answer | Spec Reference |

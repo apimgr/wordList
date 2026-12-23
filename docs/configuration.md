@@ -41,7 +41,7 @@ A missing or `null` value does not set a key. An empty or invalid value falls th
 | Optional string settings documented with an empty default, including branding text, SEO metadata, optional URLs, contact addresses, and credentials | Clear the value in that layer; a lower layer supplies it if present, otherwise the feature or optional value is unset. |
 | `server.security.allowlist`, `server.security.blocked_ips`, GeoIP policy lists, and optional source lists | An empty list contributes no entries; lower-layer list values are replaced according to the list merge rule. |
 | `server.geoip.content_restrictions` and other optional maps | An empty map contributes no entries; lower-layer map values are merged by key. |
-| `server.ssl.letsencrypt.domains` | An empty list derives the certificate names from the resolved FQDN followed by every comma-separated `DOMAIN` value. An explicit list replaces that derived list; changes apply at the next issuance or renewal without a restart. |
+| `server.ssl.letsencrypt.domains` | An empty list derives the certificate names from the resolved FQDN followed by publicly resolvable comma-separated `DOMAIN` values. An explicit list replaces that derived list; changes apply at the next issuance or renewal without a restart. |
 | `server.logs.audit.group` | Empty means no group is selected. |
 | `server.geoip.allow_countries` / `server.geoip.deny_countries` | Empty means there is no exclusive allowlist / no country is denied. |
 | `server.tor.contact_email` | Empty means no contact email is published and does not fall back to clearnet configuration. |
@@ -199,7 +199,7 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 | `server.ssl.letsencrypt.email` | string | empty | No | Contact address registered with the ACME account
 | `server.ssl.letsencrypt.challenge` | string | `http-01` | No | ACME challenge (`http-01`, `tls-alpn-01`, or `dns-01`)
 | `server.ssl.letsencrypt.staging` | boolean | `false` | No | Use the ACME staging endpoint
-| `server.ssl.letsencrypt.domains` | list | `[]` | No | Certificate names in primary-first order; empty derives the resolved FQDN plus every `DOMAIN` value
+| `server.ssl.letsencrypt.domains` | list | `[]` | No | Certificate names in primary-first order; empty derives the resolved FQDN plus publicly resolvable `DOMAIN` values
 | `server.ssl.letsencrypt.dns_provider` | string | empty | No | Lego DNS provider name for `dns-01`
 | `server.ssl.letsencrypt.dns_credentials` | map | `{}` | No | DNS provider credentials, stored in `secrets.yml`
 | `server.scheduler.tasks.notification_queue.schedule` | string | `@every 1m` | No | Process bounded batches of durable admin webhook deliveries and retries
@@ -515,7 +515,7 @@ server:
       - proxy.example.com
 ```
 
-Set `DOMAIN=example.com,www.example.com` when the public host should be fixed. The first valid entry is the fallback hostname. URL construction strips the default HTTP and HTTPS ports.
+Set `DOMAIN=example.com,www.example.com` when the public host should be fixed. The first valid non-localhost entry is the fallback hostname. In development mode, `localhost` remains a valid configured origin but is skipped when resolving the FQDN, so the next valid entry or source is used. URL construction strips the default HTTP and HTTPS ports.
 
 Trusted proxy hosts feed the live domain learner when `server.url_detection.learning` and `live_reload` are enabled (both default to `true`). It keeps a five-minute sample window, requires three observations, and adds an inferred `*.example.com` origin to CORS after subdomains are observed. Configured `DOMAIN` entries are also added to CORS as HTTP and HTTPS origins. A multi-host `DOMAIN` list disables learning; a single entry fixes the base domain while allowing its subdomains to be learned. `server.url_detection.log_changes` controls sanitized pattern-change messages.
 

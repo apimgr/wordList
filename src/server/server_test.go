@@ -6331,6 +6331,31 @@ func TestBuildStartupURLUsesConfiguredOriginAndPrefix(t *testing.T) {
 	}
 }
 
+func TestConfiguredLocalhostIsSkippedForFQDNButRemainsAllowedOrigin(t *testing.T) {
+	t.Setenv("DOMAIN", "localhost,example.com,www.example.com")
+	clearLearnedDomains()
+	t.Cleanup(clearLearnedDomains)
+	cfg := &config.ServerConfig{Server: config.ServerSectionConfig{Port: "64851"}}
+	ConfigureURLResolver(cfg)
+	if !hostAllowed("localhost", configuredDomains()) {
+		t.Fatal("localhost was removed from the configured own-origin set")
+	}
+	if got, ok := BuildStartupURL("/server/healthz"); !ok || got != "http://example.com:64851/server/healthz" {
+		t.Fatalf("BuildStartupURL() = %q, %t; want the first non-localhost DOMAIN entry", got, ok)
+	}
+	request := httptest.NewRequest(http.MethodGet, "http://attacker.invalid/path", nil)
+	request.RemoteAddr = "203.0.113.20:1234"
+	if got, want := BuildURL(request, "/server/security"), "http://example.com:64851/server/security"; got != want {
+		t.Fatalf("BuildURL() = %q, want %q", got, want)
+	}
+	if got := GetBaseDomain(); got != "example.com" {
+		t.Fatalf("GetBaseDomain() = %q, want example.com", got)
+	}
+	if got := GetWildcardDomain(); got != "*.example.com" {
+		t.Fatalf("GetWildcardDomain() = %q, want *.example.com", got)
+	}
+}
+
 func TestBuildStartupURLDoesNotGuessMachineOrigin(t *testing.T) {
 	t.Setenv("DOMAIN", "")
 	cfg := &config.ServerConfig{Server: config.ServerSectionConfig{Port: "64851", Address: "0.0.0.0", FQDN: "reference.example"}}

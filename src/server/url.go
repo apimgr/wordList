@@ -144,10 +144,7 @@ func ConfigureURLResolver(cfg *config.ServerConfig) {
 	serverSettings.TrustedProxies.Additional = append([]string(nil), cfg.Server.TrustedProxies.Additional...)
 	domains := configuredDomains()
 	proto := "http"
-	host := ""
-	if len(domains) > 0 {
-		host = domains[0]
-	}
+	host := firstFQDNDomain(domains)
 	if host != "" && (cfg.Server.SSL.Enabled || cfg.Server.SSL.LetsEncrypt.Enabled) {
 		proto = "https"
 	}
@@ -262,7 +259,7 @@ func resolvedURLParts(cfg *config.ServerConfig, r *http.Request) (string, string
 		host = requestHost
 	}
 	if host == "" && len(domainList) > 0 {
-		host = domainList[0]
+		host = firstFQDNDomain(domainList)
 	}
 	if host == "" {
 		for _, candidate := range []string{hostname(), os.Getenv("HOSTNAME")} {
@@ -662,6 +659,25 @@ func configuredDomains() []string {
 	return domains
 }
 
+func fqdnDomains(domains []string) []string {
+	result := make([]string, 0, len(domains))
+	for _, domain := range domains {
+		if !strings.EqualFold(domain, "localhost") {
+			result = append(result, domain)
+		}
+	}
+	return result
+}
+
+func firstFQDNDomain(domains []string) string {
+	for _, domain := range domains {
+		if !strings.EqualFold(domain, "localhost") {
+			return domain
+		}
+	}
+	return ""
+}
+
 func observeLearnedDomain(host string, configured []string, options config.URLDetectionConfig) {
 	if len(configured) > 1 {
 		learnedDomains.Lock()
@@ -819,7 +835,7 @@ func configureDomainLearning(options config.URLDetectionConfig) {
 
 // GetBaseDomain returns the configured primary domain or the learned base domain.
 func GetBaseDomain() string {
-	if domains := configuredDomains(); len(domains) > 0 {
+	if domains := fqdnDomains(configuredDomains()); len(domains) > 0 {
 		return domains[0]
 	}
 	learnedDomains.Lock()
@@ -830,7 +846,7 @@ func GetBaseDomain() string {
 
 // GetWildcardDomain returns a wildcard inferred from configured or learned domains.
 func GetWildcardDomain() string {
-	if domains := configuredDomains(); len(domains) > 1 {
+	if domains := fqdnDomains(configuredDomains()); len(domains) > 1 {
 		base, err := publicsuffix.EffectiveTLDPlusOne(domains[0])
 		if err == nil {
 			for _, domain := range domains[1:] {

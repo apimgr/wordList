@@ -45,6 +45,7 @@ repository.
 | `cloud.google.com/go/auth` | v0.24.1-0.20261001053825-dbc26066f70a | Apache-2.0 | 2. Grant of Copyright License. Subject to the terms and conditions of |
 | `cloud.google.com/go/auth/oauth2adapt` | v0.3.1 | Apache-2.0 | 2. Grant of Copyright License. Subject to the terms and conditions of |
 | `cloud.google.com/go/compute/metadata` | v0.10.0 | Apache-2.0 | 2. Grant of Copyright License. Subject to the terms and conditions of |
+| `filippo.io/edwards25519` | v1.2.0 | BSD-3-Clause | Copyright (c) 2009 The Go Authors. All rights reserved. |
 | `github.com/AdamSLevy/jsonrpc2/v14` | v14.1.0 | MIT | Copyright 2018 Adam S Levy |
 | `github.com/Azure/azure-sdk-for-go/sdk/azcore` | v1.24.0 | MIT | Copyright (c) Microsoft Corporation. |
 | `github.com/Azure/azure-sdk-for-go/sdk/azidentity` | v1.15.0 | MIT | Copyright (c) Microsoft Corporation. |
@@ -129,6 +130,7 @@ repository.
 | `github.com/go-playground/locales` | v0.14.2 | MIT | Copyright (c) 2016 Go Playground |
 | `github.com/go-playground/universal-translator` | v0.18.2 | MIT | Copyright (c) 2016 Go Playground |
 | `github.com/go-playground/validator/v10` | v10.30.6 | MIT | Copyright (c) 2015 Dean Karn |
+| `github.com/go-sql-driver/mysql` | v1.11.0 | MPL-2.0 | Copyright 2026 The Go-MySQL-Driver Authors. All rights reserved. |
 | `github.com/go-viper/mapstructure/v2` | v2.5.0 | MIT | Copyright (c) 2013 Mitchell Hashimoto |
 | `github.com/goccy/go-yaml` | v1.19.2 | MIT | Copyright (c) 2019 Masaaki Goshima |
 | `github.com/gofrs/flock` | v0.13.2 | BSD-3-Clause | Copyright (c) 2018-2025, The Gofrs |
@@ -136,6 +138,8 @@ repository.
 | `github.com/gofrs/uuid/v5` | v5.5.1 | MIT | Copyright (C) 2013-2018 by Maxim Bublis <b@codemonkey.ru> |
 | `github.com/golang-jwt/jwt/v4` | v4.5.2 | MIT | Copyright (c) 2012 Dave Grijalva |
 | `github.com/golang-jwt/jwt/v5` | v5.3.1 | MIT | Copyright (c) 2012 Dave Grijalva |
+| `github.com/golang-sql/civil` | v0.0.0-20220223132316-b832511892a9 | Apache-2.0 | Copyright 2016 Google LLC |
+| `github.com/golang-sql/sqlexp` | v0.1.0 | BSD-3-Clause | Copyright (c) 2017 The Go Authors. All rights reserved. |
 | `github.com/golang/protobuf` | v1.5.4 | BSD-3-Clause | Copyright 2010 The Go Authors. All rights reserved. |
 | `github.com/google/go-querystring` | v1.2.0 | BSD-3-Clause | Copyright (c) 2013 Google. All rights reserved. |
 | `github.com/google/s2a-go` | v0.1.11 | Apache-2.0 | 2. Grant of Copyright License. Subject to the terms and conditions of |
@@ -155,6 +159,10 @@ repository.
 | `github.com/hashicorp/go-uuid` | v1.0.4 | MPL-2.0 | # Copyright IBM Corp. 2015, 2025 |
 | `github.com/huaweicloud/huaweicloud-sdk-go-v3` | v0.1.223 | BSD-2-Clause | Copyright (c) Huawei Technologies Co., Ltd. 2020-present. All rights reserved. |
 | `github.com/infobloxopen/infoblox-go-client/v2` | v2.12.0 | Apache-2.0 | 2. Grant of Copyright License. Subject to the terms and conditions of |
+| `github.com/jackc/pgpassfile` | v1.0.0 | MIT | Copyright (c) 2019 Jack Christensen |
+| `github.com/jackc/pgservicefile` | v0.0.0-20240606120523-5a60cdf6a761 | MIT | Copyright (c) 2020 Jack Christensen |
+| `github.com/jackc/pgx/v5` | v5.13.0 | MIT | Copyright (c) 2013-2021 Jack Christensen |
+| `github.com/jackc/puddle/v2` | v2.2.3 | MIT | Copyright (c) 2018 Jack Christensen |
 | `github.com/jcmturner/aescts/v2` | v2.0.0 | Apache-2.0 | 2. Grant of Copyright License. Subject to the terms and conditions of |
 | `github.com/jcmturner/dnsutils/v2` | v2.0.0 | Apache-2.0 | 2. Grant of Copyright License. Subject to the terms and conditions of |
 | `github.com/jcmturner/gofork` | v1.7.6 | BSD-3-Clause | Copyright (c) 2009 The Go Authors. All rights reserved. |
@@ -175,6 +183,7 @@ repository.
 | `github.com/mattn/go-runewidth` | v0.0.31 | MIT | Copyright (c) 2016 Yasuhiro Matsumoto |
 | `github.com/microcosm-cc/bluemonday` | v1.0.27 | BSD-3-Clause | Copyright (c) 2014, David Kitchen <david@buro9.com> |
 | `github.com/miekg/dns` | v1.1.73 | BSD-3-Clause | Copyright (c) 2009, The Go Authors. Extensions copyright (c) 2011, Miek Gieben. |
+| `github.com/microsoft/go-mssqldb` | v1.12.0 | BSD-3-Clause | Copyright (c) 2012 The Go Authors. All rights reserved.; Copyright (c) Microsoft Corporation. |
 | `github.com/mimuret/golang-iij-dpf` | v0.9.1 | MIT | Copyright (c) 2021 Manabu Sonoda |
 | `github.com/mitchellh/go-homedir` | v1.1.0 | MIT | Copyright (c) 2013 Mitchell Hashimoto |
 | `github.com/mitchellh/mapstructure` | v1.5.0 | MIT | Copyright (c) 2013 Mitchell Hashimoto |
@@ -285,3 +294,11 @@ repository.
 | `modernc.org/memory` | v1.12.1 | BSD-3-Clause | Copyright (c) 2009 The Go Authors. All rights reserved. |
 | `modernc.org/sqlite` | v1.63.0 | BSD-3-Clause | Copyright (c) 2017 The Sqlite Authors. All rights reserved. |
 | `software.sslmate.com/src/go-pkcs12` | v0.7.4 | BSD-3-Clause | Copyright (c) 2015, 2018, 2019 Opsmate, Inc. All rights reserved. |
+
+BSD-3-Clause: neither the names of the copyright holders nor the names of
+their contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+MPL-2.0: the library's source remains available at
+<https://mozilla.org/MPL/2.0/>; any modified library file stays under MPL-2.0
+and its source is published.

@@ -220,7 +220,7 @@ docker exec "$CONTAINER_ID" sh -ec '
   __check_status 200 "$api_base/random/2.txt"
   __check_status 200 "$api_base/search/a?limit=5"
   __check_status 200 "$api_base/search/a.txt"
-  __check_status 200 "$api_base/words?page=1&per_page=10"
+  __check_status 200 "$api_base/words?page=1&limit=10"
   __check_status 200 "$api_base/words.txt"
   __check_status 200 "$api_base/dice/11111"
   __check_status 200 "$api_base/dice/11111.txt"
@@ -262,7 +262,7 @@ docker exec "$CONTAINER_ID" sh -ec '
     exit 1
   fi
   if ! curl --fail --silent --header "Accept: application/json" \
-    "$api_base/words?page=1&per_page=10" | jq -e ".ok == true and (.data.words | length) == 10" >/dev/null; then
+    "$api_base/words?page=1&limit=10" | jq -e ".ok == true and (.data.words | length) == 10" >/dev/null; then
     echo "words JSON response did not contain ten words" >&2
     exit 1
   fi

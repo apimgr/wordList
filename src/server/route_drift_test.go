@@ -173,6 +173,10 @@ func TestRouteDriftAcrossInventoryRouterAndOpenAPI(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if registeredSitemapChildRoute(cfg, http.MethodGet, "/sitemap-1.xml") {
+		registered[routeDriftKey(http.MethodGet, "/sitemap-{}.xml")] = true
+		registered[routeDriftKey(http.MethodHead, "/sitemap-{}.xml")] = true
+	}
 	for _, route := range inventory {
 		if !route.Enabled {
 			continue

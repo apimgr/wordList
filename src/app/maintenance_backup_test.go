@@ -273,6 +273,11 @@ func TestBackupConfigurationAndSelectionHelpers(t *testing.T) {
 	if got, err := configuredStorePath(&config.ServerConfig{Server: config.ServerSectionConfig{Database: config.DatabaseConfig{Driver: "libsql"}}}, "/tmp/default.db"); err != nil || got != "/tmp/default.db" {
 		t.Fatalf("remote database path = %q, %v", got, err)
 	}
+	for _, driver := range []string{"libsql", "pgx", "mysql", "sqlserver"} {
+		if !storeRemote(&config.ServerConfig{Server: config.ServerSectionConfig{Database: config.DatabaseConfig{Driver: driver}}}) {
+			t.Errorf("storeRemote(%q) = false, want true", driver)
+		}
+	}
 }
 
 func TestNewestBackupRequiresAFullBackup(t *testing.T) {

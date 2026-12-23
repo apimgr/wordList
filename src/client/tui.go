@@ -494,8 +494,8 @@ func (model tuiModel) search(query string) ([]string, error) {
 				mode = options[index+1]
 			case "--limit":
 				parsed, err := strconv.Atoi(options[index+1])
-				if err != nil || parsed < 1 || parsed > 1000 {
-					return nil, errors.New("limit must be between 1 and 1000")
+				if err != nil || parsed < 1 || parsed > 250 {
+					return nil, errors.New("limit must be between 1 and 250")
 				}
 				limit = parsed
 			default:

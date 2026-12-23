@@ -3246,12 +3246,17 @@ func TestAPISearchHandler(t *testing.T) {
 func TestAPIAllWordsHandler(t *testing.T) {
 	h := testServer(t)
 
-	rec := doRequest(t, h, http.MethodGet, "/api/v1/words?page=1&per_page=10")
+	rec := doRequest(t, h, http.MethodGet, "/api/v1/words?page=1&limit=10")
 	var body struct {
 		Data struct {
-			Words      []string `json:"words"`
-			TotalPages int      `json:"total_pages"`
+			Words []string `json:"words"`
 		} `json:"data"`
+		Pagination struct {
+			Page  int `json:"page"`
+			Limit int `json:"limit"`
+			Total int `json:"total"`
+			Pages int `json:"pages"`
+		} `json:"pagination"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("invalid JSON: %v", err)
@@ -3259,10 +3264,57 @@ func TestAPIAllWordsHandler(t *testing.T) {
 	if len(body.Data.Words) != 10 {
 		t.Errorf("expected 10 words, got %d", len(body.Data.Words))
 	}
+	if body.Pagination.Page != 1 || body.Pagination.Limit != 10 || body.Pagination.Total < len(body.Data.Words) || body.Pagination.Pages != (body.Pagination.Total+9)/10 {
+		t.Errorf("pagination = %#v", body.Pagination)
+	}
+
+	rec = doRequest(t, h, http.MethodGet, "/api/v1/words")
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("invalid default-pagination JSON: %v", err)
+	}
+	if body.Pagination.Page != 1 || body.Pagination.Limit != 250 {
+		t.Errorf("default pagination = %#v, want page 1 and limit 250", body.Pagination)
+	}
+
+	rec = doRequest(t, h, http.MethodGet, "/api/v1/words?limit=251")
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("limit above the specification maximum returned %d", rec.Code)
+	}
 
 	rec = doRequest(t, h, http.MethodGet, "/api/v1/words.txt")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
+	}
+}
+
+func TestJSONListRoutesUsePaginationEnvelope(t *testing.T) {
+	h := testServer(t)
+	for _, path := range []string{
+		"/api/v1/search/a?page=2&limit=2",
+		"/api/v1/letters/a?page=2&limit=2",
+		"/api/v1/lengths/5?page=2&limit=2",
+		"/api/v1/letters?page=2&limit=2",
+	} {
+		t.Run(path, func(t *testing.T) {
+			rec := doRequest(t, h, http.MethodGet, path)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+			}
+			var body struct {
+				Pagination struct {
+					Page  int `json:"page"`
+					Limit int `json:"limit"`
+					Total int `json:"total"`
+					Pages int `json:"pages"`
+				} `json:"pagination"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("invalid JSON: %v", err)
+			}
+			if body.Pagination.Page != 2 || body.Pagination.Limit != 2 || body.Pagination.Pages < 1 || body.Pagination.Total < 1 {
+				t.Errorf("pagination = %#v", body.Pagination)
+			}
+		})
 	}
 }
 
@@ -6140,6 +6192,24 @@ func TestSitemapListsAllowedPublicPagesWithoutContactForm(t *testing.T) {
 	}
 	if strings.Contains(body, "<lastmod>") || !strings.Contains(body, "<changefreq>") {
 		t.Fatalf("sitemap contains synthetic modification metadata or lacks change frequency: %s", body)
+	}
+}
+
+func TestSitemapChildRouteIsRegisteredAndNotFoundWhenUnsplit(t *testing.T) {
+	handler := testServer(t)
+	for _, path := range []string{"/sitemap-1.xml", "/sitemap-999999.xml"} {
+		response := doRequest(t, handler, http.MethodGet, path)
+		if response.Code != http.StatusNotFound {
+			t.Errorf("GET %s status = %d, want %d", path, response.Code, http.StatusNotFound)
+		}
+	}
+	if registeredSitemapChildRoute(&config.ServerConfig{}, http.MethodGet, "/sitemap-1.xml") != true {
+		t.Fatal("numeric sitemap child route was not recognized")
+	}
+	for _, path := range []string{"/sitemap-0.xml", "/sitemap-nope.xml", "/sitemap-1.json"} {
+		if registeredSitemapChildRoute(&config.ServerConfig{}, http.MethodGet, path) {
+			t.Errorf("invalid sitemap child route %s was recognized", path)
+		}
 	}
 }
 

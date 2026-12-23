@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -987,13 +988,18 @@ func TestDatabaseDefaultsAndDriverAliases(t *testing.T) {
 	if cfg.Driver != "sqlite" || cfg.Cache.SyncInterval != "30s" || cfg.Cache.MaxAge != "1h" {
 		t.Fatalf("database defaults = %#v", cfg)
 	}
-	for alias, want := range map[string]string{"sqlite": "sqlite", "sqlite2": "sqlite", "sqlite3": "sqlite", "libsql": "libsql", "turso": "libsql"} {
+	for alias, want := range map[string]string{"sqlite": "sqlite", "sqlite2": "sqlite", "sqlite3": "sqlite", "libsql": "libsql", "turso": "libsql", "postgres": "pgx", "pgsql": "pgx", "postgresql": "pgx", "mysql": "mysql", "mariadb": "mysql", "mssql": "sqlserver"} {
 		if got := NormalizeDatabaseDriver(alias); got != want {
 			t.Errorf("NormalizeDatabaseDriver(%q) = %q, want %q", alias, got, want)
 		}
 	}
 	if got := (DatabaseConfig{Driver: "sqlite", URL: "libsql://db.example.test"}).EffectiveDriver(); got != "libsql" {
 		t.Fatalf("URL driver selection = %q, want libsql", got)
+	}
+	for rawURL, want := range map[string]string{"postgres://db.example.test/app": "pgx", "host=db.example.test dbname=app": "pgx", "mysql://db.example.test/app": "mysql", "mariadb://db.example.test/app": "mysql", "sqlserver://db.example.test?database=app": "sqlserver", "mssql://db.example.test?database=app": "sqlserver", "Server=db.example.test;Database=app": "sqlserver"} {
+		if got := databaseURLDriver(rawURL); got != want {
+			t.Errorf("databaseURLDriver(%q) = %q, want %q", rawURL, got, want)
+		}
 	}
 }
 
@@ -1075,6 +1081,28 @@ func TestSeedSeparateDatabaseAndCacheEnvironment(t *testing.T) {
 	cacheValues, _ := configMapValue(document, "server", "cache").(map[string]any)
 	if cacheValues["type"] != "redis" || cacheValues["host"] != "cache.example.test" || cacheValues["port"] != 6380 || cacheValues["db"] != 4 || cacheValues["username"] != "cache-user" {
 		t.Fatalf("separate cache environment was not seeded: %#v", cacheValues)
+	}
+}
+
+func TestSeparateDatabaseURLSupportsPostgresAndMySQLUnixSockets(t *testing.T) {
+	postgresURL, err := separateDatabaseURL("pgx", "unix:///run/postgresql", "", "wordlist", "app", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	postgres, err := url.Parse(postgresURL)
+	if err != nil || postgres.Query().Get("host") != "/run/postgresql" || postgres.Path != "/wordlist" {
+		t.Fatalf("PostgreSQL socket URL = %q, parsed %#v, error %v", postgresURL, postgres, err)
+	}
+	mysqlURL, err := separateDatabaseURL("mysql", "unix:///run/mysqld/mysqld.sock", "", "wordlist", "app", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mysql, err := url.Parse(mysqlURL)
+	if err != nil || mysql.Query().Get("socket") != "/run/mysqld/mysqld.sock" || mysql.Path != "/wordlist" {
+		t.Fatalf("MySQL socket URL = %q, parsed %#v, error %v", mysqlURL, mysql, err)
+	}
+	if _, err := separateDatabaseURL("pgx", "unix:///run/postgresql", "5432", "wordlist", "app", "secret"); err == nil {
+		t.Fatal("PostgreSQL Unix socket accepted a separate TCP port")
 	}
 }
 

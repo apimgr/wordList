@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"math"
 	"math/big"
+	"net"
 	"net/netip"
 	"net/url"
 	"os"
@@ -3093,6 +3094,12 @@ func NormalizeDatabaseDriver(driver string) string {
 		return "sqlite"
 	case "libsql", "turso":
 		return "libsql"
+	case "postgres", "pgsql", "postgresql", "pgx":
+		return "pgx"
+	case "mysql", "mariadb":
+		return "mysql"
+	case "mssql", "sqlserver":
+		return "sqlserver"
 	default:
 		return strings.ToLower(strings.TrimSpace(driver))
 	}
@@ -3172,6 +3179,14 @@ func seedDatabaseEnvironment(document map[string]any, sourceSets ...map[string]s
 				} else {
 					databaseValues["url"] = "libsql://" + strings.TrimLeft(host, "/")
 				}
+			case "pgx", "mysql", "sqlserver":
+				databaseURL, err := separateDatabaseURL(selectedType, host, os.Getenv("DB_PORT"), os.Getenv("DB_NAME"), os.Getenv("DB_USER"), os.Getenv("DB_PASSWORD"))
+				if err != nil {
+					log.Printf("ERROR: separate database settings are invalid for DB_TYPE=%s", selectedType)
+					databaseValues["url"] = "unsupported://invalid-database-settings"
+				} else {
+					databaseValues["url"] = databaseURL
+				}
 			case "invalid":
 				databaseValues["url"] = "unsupported://database-type-required"
 			}
@@ -3179,8 +3194,8 @@ func seedDatabaseEnvironment(document map[string]any, sourceSets ...map[string]s
 		if selectedType == "libsql" && strings.TrimSpace(os.Getenv("DB_TOKEN")) != "" {
 			databaseValues["token"] = os.Getenv("DB_TOKEN")
 		}
-		if ignored := environmentValues("DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD"); len(ignored) > 0 {
-			log.Printf("WARN: %s are ignored because only SQLite and libSQL drivers are supported", strings.Join(ignored, ", "))
+		if ignored := environmentValues("DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD"); len(ignored) > 0 && selectedType != "pgx" && selectedType != "mysql" && selectedType != "sqlserver" {
+			log.Printf("WARN: %s are ignored because the selected database driver does not use these settings", strings.Join(ignored, ", "))
 		}
 	}
 
@@ -3237,6 +3252,62 @@ func seedDatabaseEnvironment(document map[string]any, sourceSets ...map[string]s
 			cacheValues["username"] = value
 		}
 	}
+}
+
+func separateDatabaseURL(driver, host, port, name, username, password string) (string, error) {
+	scheme := map[string]string{"pgx": "postgres", "mysql": "mysql", "sqlserver": "sqlserver"}[driver]
+	if scheme == "" || strings.TrimSpace(host) == "" || strings.TrimSpace(name) == "" || strings.TrimSpace(username) == "" {
+		return "", errors.New("remote database host, name, and username are required")
+	}
+	endpoint := strings.TrimSpace(host)
+	unixSocket := strings.HasPrefix(endpoint, "unix://")
+	if unixSocket && driver != "pgx" && driver != "mysql" {
+		return "", errors.New("database Unix sockets are supported only by PostgreSQL and MySQL")
+	}
+	if unixSocket {
+		parsedSocket, err := url.Parse(endpoint)
+		if err != nil || !strings.HasPrefix(parsedSocket.Path, "/") || parsedSocket.RawQuery != "" || parsedSocket.Fragment != "" {
+			return "", errors.New("database Unix socket must be an absolute path")
+		}
+		endpoint = parsedSocket.Path
+	}
+	if unixSocket && strings.TrimSpace(port) != "" {
+		return "", errors.New("DB_PORT cannot be used with a Unix database socket")
+	}
+	if unixSocket {
+		endpoint = ""
+	}
+	if strings.Contains(endpoint, "://") {
+		parsed, err := url.Parse(endpoint)
+		if err != nil || parsed.Host == "" {
+			return "", errors.New("remote database host is invalid")
+		}
+		endpoint = parsed.Hostname()
+	}
+	if strings.TrimSpace(port) != "" {
+		endpoint = net.JoinHostPort(endpoint, strings.TrimSpace(port))
+	}
+	parsed := &url.URL{Scheme: scheme, Host: endpoint, Path: "/" + strings.TrimSpace(name), User: url.UserPassword(strings.TrimSpace(username), password)}
+	query := url.Values{}
+	switch driver {
+	case "pgx":
+		query.Set("connect_timeout", "20")
+		if unixSocket {
+			query.Set("host", strings.TrimSpace(host)[len("unix://"):])
+		}
+	case "mysql":
+		query.Set("ssl", "optional")
+		if unixSocket {
+			query.Set("socket", strings.TrimSpace(host)[len("unix://"):])
+		}
+	}
+	if driver == "sqlserver" {
+		query.Set("database", strings.TrimSpace(name))
+		query.Set("encrypt", "true")
+		parsed.Path = ""
+	}
+	parsed.RawQuery = query.Encode()
+	return parsed.String(), nil
 }
 
 func isWindowsAbsolutePath(value string) bool {
@@ -3939,8 +4010,14 @@ func warnIgnoredCacheEnvironment(cache CacheConfig) {
 func databaseURLDriver(rawURL string) string {
 	rawURL = strings.TrimSpace(rawURL)
 	lowerURL := strings.ToLower(rawURL)
-	if strings.Contains(lowerURL, "jdbc:") || strings.HasPrefix(lowerURL, "server=") || strings.HasPrefix(lowerURL, "host=") || strings.Contains(lowerURL, ";password=") {
+	if strings.Contains(lowerURL, "jdbc:") {
 		return ""
+	}
+	if strings.HasPrefix(lowerURL, "server=") || strings.HasPrefix(lowerURL, "data source=") {
+		return "sqlserver"
+	}
+	if strings.HasPrefix(lowerURL, "host=") && strings.Contains(lowerURL, "dbname=") {
+		return "pgx"
 	}
 	if len(rawURL) >= 3 && ((rawURL[0] >= 'a' && rawURL[0] <= 'z') || (rawURL[0] >= 'A' && rawURL[0] <= 'Z')) && rawURL[1] == ':' && (rawURL[2] == '/' || rawURL[2] == '\\') {
 		return "sqlite"
@@ -3952,6 +4029,12 @@ func databaseURLDriver(rawURL string) string {
 	switch strings.ToLower(parsed.Scheme) {
 	case "libsql", "https":
 		return "libsql"
+	case "postgres", "postgresql":
+		return "pgx"
+	case "mysql", "mariadb":
+		return "mysql"
+	case "sqlserver", "mssql":
+		return "sqlserver"
 	case "file":
 		return "sqlite"
 	case "":
@@ -3981,7 +4064,7 @@ func validateDatabase(cfg *DatabaseConfig) {
 			cfg.Driver = urlDriver
 		}
 	}
-	if cfg.Driver != "sqlite" && cfg.Driver != "libsql" {
+	if cfg.Driver != "sqlite" && cfg.Driver != "libsql" && cfg.Driver != "pgx" && cfg.Driver != "mysql" && cfg.Driver != "sqlserver" {
 		log.Printf("invalid config server.database.driver; using sqlite")
 		cfg.Driver = defaults.Driver
 	}

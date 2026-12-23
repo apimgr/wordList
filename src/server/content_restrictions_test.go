@@ -44,7 +44,7 @@ func TestRequestContentRestrictionsApplyAcrossWordRoutes(t *testing.T) {
 		path  string
 		check func(*testing.T, *httptest.ResponseRecorder)
 	}{
-		{name: "word page", path: "/api/v1/words?per_page=1000", check: func(t *testing.T, response *httptest.ResponseRecorder) {
+		{name: "word page", path: "/api/v1/words?limit=250", check: func(t *testing.T, response *httptest.ResponseRecorder) {
 			var body struct {
 				Data struct {
 					Words []string `json:"words"`

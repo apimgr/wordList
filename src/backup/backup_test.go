@@ -102,7 +102,7 @@ func TestCollectFilesIncludesPGPKeyserverState(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	files, err := collectFiles(Options{BackupDir: t.TempDir(), ConfigDir: configDir})
+	files, err := collectFilesContext(context.Background(), Options{BackupDir: t.TempDir(), ConfigDir: configDir})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestCollectFilesExcludesConfiguredDatabaseCache(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	files, err := collectFiles(Options{BackupDir: t.TempDir(), ConfigDir: t.TempDir(), DataDir: dataDir, IncludeData: true, CachePath: cachePath})
+	files, err := collectFilesContext(context.Background(), Options{BackupDir: t.TempDir(), ConfigDir: t.TempDir(), DataDir: dataDir, IncludeData: true, CachePath: cachePath})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -630,6 +630,12 @@ func openAPIResultSchema(operation map[string]interface{}) (map[string]interface
 		}
 		if properties, ok := schema["properties"].(map[string]interface{}); ok {
 			if data, ok := properties["data"].(map[string]interface{}); ok {
+				if pagination, exists := properties["pagination"]; exists {
+					dataProperties, _ := data["properties"].(map[string]interface{})
+					if dataProperties != nil {
+						dataProperties["pagination"] = pagination
+					}
+				}
 				return data, nil
 			}
 		}

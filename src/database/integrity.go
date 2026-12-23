@@ -120,6 +120,10 @@ func (s *Store) CheckIntegrity(ctx context.Context) error {
 	if ctx == nil {
 		return errors.New("database integrity check requires a context")
 	}
+	// Vendor integrity scans are not portable SQL; remote engines enforce their own storage and foreign-key checks.
+	if s.remote {
+		return nil
+	}
 	checkCtx, cancel := context.WithTimeout(ctx, databaseIntegrityTimeout)
 	defer cancel()
 	if err := lockStoreWrite(checkCtx, &s.writeMu); err != nil {

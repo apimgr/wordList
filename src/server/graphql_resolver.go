@@ -59,6 +59,11 @@ func graphqlOperationResolver(api http.Handler, apiVersion string, incoming *htt
 		}
 		if envelope, ok := payload.(map[string]interface{}); ok {
 			if data, exists := envelope["data"]; exists {
+				if pagination, hasPagination := envelope["pagination"]; hasPagination {
+					if result, ok := data.(map[string]interface{}); ok {
+						result["pagination"] = pagination
+					}
+				}
 				return data, nil
 			}
 		}

@@ -675,8 +675,8 @@ func runSearch(args []string, stdout io.Writer, serverURL, token string) error {
 	}
 	if limit != "" {
 		parsed, err := strconv.Atoi(limit)
-		if err != nil || parsed < 1 || parsed > 1000 {
-			return withExitCode(65, errors.New("limit must be between 1 and 1000"))
+		if err != nil || parsed < 1 || parsed > 250 {
+			return withExitCode(65, errors.New("limit must be between 1 and 250"))
 		}
 	}
 	if mode != "" && mode != "prefix" && mode != "contains" {

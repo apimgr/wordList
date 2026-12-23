@@ -162,7 +162,7 @@ func migrateSchedulerRetries(ctx context.Context, tx *sql.Tx) error {
 	return nil
 }
 
-func migrateTokenIDs(ctx context.Context, tx *sql.Tx) error {
+func migrateTokenIDs(ctx context.Context, tx *sql.Tx, dialect string) error {
 	rows, err := tx.QueryContext(ctx, `PRAGMA table_info(api_tokens)`)
 	if err != nil {
 		return err
@@ -221,7 +221,7 @@ func migrateTokenIDs(ctx context.Context, tx *sql.Tx) error {
 			return fmt.Errorf("migrate api_tokens row %d public_id: %w", oldID, err)
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_api_tokens_public_id ON api_tokens(public_id)`); err != nil {
+	if _, err := tx.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_api_tokens_public_id ON api_tokens(public_id)`); err != nil && (dialect != "mysql" || (!strings.Contains(err.Error(), "1061") && !strings.Contains(strings.ToLower(err.Error()), "duplicate key name"))) {
 		return fmt.Errorf("create api_tokens public_id index: %w", err)
 	}
 	return nil

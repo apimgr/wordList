@@ -335,7 +335,7 @@
     "mcp_limits": "Behavior and limits",
     "mcp_behavior": "POST only; stateless; no initialize handshake. Requests use the API rate limiter. The endpoint accepts protocol version 2026-07-28 and validates browser Origin headers.",
     "mcp_troubleshooting": "Troubleshooting",
-    "mcp_project": "WordList exposes read-only tools for the embedded EFF word list. Use `getDiceByCode` with exactly five digits from 1 through 6; `getSearchByQuery` supports prefix or contains matching and limits results to 1,000; `getWords` paginates the list with up to 1,000 words per page; `getStats` returns dataset statistics. Example prompts: “Look up dice code 24146.” “Find words containing `word` and return at most 20.” “Show the first 50 words.”",
+    "mcp_project": "WordList exposes read-only tools for the embedded EFF word list. Use `getDiceByCode` with exactly five digits from 1 through 6; `getSearchByQuery` supports prefix or contains matching and limits results to 250; `getWords` paginates the list with up to 250 words per page; `getStats` returns dataset statistics. Example prompts: “Look up dice code 24146.” “Find words containing `word` and return at most 20.” “Show the first 50 words.”",
     "mcp_claude_code": "Claude Code",
     "mcp_generic_client": "Generic client",
     "mcp_verify_connection": "Verify connection",
@@ -579,9 +579,8 @@
     "capitalize_invalid": "Capitalize must be a valid boolean.",
     "search_query_length": "Query must contain 1 to 100 characters.",
     "search_mode_invalid": "Mode must be prefix or contains.",
-    "search_limit_range": "Limit must be between 1 and 1000.",
     "page_positive": "Page must be a positive integer.",
-    "per_page_range": "Per-page count must be between 1 and 1000.",
+    "limit_range": "Per-page count must be between 1 and 250.",
     "dice_code_not_found": "No word is mapped to that dice code.",
     "letter_ascii": "Letter must be one ASCII letter.",
     "request_capacity_unavailable": "Request capacity is temporarily unavailable.",
@@ -634,9 +633,9 @@
       "word_page": {
         "items": "Words on this page.",
         "page": "The current page number.",
-        "per_page": "The maximum number of words per page.",
+        "limit": "The maximum number of words per page.",
         "total": "The total number of matching words.",
-        "total_pages": "The total number of pages."
+        "pages": "The total number of pages."
       },
       "stats": {
         "total": "The total number of words.",
@@ -1047,7 +1046,7 @@
     "err_output_color": "Color must be auto, on, or off, or another boolean value.",
     "err_output_pager": "Pager must be auto, always, or never.",
     "err_search_required": "Enter a search query.",
-    "err_search_limit": "Search limit must be between 1 and 1000.",
+    "err_search_limit": "Search limit must be between 1 and 250.",
     "err_search_mode": "Search mode must be prefix or contains.",
     "err_search_option_value": "A search option requires a value.",
     "err_passphrase_range": "Word count must be 1–20 and the separator can contain at most 8 characters.",

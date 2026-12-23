@@ -224,7 +224,7 @@ for route in / /generate /search?q=entail /server/about /server/help /server/pri
   if [[ "$code" == 200 ]]; then __pass "text route $route"; else __fail "text route $route returned $code"; fi
 done
 for route in /api/autodiscover /api/v1/ /api/v1/count /api/v1/count.txt \
-  /api/v1/words?page=1\&per_page=10 /api/v1/words.txt /api/v1/random \
+  /api/v1/words?page=1\&limit=10 /api/v1/words.txt /api/v1/random \
   /api/v1/random/3 /api/v1/random.txt /api/v1/passphrase \
   /api/v1/passphrase/6 /api/v1/passphrase.txt /api/v1/passphrase/6.txt \
   /api/v1/search/entail /api/v1/search/entail.txt /api/v1/dice/24146 \

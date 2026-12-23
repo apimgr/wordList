@@ -157,25 +157,25 @@ var openAPIAnnotations = []openAPIPathAnnotation{
 	{
 		Path: "/search/{query}",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Search words by prefix or substring\",\"operationId\":\"getSearchByQuery\",\"parameters\":[{\"name\":\"query\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":100}},{\"name\":\"mode\",\"in\":\"query\",\"schema\":{\"type\":\"string\",\"enum\":[\"prefix\",\"contains\"],\"default\":\"prefix\"}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1000,\"default\":100}}],\"responses\":{\"200\":{\"description\":\"Matching words and search metadata\"},\"400\":{\"description\":\"Invalid search parameters\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Search words by prefix or substring\",\"operationId\":\"getSearchByQuery\",\"parameters\":[{\"name\":\"query\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":100}},{\"name\":\"mode\",\"in\":\"query\",\"schema\":{\"type\":\"string\",\"enum\":[\"prefix\",\"contains\"],\"default\":\"prefix\"}},{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Matching words and search metadata\"},\"400\":{\"description\":\"Invalid search parameters\"}}}")},
 		},
 	},
 	{
 		Path: "/search/{query}.txt",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Return matching words as plain text\",\"operationId\":\"getSearchByQueryTxt\",\"parameters\":[{\"name\":\"query\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":100}},{\"name\":\"mode\",\"in\":\"query\",\"schema\":{\"type\":\"string\",\"enum\":[\"prefix\",\"contains\"],\"default\":\"prefix\"}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1000,\"default\":100}}],\"responses\":{\"200\":{\"description\":\"Newline-separated matching words\"},\"400\":{\"description\":\"Invalid search parameters\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Return matching words as plain text\",\"operationId\":\"getSearchByQueryTxt\",\"parameters\":[{\"name\":\"query\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":100}},{\"name\":\"mode\",\"in\":\"query\",\"schema\":{\"type\":\"string\",\"enum\":[\"prefix\",\"contains\"],\"default\":\"prefix\"}},{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Newline-separated matching words\"},\"400\":{\"description\":\"Invalid search parameters\"}}}")},
 		},
 	},
 	{
 		Path: "/words",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"List words with pagination\",\"operationId\":\"getWords\",\"parameters\":[{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"per_page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1000,\"default\":100}}],\"responses\":{\"200\":{\"description\":\"Paginated word list and page metadata\"},\"400\":{\"description\":\"Invalid pagination parameters\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"List words with pagination\",\"operationId\":\"getWords\",\"parameters\":[{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Paginated word list and page metadata\"},\"400\":{\"description\":\"Invalid pagination parameters\"}}}")},
 		},
 	},
 	{
 		Path: "/words.txt",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Return the complete word list as plain text\",\"operationId\":\"getWordsTxt\",\"responses\":{\"200\":{\"description\":\"Newline-separated complete word list\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Return a page of words as plain text\",\"operationId\":\"getWordsTxt\",\"parameters\":[{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Newline-separated word page\"},\"400\":{\"description\":\"Invalid pagination parameters\"}}}")},
 		},
 	},
 	{
@@ -193,25 +193,25 @@ var openAPIAnnotations = []openAPIPathAnnotation{
 	{
 		Path: "/letters/{letter}",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"List words beginning with a letter\",\"operationId\":\"getLettersByLetter\",\"parameters\":[{\"name\":\"letter\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[A-Za-z]$\"}}],\"responses\":{\"200\":{\"description\":\"Matching words\"},\"400\":{\"description\":\"Invalid letter\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"List words beginning with a letter\",\"operationId\":\"getLettersByLetter\",\"parameters\":[{\"name\":\"letter\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[A-Za-z]$\"}},{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Matching words and pagination metadata\"},\"400\":{\"description\":\"Invalid letter or pagination parameters\"}}}")},
 		},
 	},
 	{
 		Path: "/letters/{letter}.txt",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Return words beginning with a letter as plain text\",\"operationId\":\"getLettersByLetterTxt\",\"parameters\":[{\"name\":\"letter\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[A-Za-z]$\"}}],\"responses\":{\"200\":{\"description\":\"Newline-separated matching words\"},\"400\":{\"description\":\"Invalid letter\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Return words beginning with a letter as plain text\",\"operationId\":\"getLettersByLetterTxt\",\"parameters\":[{\"name\":\"letter\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[A-Za-z]$\"}},{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Newline-separated matching words\"},\"400\":{\"description\":\"Invalid letter or pagination parameters\"}}}")},
 		},
 	},
 	{
 		Path: "/lengths/{length}",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"List words with a specified length\",\"operationId\":\"getLengthsByLength\",\"parameters\":[{\"name\":\"length\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":100}}],\"responses\":{\"200\":{\"description\":\"Matching words\"},\"400\":{\"description\":\"Invalid length\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"List words with a specified length\",\"operationId\":\"getLengthsByLength\",\"parameters\":[{\"name\":\"length\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":100}},{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Matching words and pagination metadata\"},\"400\":{\"description\":\"Invalid length or pagination parameters\"}}}")},
 		},
 	},
 	{
 		Path: "/lengths/{length}.txt",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Return words with a specified length as plain text\",\"operationId\":\"getLengthsByLengthTxt\",\"parameters\":[{\"name\":\"length\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":100}}],\"responses\":{\"200\":{\"description\":\"Newline-separated matching words\"},\"400\":{\"description\":\"Invalid length\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"Return words with a specified length as plain text\",\"operationId\":\"getLengthsByLengthTxt\",\"parameters\":[{\"name\":\"length\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":100}},{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Newline-separated matching words\"},\"400\":{\"description\":\"Invalid length or pagination parameters\"}}}")},
 		},
 	},
 	{
@@ -223,7 +223,7 @@ var openAPIAnnotations = []openAPIPathAnnotation{
 	{
 		Path: "/letters",
 		Operations: []openAPIOperationAnnotation{
-			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"List available starting letters\",\"operationId\":\"getLetters\",\"responses\":{\"200\":{\"description\":\"Available letters\"}}}")},
+			{Method: "get", MCPEligible: true, Definition: json.RawMessage("{\"summary\":\"List available starting letters\",\"operationId\":\"getLetters\",\"parameters\":[{\"name\":\"page\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"default\":1}},{\"name\":\"limit\",\"in\":\"query\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":250,\"default\":250}}],\"responses\":{\"200\":{\"description\":\"Available letters and pagination metadata\"},\"400\":{\"description\":\"Invalid pagination parameters\"}}}")},
 		},
 	},
 	{
@@ -476,6 +476,9 @@ func addAnnotatedResponseSchema(definition json.RawMessage) (json.RawMessage, er
 		return definition, nil
 	}
 	if schema, ok := openAPIDataSchemas[operationID]; ok {
+		if _, paginated := openAPIPaginatedOperations[operationID]; paginated {
+			return withPaginatedJSONResponseSchema(definition, schema)
+		}
 		return withJSONResponseSchema(definition, schema, false)
 	}
 	if _, ok := openAPITextResponses[operationID]; ok {
@@ -494,13 +497,13 @@ var openAPIDataSchemas = map[string]json.RawMessage{
 	"getRandomByCount":               json.RawMessage(`{"type":"object","required":["count","words"],"properties":{"count":{"type":"integer"},"words":{"type":"array","items":{"type":"string"}}}}`),
 	"getPassphrase":                  json.RawMessage(`{"type":"object","required":["passphrase","entropy_bits","words","word_count","separator","capitalized"],"properties":{"passphrase":{"type":"string"},"entropy_bits":{"type":"number"},"words":{"type":"array","items":{"type":"string"}},"word_count":{"type":"integer"},"separator":{"type":"string"},"capitalized":{"type":"boolean"}}}`),
 	"getPassphraseByCount":           json.RawMessage(`{"type":"object","required":["passphrase","entropy_bits","words","word_count","separator","capitalized"],"properties":{"passphrase":{"type":"string"},"entropy_bits":{"type":"number"},"words":{"type":"array","items":{"type":"string"}},"word_count":{"type":"integer"},"separator":{"type":"string"},"capitalized":{"type":"boolean"}}}`),
-	"getSearchByQuery":               json.RawMessage(`{"type":"object","required":["query","mode","count","words","limited"],"properties":{"query":{"type":"string"},"mode":{"type":"string"},"count":{"type":"integer"},"words":{"type":"array","items":{"type":"string"}},"limited":{"type":"boolean"}}}`),
-	"getWords":                       json.RawMessage(`{"type":"object","required":["words","count","total","page","per_page","total_pages","has_next","has_prev"],"properties":{"words":{"type":"array","items":{"type":"string"}},"count":{"type":"integer"},"total":{"type":"integer"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total_pages":{"type":"integer"},"has_next":{"type":"boolean"},"has_prev":{"type":"boolean"}}}`),
+	"getSearchByQuery":               json.RawMessage(`{"type":"object","required":["query","mode","count","total","words","limited"],"properties":{"query":{"type":"string"},"mode":{"type":"string"},"count":{"type":"integer"},"total":{"type":"integer"},"words":{"type":"array","items":{"type":"string"}},"limited":{"type":"boolean"}}}`),
+	"getWords":                       json.RawMessage(`{"type":"object","required":["words","count","total"],"properties":{"words":{"type":"array","items":{"type":"string"}},"count":{"type":"integer"},"total":{"type":"integer"}}}`),
 	"getDiceByCode":                  json.RawMessage(`{"type":"object","required":["dice","word"],"properties":{"dice":{"type":"string"},"word":{"type":"string"}}}`),
-	"getLettersByLetter":             json.RawMessage(`{"type":"object","required":["letter","count","words"],"properties":{"letter":{"type":"string"},"count":{"type":"integer"},"words":{"type":"array","items":{"type":"string"}}}}`),
-	"getLengthsByLength":             json.RawMessage(`{"type":"object","required":["length","count","words"],"properties":{"length":{"type":"integer"},"count":{"type":"integer"},"words":{"type":"array","items":{"type":"string"}}}}`),
+	"getLettersByLetter":             json.RawMessage(`{"type":"object","required":["letter","count","total","words"],"properties":{"letter":{"type":"string"},"count":{"type":"integer"},"total":{"type":"integer"},"words":{"type":"array","items":{"type":"string"}}}}`),
+	"getLengthsByLength":             json.RawMessage(`{"type":"object","required":["length","count","total","words"],"properties":{"length":{"type":"integer"},"count":{"type":"integer"},"total":{"type":"integer"},"words":{"type":"array","items":{"type":"string"}}}}`),
 	"getStats":                       json.RawMessage(`{"type":"object","required":["total_words","min_length","max_length","average_length","most_common_letter","most_common_length","letters_count","lengths_count"],"properties":{"total_words":{"type":"integer"},"min_length":{"type":"integer"},"max_length":{"type":"integer"},"average_length":{"type":"number"},"most_common_letter":{"type":"string"},"most_common_length":{"type":"integer"},"letters_count":{"type":"object","additionalProperties":{"type":"integer"}},"lengths_count":{"type":"object","additionalProperties":{"type":"integer"}}}}`),
-	"getLetters":                     json.RawMessage(`{"type":"object","required":["letters","count"],"properties":{"letters":{"type":"array","items":{"type":"string"}},"count":{"type":"integer"}}}`),
+	"getLetters":                     json.RawMessage(`{"type":"object","required":["letters","count","total"],"properties":{"letters":{"type":"array","items":{"type":"string"}},"count":{"type":"integer"},"total":{"type":"integer"}}}`),
 	"getCount":                       json.RawMessage(`{"type":"object","required":["count"],"properties":{"count":{"type":"integer"}}}`),
 	"getServerHealthz":               json.RawMessage(`{"type":"object","required":["project","status","version","go_version","build","uptime","mode","timestamp","features","checks","stats"],"properties":{"project":{"type":"object","required":["name","tagline","description"],"properties":{"name":{"type":"string"},"tagline":{"type":"string"},"description":{"type":"string"}}},"status":{"type":"string"},"pending_restart":{"type":"boolean"},"restart_reason":{"type":"array","items":{"type":"string"}},"maintenance":{"type":"object","required":["reason","message","guidance","since","self_healing"],"properties":{"reason":{"type":"string"},"message":{"type":"string"},"guidance":{"type":"array","items":{"type":"string"}},"since":{"type":"string"},"self_healing":{"type":"object","required":["enabled","exhausted","attempts","last_attempt","next_attempt"],"properties":{"enabled":{"type":"boolean"},"exhausted":{"type":"boolean"},"attempts":{"type":"integer"},"last_attempt":{"type":"string","nullable":true},"next_attempt":{"type":"string","nullable":true}}}},"nullable":true},"version":{"type":"string"},"go_version":{"type":"string"},"build":{"type":"object","required":["commit","date"],"properties":{"commit":{"type":"string"},"date":{"type":"string"}}},"uptime":{"type":"string"},"mode":{"type":"string"},"timestamp":{"type":"string","format":"date-time"},"features":{"type":"object","required":["tor","i2p","cache","geoip","passphrase_generation","word_list"],"properties":{"tor":{"type":"object"},"i2p":{"type":"object"},"cache":{"type":"object","properties":{"fallback":{"type":"boolean"}}},"geoip":{"type":"string"},"passphrase_generation":{"type":"boolean"},"word_list":{"type":"boolean"}}},"checks":{"type":"object","additionalProperties":{"type":"string"}},"stats":{"type":"object","required":["requests_total","requests_24h","active_connections"],"properties":{"requests_total":{"type":"integer"},"requests_24h":{"type":"integer"},"active_connections":{"type":"integer"}},"additionalProperties":{"type":"integer"}}}}`),
 	"checkServerAuth":                json.RawMessage(`{"type":"object","required":["kind"],"properties":{"kind":{"type":"string","enum":["operator","owner"]}}}`),
@@ -511,6 +514,11 @@ var openAPIDataSchemas = map[string]json.RawMessage{
 	"getServerPreferences":           json.RawMessage(`{"type":"object","required":["theme","lang","prefs"],"properties":{"theme":{"type":"string"},"lang":{"type":"string"},"prefs":{"type":"object","additionalProperties":{"type":"string"}}}}`),
 	"getServerPreferencesSync":       json.RawMessage(`{"type":"object","required":["theme","lang","prefs","url","code"],"properties":{"theme":{"type":"string"},"lang":{"type":"string"},"prefs":{"type":"object","additionalProperties":{"type":"string"}},"url":{"type":"string","format":"uri"},"code":{"type":"string"}}}`),
 	"getServerPreferencesSyncImport": json.RawMessage(`{"type":"object","required":["theme","lang","prefs","applied","ignored"],"properties":{"theme":{"type":"string"},"lang":{"type":"string"},"prefs":{"type":"object","additionalProperties":{"type":"string"}},"applied":{"type":"array","items":{"type":"string"}},"ignored":{"type":"array","items":{"type":"string"}},"consent_required":{"type":"boolean"}}}`),
+}
+
+var openAPIPaginatedOperations = map[string]struct{}{
+	"getSearchByQuery": {}, "getWords": {}, "getLettersByLetter": {},
+	"getLengthsByLength": {}, "getLetters": {},
 }
 
 var openAPITextResponses = map[string]struct{}{
@@ -535,6 +543,21 @@ func withJSONResponseSchema(definition, dataSchema json.RawMessage, raw bool) (j
 		return nil, err
 	}
 	return withRawJSONResponseSchema(definition, envelope)
+}
+
+func withPaginatedJSONResponseSchema(definition, dataSchema json.RawMessage) (json.RawMessage, error) {
+	var data any
+	if err := json.Unmarshal(dataSchema, &data); err != nil {
+		return nil, err
+	}
+	envelope := json.RawMessage(`{"type":"object","required":["ok","data","pagination"],"properties":{"ok":{"type":"boolean","enum":[true]},"data":`)
+	encodedData, err := json.Marshal(data)
+	if err != nil {
+		return nil, err
+	}
+	encoded := append(append([]byte(nil), envelope...), encodedData...)
+	encoded = append(encoded, []byte(`,"pagination":{"type":"object","required":["page","limit","total","pages"],"properties":{"page":{"type":"integer"},"limit":{"type":"integer"},"total":{"type":"integer"},"pages":{"type":"integer"}}}}}`)...)
+	return withRawJSONResponseSchema(definition, encoded)
 }
 
 func withTextResponseSchema(definition json.RawMessage) (json.RawMessage, error) {

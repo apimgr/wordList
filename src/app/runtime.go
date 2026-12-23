@@ -1282,7 +1282,7 @@ func runLegacy(ctx context.Context, commandConfig *config.ServerConfig) error {
 	var databaseCache *database.SQLiteCache
 	var startupDegradedError error
 	var startupDegradedAt time.Time
-	if cfg.Server.Database.EffectiveDriver() == "libsql" {
+	if usesRemoteDatabaseMirror(cfg.Server.Database) {
 		cachePath := cfg.Server.Database.Cache.Path
 		if strings.TrimSpace(cachePath) == "" {
 			cachePath = filepath.Join(paths.DatabaseDir(), "cache.db")
@@ -2649,7 +2649,7 @@ func startupOverlayURLs(torManager *torservice.Manager, i2pManager *i2pservice.M
 
 func serveDatabaseStartupMaintenance(cfg *config.ServerConfig, listeners []net.Listener, databasePath, pidPath, backupDirectory string, remoteLogs *remotelog.Manager, initialErr error) {
 	var offlineCacheStore *database.Store
-	if cfg != nil && cfg.Server.Database.EffectiveDriver() == "libsql" {
+	if cfg != nil && usesRemoteDatabaseMirror(cfg.Server.Database) {
 		cachePath := cfg.Server.Database.Cache.Path
 		if strings.TrimSpace(cachePath) == "" {
 			cachePath = filepath.Join(paths.DatabaseDir(), "cache.db")
@@ -2962,8 +2962,22 @@ func openConfiguredDatabase(cfg *config.ServerConfig, defaultPath string, reader
 			return nil, err
 		}
 		return database.OpenSQLite(path, readers)
+	case "pgx", "mysql", "sqlserver":
+		if strings.TrimSpace(settings.URL) == "" {
+			return nil, fmt.Errorf("server.database.url is required for the %s driver", driver)
+		}
+		return database.OpenRemoteDeferred(driver, settings.URL, readers)
 	default:
 		return nil, fmt.Errorf("unsupported server.database.driver %q", driver)
+	}
+}
+
+func usesRemoteDatabaseMirror(settings config.DatabaseConfig) bool {
+	switch settings.EffectiveDriver() {
+	case "libsql", "pgx", "mysql", "sqlserver":
+		return true
+	default:
+		return false
 	}
 }
 

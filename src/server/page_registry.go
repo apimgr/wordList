@@ -56,6 +56,7 @@ var pageRouteRegistry = []registeredPageRoute{
 	{method: "GET", path: "/locales/{lang}.json"},
 	{method: "GET", path: "/robots.txt"},
 	{method: "GET", path: "/sitemap.xml"},
+	{method: "GET", path: "/sitemap-{n}.xml"},
 	{method: "GET", path: "/feed.xml"},
 	{method: "GET", path: "/rss.xml"},
 	{method: "GET", path: "/.well-known/llms.txt"},

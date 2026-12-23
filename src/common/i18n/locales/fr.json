@@ -335,7 +335,7 @@
     "mcp_limits": "Fonctionnement et limites",
     "mcp_behavior": "POST uniquement ; sans état ni négociation initialize. Les requêtes utilisent le limiteur de l’API. Le point de terminaison accepte la version 2026-07-28 et valide les en-têtes Origin du navigateur.",
     "mcp_troubleshooting": "Dépannage",
-    "mcp_project": "WordList fournit des outils en lecture seule pour la liste EFF intégrée. `getDiceByCode` exige exactement cinq chiffres de 1 à 6 ; `getSearchByQuery` permet une recherche par préfixe ou sous-chaîne et limite les résultats à 1 000 ; `getWords` parcourt la liste par pages de 1 000 mots maximum ; `getStats` renvoie les statistiques du jeu de données. Exemples : « Trouve le mot du code 24146. » « Cherche les mots contenant `mot` et renvoie-en au plus 20. » « Affiche les 50 premiers mots. »",
+    "mcp_project": "WordList fournit des outils en lecture seule pour la liste EFF intégrée. `getDiceByCode` exige exactement cinq chiffres de 1 à 6 ; `getSearchByQuery` permet une recherche par préfixe ou sous-chaîne et limite les résultats à 250 ; `getWords` parcourt la liste par pages de 250 mots maximum ; `getStats` renvoie les statistiques du jeu de données. Exemples : « Trouve le mot du code 24146. » « Cherche les mots contenant `mot` et renvoie-en au plus 20. » « Affiche les 50 premiers mots. »",
     "mcp_claude_code": "Claude Code",
     "mcp_generic_client": "Client générique",
     "mcp_verify_connection": "Vérifier la connexion",
@@ -579,9 +579,8 @@
     "capitalize_invalid": "Capitalize doit être une valeur booléenne valide.",
     "search_query_length": "La requête doit contenir entre 1 et 100 caractères.",
     "search_mode_invalid": "Le mode doit être prefix ou contains.",
-    "search_limit_range": "La limite doit être comprise entre 1 et 1 000.",
     "page_positive": "La page doit être un entier positif.",
-    "per_page_range": "Le nombre par page doit être compris entre 1 et 1 000.",
+    "limit_range": "Le nombre par page doit être compris entre 1 et 250.",
     "dice_code_not_found": "Aucun mot ne correspond à ce code de dés.",
     "letter_ascii": "La lettre doit être une seule lettre ASCII.",
     "request_capacity_unavailable": "La capacité de traitement des requêtes est temporairement indisponible.",
@@ -634,9 +633,9 @@
       "word_page": {
         "items": "Mots de cette page.",
         "page": "Numéro de la page actuelle.",
-        "per_page": "Nombre maximal de mots par page.",
+        "limit": "Nombre maximal de mots par page.",
         "total": "Nombre total de mots correspondants.",
-        "total_pages": "Nombre total de pages."
+        "pages": "Nombre total de pages."
       },
       "stats": {
         "total": "Nombre total de mots.",
@@ -1047,7 +1046,7 @@
     "err_output_color": "La couleur doit être auto, on ou off, ou une autre valeur booléenne.",
     "err_output_pager": "Le pager doit être auto, always ou never.",
     "err_search_required": "Saisissez une requête de recherche.",
-    "err_search_limit": "La limite de recherche doit être comprise entre 1 et 1000.",
+    "err_search_limit": "La limite de recherche doit être comprise entre 1 et 250.",
     "err_search_mode": "Le mode de recherche doit être prefix ou contains.",
     "err_search_option_value": "Une option de recherche nécessite une valeur.",
     "err_passphrase_range": "Le nombre de mots doit être compris entre 1 et 20 et le séparateur ne peut dépasser 8 caractères.",

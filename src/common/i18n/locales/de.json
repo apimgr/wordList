@@ -335,7 +335,7 @@
     "mcp_limits": "Verhalten und Grenzen",
     "mcp_behavior": "Nur POST; zustandslos und ohne initialize-Aushandlung. Anfragen verwenden den API-Ratenbegrenzer. Der Endpunkt akzeptiert Version 2026-07-28 und prüft Browser-Origin-Header.",
     "mcp_troubleshooting": "Fehlerbehebung",
-    "mcp_project": "WordList stellt schreibgeschützte Werkzeuge für die eingebettete EFF-Wortliste bereit. `getDiceByCode` erwartet genau fünf Ziffern von 1 bis 6; `getSearchByQuery` unterstützt Präfix- oder Teilstringsuche und höchstens 1.000 Treffer; `getWords` teilt die Liste in Seiten mit bis zu 1.000 Wörtern; `getStats` liefert Datensatzstatistiken. Beispielanfragen: „Löse den Würfelcode 24146 auf.“ „Finde Wörter mit `wort` und gib höchstens 20 zurück.“ „Zeige die ersten 50 Wörter.“",
+    "mcp_project": "WordList stellt schreibgeschützte Werkzeuge für die eingebettete EFF-Wortliste bereit. `getDiceByCode` erwartet genau fünf Ziffern von 1 bis 6; `getSearchByQuery` unterstützt Präfix- oder Teilstringsuche und höchstens 250 Treffer; `getWords` teilt die Liste in Seiten mit bis zu 250 Wörtern; `getStats` liefert Datensatzstatistiken. Beispielanfragen: „Löse den Würfelcode 24146 auf.“ „Finde Wörter mit `wort` und gib höchstens 20 zurück.“ „Zeige die ersten 50 Wörter.“",
     "mcp_claude_code": "Claude Code",
     "mcp_generic_client": "Allgemeiner Client",
     "mcp_verify_connection": "Verbindung prüfen",
@@ -579,9 +579,8 @@
     "capitalize_invalid": "Capitalize muss ein gültiger boolescher Wert sein.",
     "search_query_length": "Die Suchanfrage muss 1 bis 100 Zeichen enthalten.",
     "search_mode_invalid": "Der Modus muss prefix oder contains sein.",
-    "search_limit_range": "Das Limit muss zwischen 1 und 1000 liegen.",
     "page_positive": "Die Seite muss eine positive Ganzzahl sein.",
-    "per_page_range": "Die Anzahl pro Seite muss zwischen 1 und 1000 liegen.",
+    "limit_range": "Die Anzahl pro Seite muss zwischen 1 und 250 liegen.",
     "dice_code_not_found": "Diesem Würfelcode ist kein Wort zugeordnet.",
     "letter_ascii": "Der Buchstabe muss genau ein ASCII-Zeichen sein.",
     "request_capacity_unavailable": "Die Verarbeitungskapazität ist vorübergehend nicht verfügbar.",
@@ -634,9 +633,9 @@
       "word_page": {
         "items": "Wörter auf dieser Seite.",
         "page": "Aktuelle Seitennummer.",
-        "per_page": "Maximale Wörteranzahl pro Seite.",
+        "limit": "Maximale Wörteranzahl pro Seite.",
         "total": "Gesamtzahl der passenden Wörter.",
-        "total_pages": "Gesamtzahl der Seiten."
+        "pages": "Gesamtzahl der Seiten."
       },
       "stats": {
         "total": "Gesamtzahl der Wörter.",
@@ -1047,7 +1046,7 @@
     "err_output_color": "Die Farbe muss auto, on oder off oder ein anderer boolescher Wert sein.",
     "err_output_pager": "Der Pager muss auto, always oder never sein.",
     "err_search_required": "Geben Sie eine Suchanfrage ein.",
-    "err_search_limit": "Das Suchlimit muss zwischen 1 und 1000 liegen.",
+    "err_search_limit": "Das Suchlimit muss zwischen 1 und 250 liegen.",
     "err_search_mode": "Der Suchmodus muss prefix oder contains sein.",
     "err_search_option_value": "Eine Suchoption benötigt einen Wert.",
     "err_passphrase_range": "Die Wortanzahl muss zwischen 1 und 20 liegen; das Trennzeichen darf höchstens 8 Zeichen enthalten.",

@@ -335,7 +335,7 @@
     "mcp_limits": "Comportamento e limiti",
     "mcp_behavior": "Solo POST; senza stato e senza negoziazione initialize. Le richieste usano il limitatore dell’API. L’endpoint accetta la versione 2026-07-28 e verifica gli header Origin del browser.",
     "mcp_troubleshooting": "Risoluzione dei problemi",
-    "mcp_project": "WordList offre strumenti di sola lettura per l’elenco EFF incorporato. `getDiceByCode` richiede esattamente cinque cifre da 1 a 6; `getSearchByQuery` supporta la ricerca per prefisso o sottostringa e limita i risultati a 1.000; `getWords` divide l’elenco in pagine di massimo 1.000 parole; `getStats` restituisce le statistiche del dataset. Esempi: «Cerca la parola del codice 24146». «Trova parole che contengono `parola` e restituiscine al massimo 20». «Mostra le prime 50 parole».",
+    "mcp_project": "WordList offre strumenti di sola lettura per l’elenco EFF incorporato. `getDiceByCode` richiede esattamente cinque cifre da 1 a 6; `getSearchByQuery` supporta la ricerca per prefisso o sottostringa e limita i risultati a 250; `getWords` divide l’elenco in pagine di massimo 250 parole; `getStats` restituisce le statistiche del dataset. Esempi: «Cerca la parola del codice 24146». «Trova parole che contengono `parola` e restituiscine al massimo 20». «Mostra le prime 50 parole».",
     "mcp_claude_code": "Claude Code",
     "mcp_generic_client": "Client generico",
     "mcp_verify_connection": "Verifica la connessione",
@@ -579,9 +579,8 @@
     "capitalize_invalid": "Capitalize deve essere un valore booleano valido.",
     "search_query_length": "La query deve contenere da 1 a 100 caratteri.",
     "search_mode_invalid": "La modalità deve essere prefix o contains.",
-    "search_limit_range": "Il limite deve essere compreso tra 1 e 1000.",
     "page_positive": "La pagina deve essere un numero intero positivo.",
-    "per_page_range": "Il numero per pagina deve essere compreso tra 1 e 1000.",
+    "limit_range": "Il numero per pagina deve essere compreso tra 1 e 250.",
     "dice_code_not_found": "Nessuna parola è associata a questo codice di dadi.",
     "letter_ascii": "La lettera deve essere una sola lettera ASCII.",
     "request_capacity_unavailable": "La capacità di elaborazione delle richieste non è temporaneamente disponibile.",
@@ -634,9 +633,9 @@
       "word_page": {
         "items": "Parole in questa pagina.",
         "page": "Numero della pagina corrente.",
-        "per_page": "Numero massimo di parole per pagina.",
+        "limit": "Numero massimo di parole per pagina.",
         "total": "Numero totale di parole corrispondenti.",
-        "total_pages": "Numero totale di pagine."
+        "pages": "Numero totale di pagine."
       },
       "stats": {
         "total": "Numero totale di parole.",
@@ -1047,7 +1046,7 @@
     "err_output_color": "Il colore deve essere auto, on o off o un altro valore booleano.",
     "err_output_pager": "Il pager deve essere auto, always o never.",
     "err_search_required": "Inserisci una query di ricerca.",
-    "err_search_limit": "Il limite di ricerca deve essere compreso tra 1 e 1000.",
+    "err_search_limit": "Il limite di ricerca deve essere compreso tra 1 e 250.",
     "err_search_mode": "La modalità di ricerca deve essere prefix o contains.",
     "err_search_option_value": "Un’opzione di ricerca richiede un valore.",
     "err_passphrase_range": "Il numero di parole deve essere compreso tra 1 e 20 e il separatore può contenere al massimo 8 caratteri.",

@@ -87,7 +87,17 @@ func routePathMatches(pattern, path string) bool {
 		return false
 	}
 	for index, part := range patternParts {
-		if strings.HasPrefix(part, "{") && strings.HasSuffix(part, "}") {
+		placeholderStart := strings.Index(part, "{")
+		placeholderEnd := strings.Index(part, "}")
+		if placeholderStart >= 0 && placeholderEnd > placeholderStart {
+			prefix := part[:placeholderStart]
+			suffix := part[placeholderEnd+1:]
+			if !strings.HasPrefix(pathParts[index], prefix) || !strings.HasSuffix(pathParts[index], suffix) {
+				return false
+			}
+			if len(pathParts[index]) <= len(prefix)+len(suffix) {
+				return false
+			}
 			continue
 		}
 		if part != pathParts[index] {

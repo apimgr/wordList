@@ -22,6 +22,7 @@ import (
 
 var cacheTables = []struct{ name, key string }{
 	{"app_secrets", "name"}, {"health_request_stats", "name"}, {"health_request_buckets", "hour"}, {"audit_log", "id"},
+	{"rate_limits", "key"},
 	{"ip_blocks", "ip"}, {"owners", "id"}, {"api_tokens", "id"}, {"scheduler_tasks", "id"},
 	{"scheduler_history", "id"}, {"backups", "id"}, {"security_reports", "tracking_id"},
 	{"security_thanks", "tracking_id"}, {"webhook_deliveries", "id"},
@@ -1471,6 +1472,9 @@ func cachedTableForQuery(query string) string {
 		return ""
 	}
 	table := strings.ToLower(labels[1])
+	if table == "rate_limits" {
+		return ""
+	}
 	for _, candidate := range cacheTables {
 		if table == candidate.name {
 			return table

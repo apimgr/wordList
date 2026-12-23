@@ -13,6 +13,9 @@ import (
 	"time"
 
 	"github.com/apimgr/wordList/src/mode"
+	"github.com/go-sql-driver/mysql"
+	"github.com/jackc/pgx/v5/stdlib"
+	mssql "github.com/microsoft/go-mssqldb"
 	"github.com/tursodatabase/libsql-client-go/libsql"
 	"modernc.org/sqlite"
 )
@@ -35,6 +38,41 @@ func openObservedSQLite(dsn string, observer func(string, string, time.Duration,
 		capture = captures[0]
 	}
 	return sql.OpenDB(observedSQLiteConnector{base: &sqlite.Driver{}, dsn: dsn, observer: observer, capture: capture}), nil
+}
+
+func openObservedRemote(driverName, dsn string, readers int, observer func(string, string, time.Duration, error), captures ...mutationCapture) (*sql.DB, *sql.DB, error) {
+	var base driver.Driver
+	switch driverName {
+	case "pgx":
+		base = stdlib.GetDefaultDriver()
+	case "mysql":
+		base = &mysql.MySQLDriver{}
+	case "sqlserver":
+		base = &mssql.Driver{}
+	default:
+		return nil, nil, fmt.Errorf("unsupported remote database driver %q", driverName)
+	}
+	if base == nil {
+		return nil, nil, fmt.Errorf("database driver %q is unavailable", driverName)
+	}
+	var capture mutationCapture
+	if len(captures) > 0 {
+		capture = captures[0]
+	}
+	rewrite := func(query string) string {
+		return rewriteRemoteQuery(query, driverName)
+	}
+	writeDB := sql.OpenDB(observedSQLiteConnector{base: base, dsn: dsn, observer: observer, rewrite: rewrite, capture: capture})
+	writeDB.SetMaxOpenConns(1)
+	writeDB.SetMaxIdleConns(1)
+	readDB := sql.OpenDB(observedSQLiteConnector{base: base, dsn: dsn, observer: observer, rewrite: rewrite})
+	if readers < 1 {
+		readers = 25
+	}
+	readDB.SetMaxOpenConns(readers)
+	readDB.SetMaxIdleConns(min(readers, 5))
+	readDB.SetConnMaxIdleTime(time.Minute)
+	return writeDB, readDB, nil
 }
 
 func openObservedLibSQL(endpoint, token string, readers int, observer func(string, string, time.Duration, error), captures ...mutationCapture) (*sql.DB, *sql.DB, error) {

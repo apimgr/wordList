@@ -334,7 +334,7 @@ func buildGUICommand(application *app.App, m3 *material3.Theme, serverURL, token
 					parameters := url.Values{}
 					if searchLimit != "" {
 						limit, parseErr := strconv.Atoi(searchLimit)
-						if parseErr != nil || limit < 1 || limit > 1000 {
+						if parseErr != nil || limit < 1 || limit > 250 {
 							showGUIError(application, language, i18n.Translate(language, "error.validation"))
 							return
 						}

@@ -66,7 +66,7 @@ func localizeClientError(language string, err error) string {
 		args["command"] = quotedErrorArgument(original)
 	case strings.Contains(message, "--update requires check or yes"):
 		key = "cli.err_update_mode"
-	case strings.Contains(message, "limit must be between 1 and 1000"):
+	case strings.Contains(message, "limit must be between 1 and 250"):
 		key = "cli.err_search_limit"
 	case strings.Contains(message, "mode must be prefix or contains"):
 		key = "cli.err_search_mode"

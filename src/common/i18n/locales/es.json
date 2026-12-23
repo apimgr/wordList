@@ -335,7 +335,7 @@
     "mcp_limits": "Comportamiento y límites",
     "mcp_behavior": "Solo POST; sin estado y sin negociación initialize. Las solicitudes usan el limitador de la API. El endpoint acepta la versión 2026-07-28 y valida los encabezados Origin del navegador.",
     "mcp_troubleshooting": "Solución de problemas",
-    "mcp_project": "WordList ofrece herramientas de solo lectura para la lista EFF integrada. `getDiceByCode` requiere exactamente cinco dígitos del 1 al 6; `getSearchByQuery` permite buscar por prefijo o subcadena y limita los resultados a 1.000; `getWords` pagina la lista con hasta 1.000 palabras por página; `getStats` devuelve estadísticas del conjunto de datos. Ejemplos: «Busca la palabra del código 24146». «Encuentra palabras que contengan `palabra` y devuelve como máximo 20». «Muestra las primeras 50 palabras».",
+    "mcp_project": "WordList ofrece herramientas de solo lectura para la lista EFF integrada. `getDiceByCode` requiere exactamente cinco dígitos del 1 al 6; `getSearchByQuery` permite buscar por prefijo o subcadena y limita los resultados a 250; `getWords` pagina la lista con hasta 250 palabras por página; `getStats` devuelve estadísticas del conjunto de datos. Ejemplos: «Busca la palabra del código 24146». «Encuentra palabras que contengan `palabra` y devuelve como máximo 20». «Muestra las primeras 50 palabras».",
     "mcp_claude_code": "Claude Code",
     "mcp_generic_client": "Cliente genérico",
     "mcp_verify_connection": "Verificar conexión",
@@ -579,9 +579,8 @@
     "capitalize_invalid": "Capitalize debe ser un valor booleano válido.",
     "search_query_length": "La consulta debe contener entre 1 y 100 caracteres.",
     "search_mode_invalid": "El modo debe ser prefix o contains.",
-    "search_limit_range": "El límite debe estar entre 1 y 1000.",
     "page_positive": "La página debe ser un entero positivo.",
-    "per_page_range": "La cantidad por página debe estar entre 1 y 1000.",
+    "limit_range": "La cantidad por página debe estar entre 1 y 250.",
     "dice_code_not_found": "No hay ninguna palabra asignada a ese código de dados.",
     "letter_ascii": "La letra debe ser una sola letra ASCII.",
     "request_capacity_unavailable": "La capacidad de solicitudes no está disponible temporalmente.",
@@ -634,9 +633,9 @@
       "word_page": {
         "items": "Palabras de esta página.",
         "page": "Número de página actual.",
-        "per_page": "Cantidad máxima de palabras por página.",
+        "limit": "Cantidad máxima de palabras por página.",
         "total": "Cantidad total de palabras coincidentes.",
-        "total_pages": "Cantidad total de páginas."
+        "pages": "Cantidad total de páginas."
       },
       "stats": {
         "total": "Cantidad total de palabras.",
@@ -1047,7 +1046,7 @@
     "err_output_color": "El color debe ser auto, on u off, o un valor booleano.",
     "err_output_pager": "El paginador debe ser auto, always o never.",
     "err_search_required": "Introduce una consulta de búsqueda.",
-    "err_search_limit": "El límite de búsqueda debe estar entre 1 y 1000.",
+    "err_search_limit": "El límite de búsqueda debe estar entre 1 y 250.",
     "err_search_mode": "El modo de búsqueda debe ser prefix o contains.",
     "err_search_option_value": "Una opción de búsqueda requiere un valor.",
     "err_passphrase_range": "La cantidad de palabras debe ser de 1 a 20 y el separador puede tener como máximo 8 caracteres.",

@@ -508,7 +508,7 @@ func authorizeSecurityMaintenance(languages ...string) error {
 	return nil
 }
 
-func handleBackupCommand(args []string, languages ...string) error {
+func handleBackupCommand(args []string, languages ...string) (returnErr error) {
 	language := maintenanceLanguageCode(languages...)
 	if len(args) > 0 && args[0] == "test" {
 		return handleBackupTest(args[1:], language)
@@ -551,13 +551,43 @@ func handleBackupCommand(args []string, languages ...string) error {
 		_ = store.Close()
 		return fmt.Errorf("read application secrets for backup: %w", err)
 	}
+	if storeRemote(cfg) {
+		snapshotDir, snapshotErr := backup.NewProjectTempDir("backup-db-")
+		if snapshotErr != nil {
+			_ = store.Close()
+			return fmt.Errorf("create temporary remote database backup snapshot: %w", snapshotErr)
+		}
+		defer func() {
+			if cleanupErr := os.RemoveAll(snapshotDir); cleanupErr != nil {
+				returnErr = errors.Join(returnErr, fmt.Errorf("remove temporary remote database backup snapshot: %w", cleanupErr))
+			}
+		}()
+		snapshotCache, cacheErr := database.OpenSQLiteCache(filepath.Join(snapshotDir, "server.db"), 0, false)
+		if cacheErr != nil {
+			_ = store.Close()
+			return fmt.Errorf("open temporary remote database backup snapshot: %w", cacheErr)
+		}
+		if cacheErr = snapshotCache.SetEncryptionKey(cfg.Secrets.EncryptionKey); cacheErr == nil {
+			cacheErr = snapshotCache.SyncFull(context.Background(), store)
+		}
+		closeCacheErr := snapshotCache.Close()
+		if cacheErr != nil {
+			_ = store.Close()
+			return errors.Join(fmt.Errorf("snapshot remote database for backup: %w", cacheErr), closeCacheErr)
+		}
+		if closeCacheErr != nil {
+			_ = store.Close()
+			return fmt.Errorf("close temporary remote database backup snapshot: %w", closeCacheErr)
+		}
+		databasePath = filepath.Join(snapshotDir, "server.db")
+	}
 	if err := store.Close(); err != nil {
 		return fmt.Errorf("close backup database after reading application secrets: %w", err)
 	}
 	options := backupOptions(cfg, includeSSL, includeData, filename)
-	if cfg.Server.Database.EffectiveDriver() == "libsql" {
-		options.Database = ""
-		log.Printf("INFO: backup database driver=libsql; remote database contents are excluded")
+	if storeRemote(cfg) {
+		options.Database = databasePath
+		log.Printf("INFO: backup database driver=%s; remote contents were exported to the local backup snapshot", cfg.Server.Database.EffectiveDriver())
 	} else {
 		options.Database = databasePath
 	}
@@ -717,7 +747,7 @@ func handleRestoreCommand(path string, languages ...string) error {
 			return errors.New(i18n.Translate(language, "cli.server_operator_token_invalid"))
 		}
 	}
-	remote := cfg.Server.Database.EffectiveDriver() == "libsql"
+	remote := storeRemote(cfg)
 	archiveHasSQLite := false
 	keepLiveKeyMaterial := false
 	restoreDatabasePath := databasePath
@@ -894,7 +924,7 @@ func backupRestoredMessage(language, filename, timestamp string) string {
 }
 
 func storeRemote(cfg *config.ServerConfig) bool {
-	return cfg != nil && cfg.Server.Database.EffectiveDriver() == "libsql"
+	return cfg != nil && cfg.Server.Database.EffectiveDriver() != "sqlite"
 }
 
 func configuredStorePath(cfg *config.ServerConfig, defaultPath string) (string, error) {

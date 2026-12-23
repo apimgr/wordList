@@ -254,6 +254,10 @@ func NewWithEmailManager(cfg *config.ServerConfig, version string, store *databa
 		})
 	})
 	r.NotFound(func(w http.ResponseWriter, req *http.Request) {
+		if registeredSitemapChildRoute(cfg, req.Method, req.URL.Path) {
+			http.NotFound(w, req)
+			return
+		}
 		if strings.HasPrefix(req.URL.Path, "/api") || req.URL.Path == "/mcp" {
 			writeAPIErrorKey(w, req, http.StatusNotFound, "error.not_found", nil)
 			return
@@ -770,6 +774,21 @@ func sitemapHandler(cfg *config.ServerConfig) http.HandlerFunc {
 	}
 }
 
+func registeredSitemapChildRoute(cfg *config.ServerConfig, method, path string) bool {
+	if method != http.MethodGet && method != http.MethodHead {
+		return false
+	}
+	for _, route := range registeredPageRoutes(cfg) {
+		if route.path != "/sitemap-{n}.xml" || route.method != http.MethodGet || !routePathMatches(route.path, path) {
+			continue
+		}
+		number := strings.TrimSuffix(strings.TrimPrefix(path, "/sitemap-"), ".xml")
+		parsed, err := strconv.ParseUint(number, 10, 64)
+		return err == nil && parsed > 0
+	}
+	return false
+}
+
 func robotsAllows(cfg *config.ServerConfig, path string) bool {
 	allowed := len(cfg.WebRobots.Allow) == 0
 	for _, allowedPath := range cfg.WebRobots.Allow {
@@ -1148,6 +1167,26 @@ func jsonResponse(w http.ResponseWriter, data interface{}) {
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	writeJSON(w, map[string]interface{}{"ok": true, "data": data})
+}
+
+func jsonPaginatedResponse(w http.ResponseWriter, r *http.Request, data, pagination interface{}) {
+	if strings.HasPrefix(r.URL.Path, "/api") && prefersPlainText(r) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		if object, ok := data.(map[string]interface{}); ok {
+			list, ok := object["words"].([]string)
+			if !ok {
+				list, ok = object["letters"].([]string)
+			}
+			if ok {
+				_, _ = io.WriteString(w, strings.Join(list, "\n")+"\n")
+				return
+			}
+		}
+		_, _ = io.WriteString(w, apiText(data))
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	writeJSON(w, map[string]interface{}{"ok": true, "data": data, "pagination": pagination})
 }
 
 type requestAwareWriter struct {
@@ -1564,11 +1603,6 @@ func apiSearchHandler(w http.ResponseWriter, r *http.Request) {
 		writeAPIErrorKey(w, r, http.StatusBadRequest, "errors.search_mode_invalid", nil)
 		return
 	}
-	limit, err := searchLimit(r)
-	if err != nil {
-		writeAPIErrorKey(w, r, http.StatusBadRequest, "errors.search_limit_range", nil)
-		return
-	}
 	var results []string
 
 	if mode == "contains" {
@@ -1577,19 +1611,21 @@ func apiSearchHandler(w http.ResponseWriter, r *http.Request) {
 		results = words.Search(query)
 	}
 	results = filterRestrictedWords(r, results)
-
-	if len(results) > limit {
-		results = results[:limit]
+	total := len(results)
+	pageWords, pagination, ok := paginateList(w, r, results)
+	if !ok {
+		return
 	}
 	recordWordLookupMetric()
 
-	jsonResponse(w, map[string]interface{}{
+	jsonPaginatedResponse(w, r, map[string]interface{}{
 		"query":   query,
 		"mode":    mode,
-		"count":   len(results),
-		"words":   results,
-		"limited": len(results) == limit,
-	})
+		"count":   len(pageWords),
+		"total":   total,
+		"words":   pageWords,
+		"limited": total > pagination["limit"].(int),
+	}, pagination)
 }
 
 func apiSearchTextHandler(w http.ResponseWriter, r *http.Request) {
@@ -1607,11 +1643,6 @@ func apiSearchTextHandler(w http.ResponseWriter, r *http.Request) {
 		writeTextErrorKey(w, r, http.StatusBadRequest, "errors.search_mode_invalid")
 		return
 	}
-	limit, err := searchLimit(r)
-	if err != nil {
-		writeTextErrorKey(w, r, http.StatusBadRequest, "errors.search_limit_range")
-		return
-	}
 	var results []string
 
 	if mode == "contains" {
@@ -1620,69 +1651,73 @@ func apiSearchTextHandler(w http.ResponseWriter, r *http.Request) {
 		results = words.Search(query)
 	}
 	results = filterRestrictedWords(r, results)
-
-	if len(results) > limit {
-		results = results[:limit]
+	pageWords, _, ok := paginateList(w, r, results)
+	if !ok {
+		return
 	}
 
 	recordWordLookupMetric()
-	textResponse(w, strings.Join(results, "\n"))
+	textResponse(w, strings.Join(pageWords, "\n"))
 }
 
 func apiAllWordsHandler(w http.ResponseWriter, r *http.Request) {
 	allWords := requestWordPool(r)
 
-	// Pagination
-	page := 1
-	perPage := 100
-
-	if p := r.URL.Query().Get("page"); p != "" {
-		n, err := strconv.Atoi(p)
-		if err != nil || n < 1 {
-			writeAPIErrorKey(w, r, http.StatusBadRequest, "errors.page_positive", nil)
-			return
-		}
-		page = n
+	pageWords, pagination, ok := paginateList(w, r, allWords)
+	if !ok {
+		return
 	}
-	if pp := r.URL.Query().Get("per_page"); pp != "" {
-		n, err := strconv.Atoi(pp)
-		if err != nil || n < 1 || n > 1000 {
-			writeAPIErrorKey(w, r, http.StatusBadRequest, "errors.per_page_range", nil)
-			return
-		}
-		perPage = n
-	}
-
-	totalPages := (len(allWords) + perPage - 1) / perPage
-	if page > totalPages {
-		page = totalPages + 1
-	}
-	start := len(allWords)
-	end := len(allWords)
-	if page <= totalPages {
-		start = (page - 1) * perPage
-		end = min(start+perPage, len(allWords))
-	}
-
-	pageWords := allWords[start:end]
 	recordWordLookupMetric()
 
-	jsonResponse(w, map[string]interface{}{
-		"words":       pageWords,
-		"count":       len(pageWords),
-		"total":       len(allWords),
-		"page":        page,
-		"per_page":    perPage,
-		"total_pages": totalPages,
-		"has_next":    page < totalPages,
-		"has_prev":    page > 1,
-	})
+	jsonPaginatedResponse(w, r, map[string]interface{}{
+		"words": pageWords,
+		"count": len(pageWords),
+		"total": len(allWords),
+	}, pagination)
+}
+
+func paginateList(w http.ResponseWriter, r *http.Request, items []string) ([]string, map[string]interface{}, bool) {
+	page := 1
+	limit := 250
+	if value := r.URL.Query().Get("page"); value != "" {
+		parsed, err := strconv.Atoi(value)
+		if err != nil || parsed < 1 {
+			writeAPIErrorKey(w, r, http.StatusBadRequest, "errors.page_positive", nil)
+			return nil, nil, false
+		}
+		page = parsed
+	}
+	if value := r.URL.Query().Get("limit"); value != "" {
+		parsed, err := strconv.Atoi(value)
+		if err != nil || parsed < 1 || parsed > 250 {
+			writeAPIErrorKey(w, r, http.StatusBadRequest, "errors.limit_range", nil)
+			return nil, nil, false
+		}
+		limit = parsed
+	}
+	total := len(items)
+	pages := (total + limit - 1) / limit
+	if pages == 0 {
+		pages = 1
+	}
+	start := total
+	if page <= pages {
+		start = (page - 1) * limit
+	}
+	end := min(start+limit, total)
+	return items[start:end], map[string]interface{}{
+		"page": page, "limit": limit, "total": total, "pages": pages,
+	}, true
 }
 
 func apiAllWordsTextHandler(w http.ResponseWriter, r *http.Request) {
 	allWords := requestWordPool(r)
+	pageWords, _, ok := paginateList(w, r, allWords)
+	if !ok {
+		return
+	}
 	recordWordLookupMetric()
-	textResponse(w, strings.Join(allWords, "\n"))
+	textResponse(w, strings.Join(pageWords, "\n"))
 }
 
 func apiByDiceCodeHandler(w http.ResponseWriter, r *http.Request) {
@@ -1723,13 +1758,18 @@ func apiByLetterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result := filterRestrictedWords(r, words.ByLetter(letter))
+	pageWords, pagination, ok := paginateList(w, r, result)
+	if !ok {
+		return
+	}
 	recordWordLookupMetric()
 
-	jsonResponse(w, map[string]interface{}{
+	jsonPaginatedResponse(w, r, map[string]interface{}{
 		"letter": letter,
-		"count":  len(result),
-		"words":  result,
-	})
+		"count":  len(pageWords),
+		"total":  len(result),
+		"words":  pageWords,
+	}, pagination)
 }
 
 func apiByLetterTextHandler(w http.ResponseWriter, r *http.Request) {
@@ -1739,8 +1779,12 @@ func apiByLetterTextHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result := filterRestrictedWords(r, words.ByLetter(letter))
+	pageWords, _, ok := paginateList(w, r, result)
+	if !ok {
+		return
+	}
 	recordWordLookupMetric()
-	textResponse(w, strings.Join(result, "\n"))
+	textResponse(w, strings.Join(pageWords, "\n"))
 }
 
 func apiByLengthHandler(w http.ResponseWriter, r *http.Request) {
@@ -1751,13 +1795,18 @@ func apiByLengthHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result := filterRestrictedWords(r, words.ByLength(length))
+	pageWords, pagination, ok := paginateList(w, r, result)
+	if !ok {
+		return
+	}
 	recordWordLookupMetric()
 
-	jsonResponse(w, map[string]interface{}{
+	jsonPaginatedResponse(w, r, map[string]interface{}{
 		"length": length,
-		"count":  len(result),
-		"words":  result,
-	})
+		"count":  len(pageWords),
+		"total":  len(result),
+		"words":  pageWords,
+	}, pagination)
 }
 
 func apiByLengthTextHandler(w http.ResponseWriter, r *http.Request) {
@@ -1768,8 +1817,12 @@ func apiByLengthTextHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result := filterRestrictedWords(r, words.ByLength(length))
+	pageWords, _, ok := paginateList(w, r, result)
+	if !ok {
+		return
+	}
 	recordWordLookupMetric()
-	textResponse(w, strings.Join(result, "\n"))
+	textResponse(w, strings.Join(pageWords, "\n"))
 }
 
 func apiStatsHandler(w http.ResponseWriter, r *http.Request) {
@@ -1780,7 +1833,11 @@ func apiStatsHandler(w http.ResponseWriter, r *http.Request) {
 func apiLettersHandler(w http.ResponseWriter, r *http.Request) {
 	recordWordLookupMetric()
 	letters := words.LettersFor(requestWordPool(r))
-	jsonResponse(w, map[string]interface{}{"letters": letters, "count": len(letters)})
+	pageLetters, pagination, ok := paginateList(w, r, letters)
+	if !ok {
+		return
+	}
+	jsonPaginatedResponse(w, r, map[string]interface{}{"letters": pageLetters, "count": len(pageLetters), "total": len(letters)}, pagination)
 }
 
 func apiCountHandler(w http.ResponseWriter, r *http.Request) {
@@ -2902,16 +2959,4 @@ func preferenceResponse(r *http.Request, cfg *config.ServerConfig, result prefer
 		response["consent_required"] = true
 	}
 	return response
-}
-
-func searchLimit(r *http.Request) (int, error) {
-	limit := 100
-	if value := r.URL.Query().Get("limit"); value != "" {
-		parsed, err := strconv.Atoi(value)
-		if err != nil || parsed < 1 || parsed > 1000 {
-			return 0, errors.New("limit must be between 1 and 1000")
-		}
-		limit = parsed
-	}
-	return limit, nil
 }

@@ -289,6 +289,28 @@ func TestDatabaseStartupHelpersRejectUnsupportedConfiguration(t *testing.T) {
 	}
 }
 
+func TestUsesRemoteDatabaseMirror(t *testing.T) {
+	tests := []struct {
+		name   string
+		driver string
+		want   bool
+	}{
+		{name: "sqlite", driver: "sqlite"},
+		{name: "libsql", driver: "libsql", want: true},
+		{name: "postgresql", driver: "postgresql", want: true},
+		{name: "mysql", driver: "mysql", want: true},
+		{name: "mssql", driver: "mssql", want: true},
+		{name: "unsupported", driver: "unsupported"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := usesRemoteDatabaseMirror(config.DatabaseConfig{Driver: test.driver}); got != test.want {
+				t.Fatalf("usesRemoteDatabaseMirror(%q) = %t, want %t", test.driver, got, test.want)
+			}
+		})
+	}
+}
+
 func TestMaintenanceUtilityHelpers(t *testing.T) {
 	if got := databaseStartupGuidance(); len(got) < 3 {
 		t.Fatalf("database guidance = %#v", got)

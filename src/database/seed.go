@@ -11,7 +11,8 @@ import (
 var standardDataTables = []string{
 	"health_request_stats", "health_request_buckets", "rate_limits", "audit_log",
 	"scheduler_tasks", "scheduler_history", "backups", "owners", "api_tokens",
-	"security_reports", "security_thanks", "captcha_challenges",
+	"ip_blocks", "security_reports", "security_thanks", "webhook_deliveries",
+	"captcha_challenges", "token_view_nonces",
 }
 
 // HasStoredData reports whether the remote database contains application or

@@ -218,8 +218,8 @@ func applyClientFlagDefaults(parsed *parsedClientArgs, command string, defaults 
 			return err
 		} else if ok && !parsed.limitSet {
 			limit, err := strconv.Atoi(value)
-			if err != nil || limit < 1 || limit > 1000 {
-				return fmt.Errorf("defaults.limit must be an integer from 1 to 1000")
+			if err != nil || limit < 1 || limit > 250 {
+				return fmt.Errorf("defaults.limit must be an integer from 1 to 250")
 			}
 			parsed.searchOptions = append(parsed.searchOptions, "--limit="+value)
 		}
@@ -312,8 +312,8 @@ func resolveClientInteractiveDefaults(configured map[string]any) (clientInteract
 		return defaults, err
 	} else if ok {
 		parsed, parseErr := strconv.Atoi(value)
-		if parseErr != nil || parsed < 1 || parsed > 1000 {
-			return defaults, fmt.Errorf("defaults.limit must be an integer from 1 to 1000")
+		if parseErr != nil || parsed < 1 || parsed > 250 {
+			return defaults, fmt.Errorf("defaults.limit must be an integer from 1 to 250")
 		}
 		defaults.limit = parsed
 	}

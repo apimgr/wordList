@@ -1309,7 +1309,7 @@ func searchPage(cfg *config.ServerConfig) http.HandlerFunc {
 		if mode := r.URL.Query().Get("mode"); mode == "contains" {
 			page.SearchMode = mode
 		}
-		if limit, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && limit >= 1 && limit <= 1000 {
+		if limit, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && limit >= 1 && limit <= 250 {
 			page.Limit = limit
 		}
 		if len(page.Query) > 100 {

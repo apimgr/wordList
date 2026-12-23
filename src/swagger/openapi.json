@@ -1006,6 +1006,25 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 250,
+              "maximum": 250,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -1022,6 +1041,9 @@
                         "length": {
                           "type": "integer"
                         },
+                        "total": {
+                          "type": "integer"
+                        },
                         "words": {
                           "items": {
                             "type": "string"
@@ -1032,6 +1054,7 @@
                       "required": [
                         "length",
                         "count",
+                        "total",
                         "words"
                       ],
                       "type": "object"
@@ -1041,20 +1064,44 @@
                         true
                       ],
                       "type": "boolean"
+                    },
+                    "pagination": {
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "pages": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "pages"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
                     "ok",
-                    "data"
+                    "data",
+                    "pagination"
                   ],
                   "type": "object"
                 }
               }
             },
-            "description": "Matching words"
+            "description": "Matching words and pagination metadata"
           },
           "400": {
-            "description": "Invalid length"
+            "description": "Invalid length or pagination parameters"
           }
         },
         "summary": "List words with a specified length",
@@ -1074,6 +1121,25 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 250,
+              "maximum": 250,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -1088,7 +1154,7 @@
             "description": "Newline-separated matching words"
           },
           "400": {
-            "description": "Invalid length"
+            "description": "Invalid length or pagination parameters"
           }
         },
         "summary": "Return words with a specified length as plain text",
@@ -1098,6 +1164,27 @@
     "/letters": {
       "get": {
         "operationId": "getLetters",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 250,
+              "maximum": 250,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1114,11 +1201,15 @@
                             "type": "string"
                           },
                           "type": "array"
+                        },
+                        "total": {
+                          "type": "integer"
                         }
                       },
                       "required": [
                         "letters",
-                        "count"
+                        "count",
+                        "total"
                       ],
                       "type": "object"
                     },
@@ -1127,17 +1218,44 @@
                         true
                       ],
                       "type": "boolean"
+                    },
+                    "pagination": {
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "pages": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "pages"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
                     "ok",
-                    "data"
+                    "data",
+                    "pagination"
                   ],
                   "type": "object"
                 }
               }
             },
-            "description": "Available letters"
+            "description": "Available letters and pagination metadata"
+          },
+          "400": {
+            "description": "Invalid pagination parameters"
           }
         },
         "summary": "List available starting letters",
@@ -1156,6 +1274,25 @@
               "pattern": "^[A-Za-z]$",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 250,
+              "maximum": 250,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -1172,6 +1309,9 @@
                         "letter": {
                           "type": "string"
                         },
+                        "total": {
+                          "type": "integer"
+                        },
                         "words": {
                           "items": {
                             "type": "string"
@@ -1182,6 +1322,7 @@
                       "required": [
                         "letter",
                         "count",
+                        "total",
                         "words"
                       ],
                       "type": "object"
@@ -1191,20 +1332,44 @@
                         true
                       ],
                       "type": "boolean"
+                    },
+                    "pagination": {
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "pages": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "pages"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
                     "ok",
-                    "data"
+                    "data",
+                    "pagination"
                   ],
                   "type": "object"
                 }
               }
             },
-            "description": "Matching words"
+            "description": "Matching words and pagination metadata"
           },
           "400": {
-            "description": "Invalid letter"
+            "description": "Invalid letter or pagination parameters"
           }
         },
         "summary": "List words beginning with a letter",
@@ -1223,6 +1388,25 @@
               "pattern": "^[A-Za-z]$",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 250,
+              "maximum": 250,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -1237,7 +1421,7 @@
             "description": "Newline-separated matching words"
           },
           "400": {
-            "description": "Invalid letter"
+            "description": "Invalid letter or pagination parameters"
           }
         },
         "summary": "Return words beginning with a letter as plain text",
@@ -1859,10 +2043,19 @@
           },
           {
             "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
-              "default": 100,
-              "maximum": 1000,
+              "default": 250,
+              "maximum": 250,
               "minimum": 1,
               "type": "integer"
             }
@@ -1888,6 +2081,9 @@
                         "query": {
                           "type": "string"
                         },
+                        "total": {
+                          "type": "integer"
+                        },
                         "words": {
                           "items": {
                             "type": "string"
@@ -1899,6 +2095,7 @@
                         "query",
                         "mode",
                         "count",
+                        "total",
                         "words",
                         "limited"
                       ],
@@ -1909,11 +2106,35 @@
                         true
                       ],
                       "type": "boolean"
+                    },
+                    "pagination": {
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "pages": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "pages"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
                     "ok",
-                    "data"
+                    "data",
+                    "pagination"
                   ],
                   "type": "object"
                 }
@@ -1957,10 +2178,19 @@
           },
           {
             "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
-              "default": 100,
-              "maximum": 1000,
+              "default": 250,
+              "maximum": 250,
               "minimum": 1,
               "type": "integer"
             }
@@ -4590,10 +4820,10 @@
           },
           {
             "in": "query",
-            "name": "per_page",
+            "name": "limit",
             "schema": {
-              "default": 100,
-              "maximum": 1000,
+              "default": 250,
+              "maximum": 250,
               "minimum": 1,
               "type": "integer"
             }
@@ -4610,22 +4840,7 @@
                         "count": {
                           "type": "integer"
                         },
-                        "has_next": {
-                          "type": "boolean"
-                        },
-                        "has_prev": {
-                          "type": "boolean"
-                        },
-                        "page": {
-                          "type": "integer"
-                        },
-                        "per_page": {
-                          "type": "integer"
-                        },
                         "total": {
-                          "type": "integer"
-                        },
-                        "total_pages": {
                           "type": "integer"
                         },
                         "words": {
@@ -4638,12 +4853,7 @@
                       "required": [
                         "words",
                         "count",
-                        "total",
-                        "page",
-                        "per_page",
-                        "total_pages",
-                        "has_next",
-                        "has_prev"
+                        "total"
                       ],
                       "type": "object"
                     },
@@ -4652,11 +4862,35 @@
                         true
                       ],
                       "type": "boolean"
+                    },
+                    "pagination": {
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "pages": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "pages"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
                     "ok",
-                    "data"
+                    "data",
+                    "pagination"
                   ],
                   "type": "object"
                 }
@@ -4675,6 +4909,27 @@
     "/words.txt": {
       "get": {
         "operationId": "getWordsTxt",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 250,
+              "maximum": 250,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -4684,10 +4939,13 @@
                 }
               }
             },
-            "description": "Newline-separated complete word list"
+            "description": "Newline-separated word page"
+          },
+          "400": {
+            "description": "Invalid pagination parameters"
           }
         },
-        "summary": "Return the complete word list as plain text",
+        "summary": "Return a page of words as plain text",
         "x-mcpEligible": true
       }
     }

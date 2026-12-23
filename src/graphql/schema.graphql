@@ -135,18 +135,45 @@ type HomepageResultSectionsItemItemsItem {
 type LengthsByLengthResult {
   count: Int!
   length: Int!
+  pagination: LengthsByLengthResultPagination
+  total: Int!
   words: [String]!
+}
+
+type LengthsByLengthResultPagination {
+  limit: Int!
+  page: Int!
+  pages: Int!
+  total: Int!
 }
 
 type LettersByLetterResult {
   count: Int!
   letter: String!
+  pagination: LettersByLetterResultPagination
+  total: Int!
   words: [String]!
+}
+
+type LettersByLetterResultPagination {
+  limit: Int!
+  page: Int!
+  pages: Int!
+  total: Int!
 }
 
 type LettersResult {
   count: Int!
   letters: [String]!
+  pagination: LettersResultPagination
+  total: Int!
+}
+
+type LettersResultPagination {
+  limit: Int!
+  page: Int!
+  pages: Int!
+  total: Int!
 }
 
 type PassphraseByCountResult {
@@ -176,11 +203,11 @@ type Query {
   diceByCodeTxt(code: String!): String
   health: HealthResult
   homepage: HomepageResult
-  lengthsByLength(length: Int!): LengthsByLengthResult
-  lengthsByLengthTxt(length: Int!): String
-  letters: LettersResult
-  lettersByLetter(letter: String!): LettersByLetterResult
-  lettersByLetterTxt(letter: String!): String
+  lengthsByLength(length: Int!, limit: Int, page: Int): LengthsByLengthResult
+  lengthsByLengthTxt(length: Int!, limit: Int, page: Int): String
+  letters(limit: Int, page: Int): LettersResult
+  lettersByLetter(letter: String!, limit: Int, page: Int): LettersByLetterResult
+  lettersByLetterTxt(letter: String!, limit: Int, page: Int): String
   passphrase(capitalize: Boolean, count: Int, separator: String): PassphraseResult
   passphraseByCount(capitalize: Boolean, count: Int!, separator: String): PassphraseByCountResult
   passphraseByCountTxt(capitalize: Boolean, count: Int!, separator: String): String
@@ -189,8 +216,8 @@ type Query {
   randomByCount(count: Int!): RandomByCountResult
   randomByCountTxt(count: Int!): String
   randomTxt: String
-  searchByQuery(limit: Int, mode: SearchByQueryModeArgument, query: String!): SearchByQueryResult
-  searchByQueryTxt(limit: Int, mode: SearchByQueryTxtModeArgument, query: String!): String
+  searchByQuery(limit: Int, mode: SearchByQueryModeArgument, page: Int, query: String!): SearchByQueryResult
+  searchByQueryTxt(limit: Int, mode: SearchByQueryTxtModeArgument, page: Int, query: String!): String
   serverAbout: ServerAboutResult
   serverDpo: ServerDpoResult
   serverHelp: ServerHelpResult
@@ -202,8 +229,8 @@ type Query {
   serverTerms: ServerTermsResult
   stats: StatsResult
   versionedApiRoot: VersionedApiRootResult
-  words(page: Int, perPage: Int): WordsResult
-  wordsTxt: String
+  words(limit: Int, page: Int): WordsResult
+  wordsTxt(limit: Int, page: Int): String
 }
 
 type RandomByCountResult {
@@ -225,8 +252,17 @@ type SearchByQueryResult {
   count: Int!
   limited: Boolean!
   mode: String!
+  pagination: SearchByQueryResultPagination
   query: String!
+  total: Int!
   words: [String]!
+}
+
+type SearchByQueryResultPagination {
+  limit: Int!
+  page: Int!
+  pages: Int!
+  total: Int!
 }
 
 enum SearchByQueryTxtModeArgument {
@@ -471,11 +507,14 @@ type VersionedApiRootResult {
 
 type WordsResult {
   count: Int!
-  hasNext: Boolean!
-  hasPrev: Boolean!
-  page: Int!
-  perPage: Int!
+  pagination: WordsResultPagination
   total: Int!
-  totalPages: Int!
   words: [String]!
+}
+
+type WordsResultPagination {
+  limit: Int!
+  page: Int!
+  pages: Int!
+  total: Int!
 }

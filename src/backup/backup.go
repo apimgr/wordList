@@ -447,10 +447,6 @@ func rejectSymlinkComponents(path string) error {
 	return nil
 }
 
-func collectFiles(opts Options) ([]sourceFile, error) {
-	return collectFilesContext(context.Background(), opts)
-}
-
 func collectFilesContext(ctx context.Context, opts Options) ([]sourceFile, error) {
 	if ctx == nil {
 		return nil, errors.New("backup context is required")

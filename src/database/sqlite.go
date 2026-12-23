@@ -37,6 +37,7 @@ type Store struct {
 	integrityHandlerMu sync.RWMutex
 	integrityHandler   func()
 	remote             bool
+	dialect            string
 	tokenIDColumn      string
 	metricsMu          sync.RWMutex
 	metrics            MetricsObserver
@@ -255,6 +256,18 @@ func (s *Store) EnsureSchema(ctx context.Context) error {
 				return fmt.Errorf("ensure database schema: %w", err)
 			}
 		}
+		if s.dialect == "mysql" {
+			columns, err := tableColumns(ctx, tx, "api_tokens")
+			if err != nil {
+				return err
+			}
+			if !columns["active_primary_owner_id"] {
+				_, err := tx.ExecContext(ctx, `ALTER TABLE api_tokens ADD COLUMN active_primary_owner_id VARCHAR(64) GENERATED ALWAYS AS (CASE WHEN kind='primary' AND revoked_at IS NULL THEN CAST(owner_id AS CHAR(64)) ELSE NULL END) STORED`)
+				if err != nil && !strings.Contains(err.Error(), "1060") && !strings.Contains(strings.ToLower(err.Error()), "duplicate column") {
+					return fmt.Errorf("ensure active primary token index column: %w", err)
+				}
+			}
+		}
 		if err := migrateSchedulerColumns(ctx, tx); err != nil {
 			return err
 		}
@@ -264,7 +277,7 @@ func (s *Store) EnsureSchema(ctx context.Context) error {
 		if err := migrateSchedulerRetries(ctx, tx); err != nil {
 			return err
 		}
-		if err := migrateTokenIDs(ctx, tx); err != nil {
+		if err := migrateTokenIDs(ctx, tx, s.dialect); err != nil {
 			return err
 		}
 		if err := migrateTokenScopes(ctx, tx); err != nil {
@@ -278,6 +291,9 @@ func (s *Store) EnsureSchema(ctx context.Context) error {
 		}
 		for _, statement := range indexStatements {
 			if _, err := tx.ExecContext(ctx, statement); err != nil {
+				if s.dialect == "mysql" && (strings.Contains(err.Error(), "1061") || strings.Contains(strings.ToLower(err.Error()), "duplicate key name")) {
+					continue
+				}
 				return fmt.Errorf("ensure database index: %w", err)
 			}
 		}
@@ -473,7 +489,11 @@ func (s *Store) Write(ctx context.Context, fn func(*sql.Tx) error) error {
 	if s.integrityAnomaly.Load() {
 		return ErrIntegrityAnomaly
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	timeout := 10 * time.Second
+	if s.remote {
+		timeout = 30 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	var err error
 	for attempt := 0; attempt < 5; attempt++ {
@@ -1058,7 +1078,7 @@ func (s *Store) writeOnce(ctx context.Context, fn func(*sql.Tx) error) (result e
 }
 
 func isBusy(err error) bool {
-	return err != nil && (strings.Contains(err.Error(), "SQLITE_BUSY") || strings.Contains(err.Error(), "SQLITE_LOCKED") || strings.Contains(err.Error(), "database is locked"))
+	return err != nil && (strings.Contains(err.Error(), "SQLITE_BUSY") || strings.Contains(err.Error(), "SQLITE_LOCKED") || strings.Contains(err.Error(), "database is locked") || strings.Contains(err.Error(), "40001") || strings.Contains(err.Error(), "1213") || strings.Contains(err.Error(), "1205"))
 }
 
 func (s *Store) Close() error {

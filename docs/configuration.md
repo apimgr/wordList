@@ -258,7 +258,7 @@ When `yaml.d/` exists and `server.d/` does not, startup renames the old director
 
 GeoIP downloads, status behavior, and dataset attribution are documented in the [GeoIP guide](geoip.md).
 Blocklist source formats, freshness, and matching policy are documented in the [blocklists guide](blocklists.md).
-SQLite and remote libSQL setup, URL credential handling, cache behavior, and offline maintenance are documented in the [database guide](database.md).
+SQLite and remote database setup, URL credential handling, mirror behavior, and offline maintenance are documented in the [database guide](database.md).
 With `server.cache.type: memory` (the default), owner-token lookup results use an in-process cache keyed by SHA-256 token hash for 30 seconds. `none` disables owner-token lookup caching. Valkey/Redis shares these lookups across instances when configured; token mutations invalidate the owner's cached lookups. Rate-limit counters use Valkey/Redis when configured. If the external cache becomes unavailable, rate limits switch to an in-process fallback seeded from the latest SQLite snapshot; counters flush every 30 seconds and on shutdown, and `/server/healthz` reports `features.cache.fallback` while the cache check remains `ok`. Token `last_used_at` and owner `last_seen_at` activity is buffered in memory, flushed every 30 seconds and on shutdown, and flushed before idle-owner purge. Cache connection changes require a service restart.
 
 The runtime cache also stores only the blocklist summary at `security:blocklist` for up to one hour and GeoIP file metadata at `geoip:info` for up to seven days. Startup and each successful dataset refresh replace these entries; rule contents and MMDB data are never cached as summary values.
